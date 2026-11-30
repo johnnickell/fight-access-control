@@ -98,6 +98,15 @@ final class SessionLifecycleTest extends TestCase
 
     private const string SECOND_ROTATED_CREDENTIAL = '3333333333333333333333333333333333333333333333333333333333333333';
 
+    /** @return array<string, array{bool}> */
+    public static function competingRotationCases(): array
+    {
+        return [
+            'visible at lookup'        => [true],
+            'wins compare-and-replace' => [false]
+        ];
+    }
+
     #[DataProvider('refreshLifetimeCases')]
     public function test_that_refresh_rotates_once_without_changing_access_authority_or_absolute_lifetime(
         bool $remembered,
@@ -403,7 +412,8 @@ final class SessionLifecycleTest extends TestCase
         }
     }
 
-    public function test_that_an_interleaved_stale_refresh_cannot_become_a_second_winner(): void
+    #[DataProvider('competingRotationCases')]
+    public function test_that_an_interleaved_stale_refresh_cannot_become_a_second_winner(bool $winsBeforeLookup): void
     {
         $userRepository = new InMemoryUserRepository();
         $storedRefreshSessionRepository = new InMemoryRefreshSessionRepository();
@@ -414,7 +424,7 @@ final class SessionLifecycleTest extends TestCase
         $racingRefreshSessionRepository = new class (
             $storedRefreshSessionRepository
         ) implements RefreshSessionRepository {
-            public bool $interleaveNextReplace = false;
+            public ?Closure $beforeCredentialLookup = null;
 
             public ?Closure $beforeReplace = null;
 
@@ -448,6 +458,10 @@ final class SessionLifecycleTest extends TestCase
 
             public function getByCredential(RefreshCredential $refreshCredential): ?RefreshSession
             {
+                $beforeCredentialLookup = $this->beforeCredentialLookup;
+                $this->beforeCredentialLookup = null;
+                $beforeCredentialLookup?->__invoke();
+
                 return $this->refreshSessionRepository->getByCredential($refreshCredential);
             }
 
@@ -458,10 +472,9 @@ final class SessionLifecycleTest extends TestCase
 
             public function replace(RefreshSession $expected, RefreshSession $replacement): bool
             {
-                if ($this->interleaveNextReplace && $this->beforeReplace instanceof Closure) {
-                    $this->interleaveNextReplace = false;
-                    ($this->beforeReplace)();
-                }
+                $beforeReplace = $this->beforeReplace;
+                $this->beforeReplace = null;
+                $beforeReplace?->__invoke();
 
                 return $this->refreshSessionRepository->replace($expected, $replacement);
             }
@@ -480,21 +493,13 @@ final class SessionLifecycleTest extends TestCase
                 RefreshCredential::fromString(self::WINNER_CREDENTIAL)
             )
         );
-        $loserClock = new class implements Clock {
-            private int $observations = 0;
-
-            public function now(): DateTimeImmutable
-            {
-                $observedAt = '2026-08-19T12:00:00+00:00';
-                if ($this->observations > 0) {
-                    $observedAt = '2026-08-19T12:00:02+00:00';
-                }
-
-                ++$this->observations;
-
-                return new DateTimeImmutable($observedAt);
-            }
-        };
+        $winner = null;
+        $loserClock = self::createStub(Clock::class);
+        $loserClock->method('now')->willReturnCallback(static function () use (&$winner): DateTimeImmutable {
+            return new DateTimeImmutable(
+                $winner === null ? '2026-08-19T12:00:00+00:00' : '2026-08-19T12:00:02+00:00'
+            );
+        });
         $loserService = $this->sessionLifecycle(
             userRepository: $userRepository,
             refreshSessionRepository: $racingRefreshSessionRepository,
@@ -505,11 +510,14 @@ final class SessionLifecycleTest extends TestCase
                 RefreshCredential::fromString(self::ROTATED_CREDENTIAL)
             )
         );
-        $winner = null;
-        $racingRefreshSessionRepository->beforeReplace = static function () use (&$winner, $winnerService): void {
+        $rotateCompetingSession = static function () use (&$winner, $winnerService): void {
             $winner = $winnerService->refresh(self::REFRESH_CREDENTIAL);
         };
-        $racingRefreshSessionRepository->interleaveNextReplace = true;
+        if ($winsBeforeLookup) {
+            $racingRefreshSessionRepository->beforeCredentialLookup = $rotateCompetingSession;
+        } else {
+            $racingRefreshSessionRepository->beforeReplace = $rotateCompetingSession;
+        }
 
         $conflict = $loserService->refresh(self::REFRESH_CREDENTIAL);
 

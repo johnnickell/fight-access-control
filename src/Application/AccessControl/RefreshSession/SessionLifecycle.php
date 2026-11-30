@@ -99,7 +99,6 @@ final readonly class SessionLifecycle
                         $refreshSession,
                         $user,
                         $credential,
-                        $authenticatedAt,
                         $actorId
                     );
                 }
@@ -115,7 +114,6 @@ final readonly class SessionLifecycle
                 $idleExpiry = $proposedIdleExpiry < $absoluteExpiry ? $proposedIdleExpiry : $absoluteExpiry;
                 $rotatedSession = $refreshSession->rotate($rotatedCredential, $authenticatedAt, $idleExpiry);
                 if (!$this->refreshSessionRepository->replace($refreshSession, $rotatedSession)) {
-                    $observedAt = $this->clock->now();
                     $currentSession = $this->refreshSessionRepository->getById($refreshSession->getId());
                     if ($currentSession !== null) {
                         SessionRevocationService::assertSameFamily($refreshSession, $currentSession);
@@ -124,7 +122,7 @@ final readonly class SessionLifecycle
                         }
                     }
 
-                    return $this->resolveUsedCredential($currentSession, $user, $credential, $observedAt, $actorId);
+                    return $this->resolveUsedCredential($currentSession, $user, $credential, $actorId);
                 }
 
                 $this->auditEvidenceRepository?->add(AuditEvidence::record(
@@ -244,9 +242,10 @@ final readonly class SessionLifecycle
         ?RefreshSession $refreshSession,
         ?User $user,
         RefreshCredential $credential,
-        DateTimeImmutable $observedAt,
         UserId|AgentId|SystemId|AnonymousId|null $actorId
     ): RefreshResult|AuthenticationRequired {
+        // The observed session can include a rotation that happened after this request started.
+        $observedAt = $this->clock->now();
         $this->assertAuthoritativeSession($refreshSession, $user, $observedAt);
         if (
             $refreshSession->matchesMostRecentlyUsedCredentialWithin(
