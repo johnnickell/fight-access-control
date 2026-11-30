@@ -22,4 +22,5 @@ The [Task Board](BOARD.md) is the operational projection.
 | 538 | [TASK-00215](00215-TASK.md) | Use the build's planning evidence in release certification | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | ready-for-agent | — | — |
 | 539 | [TASK-00216](00216-TASK.md) | Avoid Docker startup for local planning validation | — (standalone bug) | ready-for-agent | — | — |
 | 540 | [TASK-00217](00217-TASK.md) | Stop repeating Docker setup for focused PHP commands | — (standalone chore) | ready-for-agent | — | — |
+| 541 | [TASK-00218](00218-TASK.md) | Run the build evidence worker on supported host PHP | — (standalone chore) | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
