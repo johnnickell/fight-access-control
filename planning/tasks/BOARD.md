@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00206](00206-TASK.md) — Keep concurrent refreshes from revoking valid sessions.
+First ready Task: [TASK-00207](00207-TASK.md) — Check reset-grant expiry after acquiring the recovery lock.
 
 ## In Progress
 
@@ -15,7 +15,6 @@ No Tasks are currently in this state.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 529 | [TASK-00206](00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | ready-for-agent | — | — |
 | 530 | [TASK-00207](00207-TASK.md) | Check reset-grant expiry after acquiring the recovery lock | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | ready-for-agent | — | — |
 | 531 | [TASK-00208](00208-TASK.md) | Enforce refresh credential uniqueness across sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | ready-for-agent | — | — |
 | 532 | [TASK-00209](00209-TASK.md) | Verify the source of protected User permissions | [TICKET-00060](../tickets/00060-TICKET.md) — Resolve User permissions safely and report admission failures accurately | ready-for-agent | — | — |
@@ -51,4 +50,5 @@ No Tasks are currently in this state.
 | --- | --- | --- | --- | --- | --- | --- |
 | 527 | [TASK-00204](00204-TASK.md) | Remove obsolete Rector options | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/291 |
 | 528 | [TASK-00205](00205-TASK.md) | Enforce the TokenSet credential handling contract | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/293 |
+| 529 | [TASK-00206](00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | done | — | https://github.com/johnnickell/fight-access-control/pull/298 |
 | 539 | [TASK-00216](00216-TASK.md) | Avoid Docker startup for local planning validation | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/297 |

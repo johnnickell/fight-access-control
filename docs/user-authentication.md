@@ -49,6 +49,16 @@ messages. Existing browser/portable response projections are unchanged. Entry-po
 throttling beyond the configured login port, response/log sanitization and secure transport remain consumer-owned.
 An `authenticatedUserId` argument is a trusted caller assertion, not a new authentication mechanism.
 
+## Browser refresh conflicts
+
+Each successful refresh rotates the credential. When tabs refresh at the same time, one request can win and
+set the new shared refresh cookie. A losing request can receive `RefreshResult::conflict()`, which contains
+no tokens. Do not clear cookies or sign the user out on conflict alone.
+
+Wait until the browser has applied the winning response's cookie update, then retry with a new request so the
+browser sends the updated cookie. Do not retry with the previous credential. If the winning response never
+updates the cookie, this flow cannot recover the new credential.
+
 ## Optional atomic audit
 
 All four direct owners and `RevokeSessionHandler` take optional
