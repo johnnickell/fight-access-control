@@ -159,7 +159,6 @@ final readonly class PasswordManagement
                 $plainPassword,
                 $actorId
             ): DateTimeImmutable {
-                $completedAt = $this->clock->now();
                 $user = $this->userRepository->getById($userId);
                 if ($user !== null && !$user->getId()->equals($userId)) {
                     throw new LogicException('The User lookup returned a different identity.');
@@ -186,6 +185,7 @@ final readonly class PasswordManagement
                     throw new AuthenticationRequired('Password reset rejected.');
                 }
 
+                $completedAt = $this->clock->now();
                 if (
                     $user->getState() !== UserState::ACTIVE
                     || !$user->getPasswordHash() instanceof PasswordHash

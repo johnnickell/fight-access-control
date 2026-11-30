@@ -202,15 +202,16 @@ preserved; the two new early foundations do not become correction prerequisites.
 implementation checkout separately. No source/dependency/sibling change, execution, publication, version selection
 or release is authorized by this planning.
 
-## Current planning handoff — library-wide typing and failure contracts
+## Historical planning handoff — library-wide typing and failure contracts
 
-TASK-00120's existing branch integrates pinned develop `4ea9fcd3a78624fae041232859eae2f249daaf3b`,
-preserving the accepted Feature and Agent identity/operation slices. All six Domain children are terminal
-here; automatic parent completion closes TICKET-00037 while EPIC-00016 remains open for other unfinished
-children. Canonical `.runs/handoffs/TASK-00120/work.md` owns mechanical provenance, fresh integrated
-verification and current runtime; Land independently qualifies the bridge before updating PR #167.
-Original independent reports and the checkpoint-specific sibling counts below remain historical evidence,
-not a new combined verdict or publication/merge claim. The Board owns unrelated execution selection.
+[EPIC-00016](epics/archive/00016-EPIC.md#progress-and-handoff) is closed and all its child TICKETs are terminal.
+
+At the TASK-00120 checkpoint, the branch integrated pinned develop `4ea9fcd3a78624fae041232859eae2f249daaf3b`,
+preserving the accepted Feature and Agent identity/operation slices. All six Domain children were terminal,
+so automatic parent completion closed TICKET-00037. The work handoff at
+`.runs/handoffs/TASK-00120/work.md` recorded the integration, verification and runtime evidence for the
+then-pending Land handoff for PR #167. The original reports and sibling counts below are historical evidence,
+not a new combined verdict or publication or merge claim. See the [Board](tasks/BOARD.md) for current work.
 
 ### Historical TASK-00120 accepted checkpoint
 

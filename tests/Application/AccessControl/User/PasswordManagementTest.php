@@ -7,6 +7,7 @@ namespace Fight\Test\AccessControl\Application\AccessControl\User;
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\EmailChangeConfirmation;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
+use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\TokenIssuer;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\UserAuthentication;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
@@ -546,6 +547,76 @@ final class PasswordManagementTest extends TestCase
             'a sufficiently long replacement password',
             serialize($eventDispatcher->events()[0]->toArray())
         );
+    }
+
+    public function test_that_a_reset_grant_expiring_during_recovery_fence_acquisition_is_rejected(): void
+    {
+        $unitOfWork = new InMemoryUnitOfWork();
+        $now = new DateTimeImmutable('2026-08-19T12:00:00+00:00');
+        $expiresAt = $now->modify('+1 second');
+        $clock = self::createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
+        $userRepository = new InMemoryUserRepository(
+            $unitOfWork,
+            beforeValidateRecoveryAuthority: static function () use (&$now, $expiresAt): void {
+                $now = $expiresAt->modify('+1 second');
+            }
+        );
+        $user = $this->activeUserFor('reset-expired@example.test');
+        $userRepository->add($user);
+        $originalPasswordHash = $user->getPasswordHash()?->toString();
+        $grant = PasswordResetGrant::issue(
+            $user->getId(),
+            PasswordResetCredential::fromString(self::RESET_CREDENTIAL),
+            $now,
+            $expiresAt,
+            $user->getEmail(),
+            'ciphertext:reset-once',
+            $user->getRecoveryAuthority()
+        );
+        $passwordResetGrantRepository = new InMemoryPasswordResetGrants($unitOfWork);
+        $passwordResetGrantRepository->add($grant);
+
+        $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
+        $session = $this->session($user, $this->refreshCredential(), false);
+        $refreshSessionRepository->add($session);
+        $auditEvidenceRepository = new InMemoryAuditEvidenceRepository($unitOfWork);
+        $eventDispatcher = new InMemoryEventDispatcher();
+        $service = $this->passwordManagement(
+            userRepository: $userRepository,
+            refreshSessionRepository: $refreshSessionRepository,
+            unitOfWork: $unitOfWork,
+            eventDispatcher: $eventDispatcher,
+            authenticationClock: $clock,
+            passwordResetGrantRepository: $passwordResetGrantRepository,
+            auditEvidenceRepository: $auditEvidenceRepository
+        );
+
+        try {
+            $service->resetPassword(
+                $user->getId(),
+                self::RESET_CREDENTIAL,
+                'a sufficiently long replacement password',
+                AnonymousId::generate()
+            );
+            self::fail('Expected password reset rejection.');
+        } catch (PasswordResetRejectedException $passwordResetRejectedException) {
+            self::assertSame('Password reset rejected.', $passwordResetRejectedException->getMessage());
+        }
+
+        self::assertSame([$grant], $passwordResetGrantRepository->all());
+        self::assertFalse($grant->isConsumed());
+        self::assertSame(
+            $originalPasswordHash,
+            $userRepository->getById($user->getId())?->getPasswordHash()?->toString()
+        );
+        self::assertSame([$session], $refreshSessionRepository->all());
+        self::assertFalse($session->isRevoked());
+        self::assertSame([], $auditEvidenceRepository->all());
+        self::assertCount(1, $eventDispatcher->events());
+        self::assertInstanceOf(RedactedCommandFailed::class, $eventDispatcher->events()[0]);
     }
 
     public function test_that_password_reset_completion_event_rejects_missing_data(): void
