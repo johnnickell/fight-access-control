@@ -151,11 +151,16 @@ parent for this exception.
 
 ## Offline planning toolchain
 
-On the host, `./bin/planning-check` and `./bin/archive-planning` use Git and the prepared package PHP image.
-Prepare the default image with `./bin/up --build-only` in main; for an already prepared alternate package image,
-set `FIGHT_ACCESS_CONTROL_PLANNING_IMAGE` to its name. The wrappers do not pull, start Compose, use the network,
-or require host PHP, Python, Composer or `vendor/`. Each wrapper starts one container, which checks for stable
-PHP 8.5.12 or later on the 8.5 line before loading the script. Validation and archive dry runs mount the checkout read-only.
+Plain `./bin/planning-check` uses local `php -n` when stable PHP 8.5.12 or later on the 8.5 line is available
+and no image is selected. It runs the same read-only validator with your user permissions, not a Docker
+read-only mount. A validation failure is reported directly and does not trigger a Docker retry.
+
+If local PHP is missing or unsupported, validation uses the prepared package PHP image. Set
+`FIGHT_ACCESS_CONTROL_PLANNING_IMAGE` to an already prepared image name to use it even when local PHP qualifies.
+`./bin/planning-check --write`, other argument-bearing planning calls, and `./bin/archive-planning` still use the
+image. Prepare the default image with `./bin/up --build-only` in main. The Docker path starts one container,
+checks the same PHP version policy, and mounts the checkout read-only for validation and archive dry runs.
+Neither path pulls images, starts Compose, uses the network, or needs Python, Composer or `vendor/`.
 
 In a prepared PHP environment, use `php -n scripts/planning_portfolio.php [--write]` or
 `php -n scripts/archive_planning.php` with the same archive arguments listed below. These commands use Git and

@@ -30,10 +30,15 @@ archive_requests_write() {
     $apply && (( positionals > 1 ))
 }
 
-# Reuse the prepared package image without starting Compose or preparing dependencies.
 run_planning() {
     local script="$1" write_flag="$2" access=,readonly arg
+    local unsupported_php='!preg_match("/^8\\.5\\.[1-9][0-9]*$/D", PHP_VERSION) || PHP_VERSION_ID < 80512'
     shift 2
+    if [[ "$script" == planning_portfolio.php && $# -eq 0 && -z "${FIGHT_ACCESS_CONTROL_PLANNING_IMAGE:-}" ]] &&
+        php -n -r "exit($unsupported_php ? 1 : 0);" >/dev/null 2>&1; then
+        exec php -n "scripts/$script"
+    fi
+
     if [[ "$script" == planning_portfolio.php ]]; then
         # Grant writes only when every argument is a planner write flag or its legacy abbreviation.
         for arg in "$@"; do
@@ -46,6 +51,7 @@ run_planning() {
         access=
     fi
 
+    # Reuse the prepared package image without starting Compose or preparing dependencies.
     local DOCKER_BIN="${DOCKER_BIN:-docker}" GIT_BIN="${GIT_BIN:-git}" ID_BIN="${ID_BIN:-id}"
     local image="${FIGHT_ACCESS_CONTROL_PLANNING_IMAGE:-fight-access-control-php}" PHP_IMAGE
     if ! PHP_IMAGE="$("$DOCKER_BIN" image inspect --format '{{.Id}}' "$image")"; then
@@ -71,7 +77,7 @@ run_planning() {
         --cap-drop ALL --security-opt no-new-privileges "${mounts[@]}" --workdir "$workdir" \
         --user "$("$ID_BIN" -u):$("$ID_BIN" -g)" --env HOME=/tmp --entrypoint php \
         "$PHP_IMAGE" -n -r '
-            if (!preg_match("/^8\\.5\\.[1-9][0-9]*$/D", PHP_VERSION) || PHP_VERSION_ID < 80512) {
+            if ('"$unsupported_php"') {
                 fwrite(STDERR, "[runtime] Rejected PHP version: require stable PHP 8.5.12 or newer on the supported 8.5 build line.\n");
                 fwrite(STDERR, "[runtime] Refresh the package image and check image overrides.\n");
                 exit(1);
