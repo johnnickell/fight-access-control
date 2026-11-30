@@ -123,6 +123,16 @@ class RefreshSession
     }
 
     /**
+     * Returns the ordered used credential digests for persistence
+     *
+     * @return list<string>
+     */
+    public function getUsedCredentialDigests(): array
+    {
+        return $this->usedCredentialDigests;
+    }
+
+    /**
      * Returns when this first session was established
      */
     public function getCreatedAt(): DateTimeImmutable

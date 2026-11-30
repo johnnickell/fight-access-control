@@ -154,6 +154,10 @@ final class RefreshSessionRotationTest extends TestCase
         $currentCredential = RefreshCredential::fromString(self::CURRENT_CREDENTIAL);
         $rotatedCredential = RefreshCredential::fromString(self::ROTATED_CREDENTIAL);
 
+        self::assertSame(
+            [$currentCredential->digest(), $rotatedCredential->digest()],
+            $secondRotation->getUsedCredentialDigests()
+        );
         self::assertTrue($secondRotation->matchesUsedCredential($currentCredential));
         self::assertTrue($secondRotation->matchesUsedCredential($rotatedCredential));
         self::assertFalse($secondRotation->matchesUsedCredential(

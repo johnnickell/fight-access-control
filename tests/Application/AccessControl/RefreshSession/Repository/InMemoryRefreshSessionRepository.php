@@ -40,8 +40,12 @@ final class InMemoryRefreshSessionRepository implements RefreshSessionRepository
         });
     }
 
-    public function addAsPartOfAuthenticationAuthorityReplacement(RefreshSession $refreshSession): void
+    public function addAsPartOfAuthenticationAuthorityReplacement(RefreshSession $refreshSession): bool
     {
+        if ($this->hasDigestConflict($refreshSession)) {
+            return false;
+        }
+
         $this->state->refreshSessions[] = $refreshSession;
         $this->unitOfWork?->onRollback(function () use ($refreshSession): void {
             $index = array_search($refreshSession, $this->state->refreshSessions, true);
@@ -49,6 +53,8 @@ final class InMemoryRefreshSessionRepository implements RefreshSessionRepository
                 array_splice($this->state->refreshSessions, $index, 1);
             }
         });
+
+        return true;
     }
 
     public function getById(RefreshSessionId $id): ?RefreshSession
@@ -141,6 +147,10 @@ final class InMemoryRefreshSessionRepository implements RefreshSessionRepository
                 && $refreshSession->getRevision() === $expected->getRevision()
                 && $replacement->getRevision() === $expected->getRevision() + 1
             ) {
+                if ($this->hasDigestConflict($replacement, $index)) {
+                    return false;
+                }
+
                 $this->state->refreshSessions[$index] = $replacement;
                 $this->unitOfWork?->onRollback(function () use ($index, $refreshSession, $replacement): void {
                     if (($this->state->refreshSessions[$index] ?? null) === $replacement) {
@@ -159,5 +169,22 @@ final class InMemoryRefreshSessionRepository implements RefreshSessionRepository
     public function all(): array
     {
         return $this->state->refreshSessions;
+    }
+
+    private function hasDigestConflict(RefreshSession $candidate, ?int $replacementIndex = null): bool
+    {
+        $candidateDigests = [$candidate->getCredentialDigest(), ...$candidate->getUsedCredentialDigests()];
+        foreach ($this->state->refreshSessions as $index => $stored) {
+            if ($index === $replacementIndex) {
+                continue;
+            }
+
+            $storedDigests = [$stored->getCredentialDigest(), ...$stored->getUsedCredentialDigests()];
+            if (array_intersect($candidateDigests, $storedDigests) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

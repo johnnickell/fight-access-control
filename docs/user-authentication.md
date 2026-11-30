@@ -26,7 +26,21 @@ require a positive session authentication version and a nonnegative persistence 
 exactly when used history is nonempty and must equal last activity. Preserve `createdAt <= lastActivityAt < idleExpiresAt <= absoluteExpiresAt`.
 
 Each rotation requires a fresh refresh credential: neither the current credential nor any credential previously
-used in that session may be reused.
+used in that session may be reused. `RefreshSession::getUsedCredentialDigests()` provides the ordered history for
+storage; it does not expose raw credentials.
+
+A digest may identify only one stored session, whether it is the current credential or retained used history.
+Enforce this across all Users and sessions, including sessions that are no longer usable while their digests are
+still stored. The coupled insert (`UserRepository::replaceAuthenticationAuthorityAndAddRefreshSession()`) and
+rotation (`RefreshSessionRepository::replace()`) must enforce the same uniqueness rule as part of the atomic
+write. A separate lookup before writing cannot prevent concurrent writers from claiming the same digest.
+A collision returns `false`: neither the User update nor the session insert takes effect, or, for rotation, the
+existing session stays unchanged. Current and used lookup must still resolve only the original session that owns
+the digest. This does not change the refresh result or replay policy.
+
+The package's in-memory conformance tests show the expected repository behavior. Verify the same rule against
+your own storage and transaction setup, including concurrent writers; the in-memory tests do not qualify a live
+database.
 
 Before the first rotation no predecessor can match. After rotation, only the latest used digest can match as a
 retry, from the rotation instant inclusive to the conflict deadline (`rotatedAt + conflictWindow`) exclusive.
