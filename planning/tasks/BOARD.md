@@ -50,5 +50,5 @@ No Tasks are currently in this state.
 | --- | --- | --- | --- | --- | --- | --- |
 | 527 | [TASK-00204](00204-TASK.md) | Remove obsolete Rector options | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/291 |
 | 528 | [TASK-00205](00205-TASK.md) | Enforce the TokenSet credential handling contract | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/293 |
-| 529 | [TASK-00206](00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | done | — | — |
+| 529 | [TASK-00206](00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | done | — | https://github.com/johnnickell/fight-access-control/pull/298 |
 | 539 | [TASK-00216](00216-TASK.md) | Avoid Docker startup for local planning validation | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/297 |
