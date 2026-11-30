@@ -24,7 +24,7 @@ Prioritize with TICKET-00059; neither blocks the other. Preserve [Permission eli
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 532 | [TASK-00209](../tasks/00209-TASK.md) | Verify the source of protected User permissions | ready-for-agent |
+| 532 | [TASK-00209](../tasks/00209-TASK.md) | Verify the source of protected User permissions | done |
 | 533 | [TASK-00210](../tasks/00210-TASK.md) | Report Permission provider failures as faults, not denials | ready-for-agent |
 ## Acceptance Evidence
 
