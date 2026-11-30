@@ -29,6 +29,8 @@ use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentName;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentRepository;
 use Fight\AccessControl\Domain\AccessControl\Agent\Exception\CurrentAgentPrincipalResolutionRejectedException;
+use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
+use Fight\AccessControl\Domain\AccessControl\Authorization\PrincipalPermission;
 use Fight\AccessControl\Domain\AccessControl\Permission\Permission;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionId;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
@@ -62,6 +64,7 @@ use Fight\Test\AccessControl\Application\AccessControl\Timing\Service\FixedClock
 use Fight\Test\AccessControl\Application\AccessControl\User\InMemoryUnitOfWork;
 use Fight\Test\AccessControl\Domain\AccessControl\User\UserFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -172,6 +175,75 @@ final class AuthorityContractTest extends TestCase
             $this->createStub(PermissionRepository::class),
             new FixedClock($this->now())
         )->resolve(new AuthenticationContext($user->getId(), $session->getId(), 1));
+    }
+
+    #[DataProvider('inconsistentProtectedPermissionSnapshots')]
+    public function test_inconsistent_protected_permission_provenance_is_an_internal_fault(
+        bool $ordinaryRoleGrants,
+        bool $assignSuperAdmin,
+        bool $designatedRoleGrants
+    ): void {
+        $permission = $this->protectedPermission();
+        $ordinaryRole = Role::define(
+            RoleId::generate(),
+            RoleName::fromString('ROLE_READER'),
+            $ordinaryRoleGrants ? [$permission->getId()] : [],
+            $this->now()
+        );
+        $superAdmin = Role::defineManaged(
+            RoleId::generate(),
+            RoleName::fromString(Role::SUPER_ADMIN_NAME),
+            [$permission->getId()],
+            $this->now()
+        );
+        $designated = $designatedRoleGrants ? $superAdmin : Role::defineManaged(
+            $superAdmin->getId(),
+            $superAdmin->getName(),
+            [],
+            $this->now()
+        );
+        $assignedRoles = $assignSuperAdmin ? [$ordinaryRole, $superAdmin] : [$ordinaryRole];
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->resolveUser($assignedRoles, $designated, [$permission]);
+    }
+
+    public static function inconsistentProtectedPermissionSnapshots(): array
+    {
+        return [
+            'ordinary Role only'                               => [true, false, true],
+            'ordinary Role duplicates a Super Admin grant'     => [true, true, true],
+            'Super Admin membership differs across Role reads' => [false, true, false]
+        ];
+    }
+
+    public function test_protected_and_delegable_permissions_resolve_from_their_eligible_roles(): void
+    {
+        $protected = $this->protectedPermission();
+        $delegable = Permission::define(
+            PermissionId::generate(),
+            PermissionName::fromString('READ_RECORD'),
+            $this->now()
+        );
+        $ordinaryRole = Role::define(
+            RoleId::generate(),
+            RoleName::fromString('ROLE_READER'),
+            [$delegable->getId()],
+            $this->now()
+        );
+        $superAdmin = Role::defineManaged(
+            RoleId::generate(),
+            RoleName::fromString(Role::SUPER_ADMIN_NAME),
+            [$protected->getId()],
+            $this->now()
+        );
+
+        $principal = $this->resolveUser([$ordinaryRole, $superAdmin], $superAdmin, [$protected, $delegable]);
+
+        self::assertSame([$delegable->getId(), $protected->getId()], array_map(
+            static fn(PrincipalPermission $permission): PermissionId => $permission->getPermissionId(),
+            $principal->getPermissions()
+        ));
     }
 
     public function test_exact_permission_resolution_rejects_malformed_lists_and_duplicate_names(): void
@@ -393,6 +465,44 @@ final class AuthorityContractTest extends TestCase
         self::assertSame($status, $response->getStatusCode());
         self::assertStringNotContainsString('private', (string) $response->getBody());
         self::assertStringNotContainsString('trace', (string) $response->getBody());
+    }
+
+    /**
+     * @phpstan-param list<Role> $assignedRoles
+     * @phpstan-param list<Permission> $definitions
+     */
+    private function resolveUser(array $assignedRoles, Role $designated, array $definitions): AuthenticatedUserPrincipal
+    {
+        $roleIds = array_map(static fn(Role $role): RoleId => $role->getId(), $assignedRoles);
+        $user = UserFixture::withRoleAssignments($roleIds, 1);
+        $session = $this->session($user->getId());
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('getById')->willReturn($user);
+        $sessionRepository = $this->createStub(RefreshSessionRepository::class);
+        $sessionRepository->method('getById')->willReturn($session);
+        $roleRepository = $this->createStub(RoleRepository::class);
+        $roleRepository->method('getByIds')->willReturn($assignedRoles);
+        $roleRepository->method('getByName')->willReturn($designated);
+        $permissionRepository = $this->createStub(PermissionRepository::class);
+        $permissionRepository->method('getByIds')->willReturn($definitions);
+
+        return new AuthoritativePrincipalResolver(
+            $userRepository,
+            $sessionRepository,
+            $roleRepository,
+            $permissionRepository,
+            new FixedClock($this->now())
+        )->resolve(new AuthenticationContext($user->getId(), $session->getId(), 1));
+    }
+
+    private function protectedPermission(): Permission
+    {
+        return Permission::defineManaged(
+            PermissionId::generate(),
+            PermissionName::fromString('PROTECTED_AUTHORITY'),
+            PermissionTier::SUPER_ADMIN_ONLY,
+            $this->now()
+        );
     }
 
     private function session(UserId $userId): RefreshSession
