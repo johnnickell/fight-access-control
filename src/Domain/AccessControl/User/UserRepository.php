@@ -81,7 +81,11 @@ interface UserRepository
      * The operation participates in the same per-user authentication-authority fence as
      * replaceAuthenticationAuthority(), held through the enclosing Unit of Work completion. Therefore a coupled
      * insert cannot win between a successful reset authority replacement and its complete active-session scan.
-     * Returns false without either write when the expected authority has lost or the replacement/session is invalid.
+     * The insert must share the atomic digest uniqueness boundary used by refresh-session replacements: no digest
+     * in the new session may match another session's current credential or retained used history. A separate
+     * lookup before writing is not sufficient.
+     * Returns false without either write when the expected authority has lost, the replacement/session is invalid,
+     * or a digest conflicts.
      *
      * @throws Exception When an error occurs
      */

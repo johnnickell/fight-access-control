@@ -14,6 +14,9 @@ use Fight\Common\Domain\Repository\ResultSet;
  * Interface RefreshSessionRepository
  *
  * Provides authoritative refresh-session persistence.
+ *
+ * A digest may identify at most one stored session across current credentials and retained used history,
+ * including history retained for sessions that are no longer usable.
  */
 interface RefreshSessionRepository
 {
@@ -59,8 +62,11 @@ interface RefreshSessionRepository
     /**
      * Replaces the session atomically only while its expected revision remains current
      *
-     * The replacement must advance the expected revision by exactly one. Returns false
-     * when the expected predecessor has already lost authority or the successor is invalid.
+     * The replacement must advance the expected revision by exactly one. Enforce digest uniqueness against other
+     * sessions' current and retained used digests in the same atomic write as the revision check and replacement.
+     * The same session may move its current digest to its used history during rotation.
+     * Returns false without changing the session when the expected predecessor has lost authority, the successor
+     * is invalid, or a digest conflicts.
      *
      * @throws Exception When an error occurs
      */

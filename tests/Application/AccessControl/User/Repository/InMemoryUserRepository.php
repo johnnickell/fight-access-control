@@ -265,8 +265,11 @@ final class InMemoryUserRepository implements UserRepository
 
         $releaseAfterOperation = $this->holdAuthenticationAuthorityFenceThroughCompletion($expected->getId());
         try {
+            if (!$this->refreshSessionRepository->addAsPartOfAuthenticationAuthorityReplacement($refreshSession)) {
+                return false;
+            }
+
             $this->replaceAt($index, $replacement);
-            $this->refreshSessionRepository->addAsPartOfAuthenticationAuthorityReplacement($refreshSession);
         } finally {
             if ($releaseAfterOperation) {
                 $this->releaseAuthenticationAuthorityFence($expected->getId());
