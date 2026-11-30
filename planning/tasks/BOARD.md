@@ -25,7 +25,6 @@ No Tasks are currently in this state.
 | 536 | [TASK-00213](00213-TASK.md) | Keep generated docs previews out of the package build fingerprint | [TICKET-00062](../tickets/00062-TICKET.md) — Keep package builds reusable and recoverable | ready-for-agent | — | — |
 | 537 | [TASK-00214](00214-TASK.md) | Refuse certification when checkout cleanliness cannot be verified | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | ready-for-agent | — | — |
 | 538 | [TASK-00215](00215-TASK.md) | Use the build's planning evidence in release certification | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | ready-for-agent | — | — |
-| 539 | [TASK-00216](00216-TASK.md) | Avoid Docker startup for local planning validation | — (standalone bug) | ready-for-agent | — | — |
 | 540 | [TASK-00217](00217-TASK.md) | Stop repeating Docker setup for focused PHP commands | — (standalone chore) | ready-for-agent | — | — |
 | 541 | [TASK-00218](00218-TASK.md) | Run the build evidence worker on supported host PHP | — (standalone chore) | ready-for-agent | — | — |
 | 542 | [TASK-00219](00219-TASK.md) | Run planning once per build and batch PHP lint | — (standalone chore) | ready-for-agent | — | — |
@@ -52,3 +51,4 @@ No Tasks are currently in this state.
 | --- | --- | --- | --- | --- | --- | --- |
 | 527 | [TASK-00204](00204-TASK.md) | Remove obsolete Rector options | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/291 |
 | 528 | [TASK-00205](00205-TASK.md) | Enforce the TokenSet credential handling contract | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/293 |
+| 539 | [TASK-00216](00216-TASK.md) | Avoid Docker startup for local planning validation | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/297 |
