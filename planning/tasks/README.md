@@ -10,4 +10,14 @@ The [Task Board](BOARD.md) is the operational projection.
 | --- | --- | --- | --- | --- | --- | --- |
 | 527 | [TASK-00204](00204-TASK.md) | Remove obsolete Rector options | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/291 |
 | 528 | [TASK-00205](00205-TASK.md) | Enforce the TokenSet credential handling contract | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/293 |
+| 529 | [TASK-00206](00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | ready-for-agent | — | — |
+| 530 | [TASK-00207](00207-TASK.md) | Check reset-grant expiry after acquiring the recovery lock | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | ready-for-agent | — | — |
+| 531 | [TASK-00208](00208-TASK.md) | Enforce refresh credential uniqueness across sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | ready-for-agent | — | — |
+| 532 | [TASK-00209](00209-TASK.md) | Verify the source of protected User permissions | [TICKET-00060](../tickets/00060-TICKET.md) — Resolve User permissions safely and report admission failures accurately | ready-for-agent | — | — |
+| 533 | [TASK-00210](00210-TASK.md) | Report Permission provider failures as faults, not denials | [TICKET-00060](../tickets/00060-TICKET.md) — Resolve User permissions safely and report admission failures accurately | ready-for-agent | — | — |
+| 534 | [TASK-00211](00211-TASK.md) | Batch testing Permission lookups for a Feature page | [TICKET-00061](../tickets/00061-TICKET.md) — Load testing Permissions once per Feature page | ready-for-agent | — | — |
+| 535 | [TASK-00212](00212-TASK.md) | Make build evidence writes and Docker teardown recover from interruption | [TICKET-00062](../tickets/00062-TICKET.md) — Keep package builds reusable and recoverable | ready-for-agent | — | — |
+| 536 | [TASK-00213](00213-TASK.md) | Keep generated docs previews out of the package build fingerprint | [TICKET-00062](../tickets/00062-TICKET.md) — Keep package builds reusable and recoverable | ready-for-agent | — | — |
+| 537 | [TASK-00214](00214-TASK.md) | Refuse certification when checkout cleanliness cannot be verified | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | ready-for-agent | — | — |
+| 538 | [TASK-00215](00215-TASK.md) | Use the build's planning evidence in release certification | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
