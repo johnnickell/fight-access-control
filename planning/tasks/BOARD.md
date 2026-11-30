@@ -28,6 +28,7 @@ No Tasks are currently in this state.
 | 539 | [TASK-00216](00216-TASK.md) | Avoid Docker startup for local planning validation | — (standalone bug) | ready-for-agent | — | — |
 | 540 | [TASK-00217](00217-TASK.md) | Stop repeating Docker setup for focused PHP commands | — (standalone chore) | ready-for-agent | — | — |
 | 541 | [TASK-00218](00218-TASK.md) | Run the build evidence worker on supported host PHP | — (standalone chore) | ready-for-agent | — | — |
+| 542 | [TASK-00219](00219-TASK.md) | Run planning once per build and batch PHP lint | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
