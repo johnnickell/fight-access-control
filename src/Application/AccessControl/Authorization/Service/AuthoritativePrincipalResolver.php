@@ -7,8 +7,10 @@ namespace Fight\AccessControl\Application\AccessControl\Authorization\Service;
 use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\Authorization\Exception\PrincipalResolutionException;
+use Fight\AccessControl\Domain\AccessControl\Authorization\PrincipalPermission;
 use Fight\AccessControl\Domain\AccessControl\Authorization\PrincipalRole;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionRepository;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionTier;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionRepository;
 use Fight\AccessControl\Domain\AccessControl\Role\Role;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleName;
@@ -84,9 +86,11 @@ final readonly class AuthoritativePrincipalResolver
         $roles = $this->validateRoleList($this->roleRepository->getByIds($roleIds));
         $designated = $this->roleRepository->getByName(RoleName::fromString(Role::SUPER_ADMIN_NAME));
         $designated?->assertConsistentWithSuperAdmin($designated);
+        $superAdminRoleKey = $designated?->getId()->toString();
         $principalRoles = [];
         $roleNames = [];
         $permissionIds = [];
+        $ordinaryRolePermissionIds = [];
         foreach ($roles as $role) {
             $roleKey = $role->getId()->toString();
             $roleName = $role->getName()->toString();
@@ -100,7 +104,11 @@ final readonly class AuthoritativePrincipalResolver
 
             $principalRoles[] = new PrincipalRole($role->getId(), $role->getName());
             foreach ($role->getPermissionIds() as $permissionId) {
-                $permissionIds[$permissionId->toString()] = $permissionId;
+                $permissionKey = $permissionId->toString();
+                $permissionIds[$permissionKey] = $permissionId;
+                if ($roleKey !== $superAdminRoleKey) {
+                    $ordinaryRolePermissionIds[$permissionKey] = true;
+                }
             }
         }
 
@@ -108,9 +116,22 @@ final readonly class AuthoritativePrincipalResolver
             throw new UnexpectedValueException('The authoritative Role snapshot is incomplete.');
         }
 
-        $principalPermissions = new ExactPermissionResolver($this->permissionRepository)->resolve(
+        $definitions = new ExactPermissionResolver($this->permissionRepository)->resolveDefinitions(
             array_values($permissionIds)
         );
+        $principalPermissions = [];
+        foreach ($definitions as $permission) {
+            $permissionId = $permission->getId();
+            if (
+                $permission->getTier() === PermissionTier::SUPER_ADMIN_ONLY
+                && (isset($ordinaryRolePermissionIds[$permissionId->toString()])
+                    || !$designated?->hasPermission($permissionId))
+            ) {
+                throw new UnexpectedValueException('The protected Permission has inconsistent Role membership.');
+            }
+
+            $principalPermissions[] = new PrincipalPermission($permissionId, $permission->getName());
+        }
 
         return new AuthenticatedUserPrincipal(
             $user->getId(),
