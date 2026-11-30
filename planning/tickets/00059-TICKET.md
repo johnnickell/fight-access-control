@@ -26,7 +26,7 @@ Prioritize with TICKET-00060; neither blocks the other. Document browser retry a
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
 | 529 | [TASK-00206](../tasks/00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | done |
-| 530 | [TASK-00207](../tasks/00207-TASK.md) | Check reset-grant expiry after acquiring the recovery lock | ready-for-agent |
+| 530 | [TASK-00207](../tasks/00207-TASK.md) | Check reset-grant expiry after acquiring the recovery lock | done |
 | 531 | [TASK-00208](../tasks/00208-TASK.md) | Enforce refresh credential uniqueness across sessions | ready-for-agent |
 ## Acceptance Evidence
 
