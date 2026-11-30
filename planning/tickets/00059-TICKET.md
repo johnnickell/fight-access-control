@@ -2,7 +2,7 @@
 id: TICKET-00059
 epic: EPIC-00020
 title: Keep session refresh and password reset correct under concurrency
-status: ready-for-agent
+status: done
 ---
 # Keep session refresh and password reset correct under concurrency
 
@@ -27,9 +27,9 @@ Prioritize with TICKET-00060; neither blocks the other. Document browser retry a
 | --- | --- | --- | --- |
 | 529 | [TASK-00206](../tasks/00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | done |
 | 530 | [TASK-00207](../tasks/00207-TASK.md) | Check reset-grant expiry after acquiring the recovery lock | done |
-| 531 | [TASK-00208](../tasks/00208-TASK.md) | Enforce refresh credential uniqueness across sessions | ready-for-agent |
+| 531 | [TASK-00208](../tasks/00208-TASK.md) | Enforce refresh credential uniqueness across sessions | done |
 ## Acceptance Evidence
 
-- [ ] Focused regression checks cover both concurrent refresh orderings, retain terminal replay behavior, and prove an expired reset makes no successful state change.
-- [ ] Shared repository conformance covers cross-session reuse on insertion and rotation, including reuse of retained history.
-- [ ] Consumer guidance states the digest uniqueness obligation and how to handle a refresh conflict without signing out.
+- [x] Focused regression checks cover both concurrent refresh orderings, retain terminal replay behavior, and prove an expired reset makes no successful state change.
+- [x] Shared repository conformance covers cross-session reuse on insertion and rotation, including reuse of retained history.
+- [x] Consumer guidance states the digest uniqueness obligation and how to handle a refresh conflict without signing out.
