@@ -25,7 +25,7 @@ No broad cleanup, cache redesign, or quality gate changes. Coordinate with TICKE
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
 | 535 | [TASK-00212](../tasks/00212-TASK.md) | Make build evidence writes and Docker teardown recover from interruption | ready-for-agent |
-| 536 | [TASK-00213](../tasks/00213-TASK.md) | Keep generated docs previews out of the package build fingerprint | ready-for-agent |
+| 536 | [TASK-00213](../tasks/00213-TASK.md) | Keep generated docs previews out of the package build fingerprint | done |
 ## Acceptance Evidence
 
 - [ ] Owning command checks show leftover temporary files do not prevent subsequent publication or teardown, while write failure remains visible.
