@@ -61,9 +61,11 @@ The checkout-local `var/build.json` points
 to the original successful full-gate receipt and log under ignored `.runs/build/`. Reuse requires identical
 source, installed dependencies/lockfile, governing instructions and generated artifacts, plus unchanged
 original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
-values are not fingerprinted or queried for cache reuse. Ordinary planning record Markdown is
-excluded from application inputs; planning conventions, agent instructions, ADRs, templates and executable
-planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
+values are not fingerprinted or queried for cache reuse. The generated docs preview under `site/` is
+excluded; tracked files there, documentation sources, docs configuration and lockfiles remain inputs.
+First-time preview dependency setup under `etc/docs-site/.venv/` is separate and can still invalidate reuse.
+Ordinary planning record Markdown is excluded from application inputs; planning conventions, agent
+instructions, ADRs, templates and executable planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
 evidence cannot qualify a hit. Concurrent builds refuse the same checkout's lock.
 
 Before accepting a hit, the host rechecks which excluded paths Git tracks, and PHP fingerprints the inputs
