@@ -276,8 +276,9 @@ Explicitly compose Common's canonical `Adapter\Middleware\Psr15\SafeJSendErrorMi
   `Application\Error\Exception\AuthenticationRequired`. Agent translation accepts only the actual provider's
   `AUTHENTICATION_REJECTED` and `AGENT_AUTHORITY_NOT_CURRENT` diagnostic classifications. No message/code/cause inference.
 - Agent `PERMISSION_SNAPSHOT_INVALID` and opaque `RESOLUTION_FAILED` remain operational failures (generic 500), as do
-  unknown provider/storage/resolver/configuration faults. Missing Permission after complete resolution becomes Common
-  `PermissionDenied` (403). Domain exceptions remain Domain-owned and inherit no Application/HTTP type.
+  unknown provider/storage/resolver/configuration faults. If authority resolution throws Common `PermissionDenied`,
+  the gate treats it as a server fault (500). Only missing Permission after complete resolution is a denial (403).
+  Domain exceptions remain Domain-owned and inherit no Application/HTTP type.
 - Supply a consumer-selected, validated challenge through `SafeHttpPresentation(metadata: new SafeHttpMetadata(...))`
   for `AuthenticationRequired`. There is no universal Bearer scheme. Missing/invalid 401 challenge, invalid/misapplied
   required headers, projection, sink, serialization or primary renderer failure produce generic safe 500. Common

@@ -17,6 +17,7 @@ use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleName;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
 use Fight\Common\Application\Error\Exception\PermissionDenied;
+use Fight\Common\Application\Error\Exception\ServerError;
 use Fight\Test\AccessControl\Adapter\Mcp\Tool\Agent\Fixture\ProfileToolEnvironment;
 use Fight\Test\AccessControl\Application\AccessControl\Agent\Authentication\FixedHmacSignedAgentRequestVerifier;
 use Fight\Test\AccessControl\Application\AccessControl\Timing\Service\FixedClock;
@@ -113,6 +114,19 @@ final class PermissionAdmissionTest extends TestCase
             self::fail('Storage failures must propagate.');
         } catch (RuntimeException $runtimeException) {
             self::assertSame($fault, $runtimeException);
+        }
+    }
+
+    public function test_provider_permission_denied_is_a_server_fault(): void
+    {
+        $fault = new PermissionDenied('Private storage failure.');
+        $authority = new AdmissionEnvironment()->user(fault: $fault);
+
+        try {
+            new PermissionAdmission()->admit($this->protected(), $authority);
+            self::fail('Authority resolution must not admit the request.');
+        } catch (ServerError $serverError) {
+            self::assertSame($fault, $serverError->getPrevious());
         }
     }
 
