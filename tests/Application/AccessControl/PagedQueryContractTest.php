@@ -18,10 +18,12 @@ use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentName;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentRepository;
 use Fight\AccessControl\Domain\AccessControl\Agent\Query\ListAgents;
+use Fight\AccessControl\Domain\AccessControl\Feature\Exception\FeatureStateException;
 use Fight\AccessControl\Domain\AccessControl\Feature\Feature;
 use Fight\AccessControl\Domain\AccessControl\Feature\FeatureId;
 use Fight\AccessControl\Domain\AccessControl\Feature\FeatureName;
 use Fight\AccessControl\Domain\AccessControl\Feature\FeatureRepository;
+use Fight\AccessControl\Domain\AccessControl\Feature\Query\FeatureView;
 use Fight\AccessControl\Domain\AccessControl\Feature\Query\ListFeatures;
 use Fight\AccessControl\Domain\AccessControl\Permission\Permission;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionId;
@@ -245,30 +247,88 @@ final class PagedQueryContractTest extends TestCase
         self::assertEquals($target, $result->records()->get(0)->getUserId());
     }
 
-    public function test_feature_mapping_retains_missing_binding_and_rejects_a_wrong_related_identity(): void
+    public function test_feature_page_batches_distinct_bindings_without_reordering_rows(): void
     {
-        $feature = Feature::define(FeatureId::generate(), FeatureName::fromString('page'), PermissionId::generate());
-        $page = ResultSet::strict(1, 2, 1, ArrayList::of(Feature::class)->replace([$feature]));
+        $at = new DateTimeImmutable('2026-01-01');
+        $first = Permission::define(PermissionId::generate(), PermissionName::fromString('FIRST'), $at);
+        $second = Permission::define(PermissionId::generate(), PermissionName::fromString('SECOND'), $at);
+        $missingId = PermissionId::generate();
+        $features = [
+            Feature::define(FeatureId::generate(), FeatureName::fromString('first'), $first->getId()),
+            Feature::define(FeatureId::generate(), FeatureName::fromString('missing'), $missingId),
+            Feature::define(
+                FeatureId::generate(),
+                FeatureName::fromString('repeated'),
+                PermissionId::fromString($first->getId()->toString())
+            ),
+            Feature::define(FeatureId::generate(), FeatureName::fromString('second'), $second->getId())
+        ];
+        $query = new ListFeatures(new Pagination(2, 4));
         $repository = $this->createMock(FeatureRepository::class);
-        $repository->expects(self::exactly(2))->method('getAll')->willReturn($page);
+        $repository->expects(self::once())->method('getAll')->with($query->getPagination())
+            ->willReturn(ResultSet::strict(2, 4, 11, ArrayList::of(Feature::class)->replace($features)));
         $permissions = $this->createMock(PermissionRepository::class);
-        $permissions->expects(self::exactly(2))->method('getById')->with($feature->getPermissionId())
-            ->willReturnOnConsecutiveCalls(
-                null,
-                Permission::define(
-                    PermissionId::generate(),
-                    PermissionName::fromString('UNRELATED'),
-                    new DateTimeImmutable()
-                )
-            );
-        $handler = new ListFeaturesHandler($repository, $permissions);
-        $query = new ListFeatures(new Pagination(1, 2));
-        $result = $this->dispatch($handler, $query);
-        self::assertTrue($result->records()->get(0)->isBindingMissing());
-        self::assertSame($feature->getPermissionId(), $result->records()->get(0)->getPermissionId());
-        self::assertSame($feature->getRevision(), $result->records()->get(0)->getRevision());
-        $this->expectException(DomainException::class);
-        $this->dispatch($handler, $query);
+        $permissions->expects(self::never())->method('getById');
+        $permissions->expects(self::once())->method('getByIds')
+            ->with([$first->getId(), $missingId, $second->getId()])
+            ->willReturn([$second, $first]);
+
+        $result = $this->dispatch(new ListFeaturesHandler($repository, $permissions), $query);
+
+        self::assertSame(2, $result->page());
+        self::assertSame(4, $result->perPage());
+        self::assertSame(11, $result->totalRecords());
+        self::assertSame(3, $result->totalPages());
+        self::assertSame(
+            [
+                [$features[0]->getId(), $first->getId(), $first->getName(), false],
+                [$features[1]->getId(), $missingId, null, true],
+                [$features[2]->getId(), $features[2]->getPermissionId(), $first->getName(), false],
+                [$features[3]->getId(), $second->getId(), $second->getName(), false]
+            ],
+            array_map(
+                static fn (FeatureView $view): array => [
+                    $view->getFeatureId(),
+                    $view->getPermissionId(),
+                    $view->getPermissionName(),
+                    $view->isBindingMissing()
+                ],
+                $result->records()->toArray()
+            )
+        );
+        self::assertSame($features[1]->getRevision(), $result->records()->get(1)->getRevision());
+    }
+
+    public function test_empty_feature_page_does_not_look_up_permissions(): void
+    {
+        $repository = $this->createStub(FeatureRepository::class);
+        $repository->method('getAll')->willReturn(ResultSet::strict(3, 2, 3, ArrayList::of(Feature::class)));
+        $permissions = $this->createMock(PermissionRepository::class);
+        $permissions->expects(self::never())->method('getById');
+        $permissions->expects(self::never())->method('getByIds');
+
+        $result = $this->dispatch(
+            new ListFeaturesHandler($repository, $permissions),
+            new ListFeatures(new Pagination(3, 2))
+        );
+
+        self::assertCount(0, $result);
+    }
+
+    public function test_feature_batch_rejects_an_unrelated_permission_even_when_the_binding_is_present(): void
+    {
+        $at = new DateTimeImmutable('2026-01-01');
+        $binding = Permission::define(PermissionId::generate(), PermissionName::fromString('BOUND'), $at);
+        $unrelated = Permission::define(PermissionId::generate(), PermissionName::fromString('UNRELATED'), $at);
+        $feature = Feature::define(FeatureId::generate(), FeatureName::fromString('page'), $binding->getId());
+        $repository = $this->createStub(FeatureRepository::class);
+        $repository->method('getAll')
+            ->willReturn(ResultSet::strict(1, 2, 1, ArrayList::of(Feature::class)->replace([$feature])));
+        $permissions = $this->createStub(PermissionRepository::class);
+        $permissions->method('getByIds')->willReturn([$binding, $unrelated]);
+
+        $this->expectException(FeatureStateException::class);
+        $this->dispatch(new ListFeaturesHandler($repository, $permissions), new ListFeatures(new Pagination(1, 2)));
     }
 
     public function test_feature_dependency_cannot_change_the_captured_page_membership(): void
@@ -278,12 +338,12 @@ final class PagedQueryContractTest extends TestCase
         $repository = $this->createMock(FeatureRepository::class);
         $repository->expects(self::once())->method('getAll')->willReturn(ResultSet::strict(1, 2, 1, $records));
         $permissions = $this->createMock(PermissionRepository::class);
-        $permissions->expects(self::once())->method('getById')->willReturnCallback(
-            static function () use ($records, $feature): null {
+        $permissions->expects(self::once())->method('getByIds')->willReturnCallback(
+            static function () use ($records, $feature): array {
                 $records->add($feature);
                 $records->add($feature);
 
-                return null;
+                return [];
             }
         );
         $result = $this->dispatch(
@@ -355,7 +415,6 @@ final class PagedQueryContractTest extends TestCase
 
         $permissions = $this->createStub(PermissionRepository::class);
         $permissions->method('getByIds')->willReturn([]);
-        $permissions->method('getById')->willReturn(null);
         $handler = match ($path) {
             'users' => new ListUsersHandler($repository),
             'roles' => new ListRolesHandler($repository),
