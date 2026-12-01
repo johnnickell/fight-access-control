@@ -91,7 +91,11 @@ if [[ "$1" == 'check-docs' ]]; then
     exit
 fi
 
-if [[ -n "$("${GIT_BIN}" status --porcelain --untracked-files=all)" ]]; then
+if ! CHECKOUT_STATUS="$("${GIT_BIN}" status --porcelain --untracked-files=all)"; then
+    echo 'bin/release: cannot verify checkout cleanliness before certification.' >&2
+    exit 3
+fi
+if [[ -n "${CHECKOUT_STATUS}" ]]; then
     echo 'bin/release: certification requires a clean checkout.' >&2
     exit 3
 fi
@@ -119,6 +123,15 @@ PHP_IMAGE="${PHP_IMAGE:-$(./bin/runtime image-name php)}"
 source ./bin/.php-runtime
 admit_php_runtime
 run_step 'OpenAPI consumer composition' "${EVIDENCE_DIR}/openapi-composition.log" verify_openapi_composition
+
+if ! CHECKOUT_STATUS="$("${GIT_BIN}" status --porcelain --untracked-files=all)"; then
+    echo 'bin/release: cannot verify checkout cleanliness after certification checks.' >&2
+    exit 4
+fi
+if [[ -n "${CHECKOUT_STATUS}" ]]; then
+    echo 'bin/release: checkout became dirty during certification.' >&2
+    exit 4
+fi
 
 if [[ "$("${GIT_BIN}" rev-parse --verify HEAD)" != "${COMMIT}" ]]; then
     echo 'bin/release: HEAD changed during certification.' >&2

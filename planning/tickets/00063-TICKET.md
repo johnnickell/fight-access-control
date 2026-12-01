@@ -24,7 +24,7 @@ Coordinate with TICKET-00062 only if the format or location of build planning ev
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 537 | [TASK-00214](../tasks/00214-TASK.md) | Refuse certification when checkout cleanliness cannot be verified | ready-for-agent |
+| 537 | [TASK-00214](../tasks/00214-TASK.md) | Refuse certification when checkout cleanliness cannot be verified | done |
 | 538 | [TASK-00215](../tasks/00215-TASK.md) | Certify one fresh build and record its resolved dependencies | ready-for-agent |
 ## Acceptance Evidence
 

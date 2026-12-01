@@ -81,6 +81,11 @@ merge commit**, not merely a tree-equivalent earlier candidate:
 ./bin/release certify <version>
 ```
 
+Use a checkout with no concurrent writers from the start of certification until it writes the receipt.
+Certification requires a successful, empty Git status before running checks and again before writing the
+receipt. These snapshots cannot detect an edit that was made and reverted between them. Certification also
+verifies that HEAD still matches the exact starting commit.
+
 Prepare the release-docs image as above before certification. Certification checks current version metadata first
 with the same checker as `check-docs`, then runs planning, the full package build and OpenAPI consumer composition. It records `release-docs.log`, the other logs and `certification.json` under
 `.runs/release-<version>-<commit>/`. An existing evidence directory stops a retry: preserve failed attempts and move

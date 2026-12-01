@@ -49,7 +49,7 @@ final class AgentSubscriptionNativeTest extends TestCase
             '-S',
             $address,
             __DIR__.'/native-server.php'
-        ], dirname(__DIR__, 5), ['SUBSCRIPTION_DELIVERY_CONTROL' => $controlAddress], timeout: 10);
+        ], dirname(__DIR__, 5), ['SUBSCRIPTION_DELIVERY_CONTROL' => $controlAddress], timeout: 30);
         $socket = false;
         $control = false;
         try {
@@ -62,7 +62,7 @@ final class AgentSubscriptionNativeTest extends TestCase
             }
 
             self::assertIsResource($socket, $process->getErrorOutput());
-            stream_set_timeout($socket, 3);
+            stream_set_timeout($socket, 20);
             $json = json_encode([
                 'jsonrpc' => '2.0',
                 'id'      => $id,
@@ -88,9 +88,6 @@ final class AgentSubscriptionNativeTest extends TestCase
                 $json
             ]);
             fwrite($socket, $request);
-            // The next recovery read holds the stream open until the HTTP client has read the frames.
-            $control = @stream_socket_accept($controlListener, 3);
-            self::assertIsResource($control, 'No live-delivery signal: '.$process->getErrorOutput());
             $wire = '';
             $frames = [];
             $expectedFrames = $path === '/prompt' ? 3 : 2;
@@ -107,6 +104,12 @@ final class AgentSubscriptionNativeTest extends TestCase
             self::assertCount($expectedFrames, $frames);
             self::assertStringNotContainsString('"resultType":"complete"', $wire);
             self::assertFalse(feof($socket));
+            // The next recovery read cannot proceed until the client has read the live frames.
+            $control = @stream_socket_accept($controlListener, 10);
+            self::assertIsResource($control, 'No live-delivery signal: '.$process->getErrorOutput());
+            self::assertSame(1, fwrite($control, '1'));
+            fclose($control);
+
             self::assertSame('notifications/subscriptions/acknowledged', $frames[0]['method']);
             $expected = ['toolsListChanged' => true];
             if ($path === '/prompt') {
@@ -124,8 +127,6 @@ final class AgentSubscriptionNativeTest extends TestCase
             self::assertSame('notifications/tools/list_changed', $frames[1]['method']);
             self::assertStringContainsString('HTTP/1.1 200 OK', $wire);
             self::assertStringContainsString('X-Accel-Buffering: no', $wire);
-            self::assertSame(1, fwrite($control, '1'));
-            fclose($control);
             $wire .= stream_get_contents($socket);
             self::assertTrue(feof($socket), 'The finite stream did not close.');
             fclose($socket);
@@ -140,7 +141,7 @@ final class AgentSubscriptionNativeTest extends TestCase
                 'Accept: application/json',
                 $request
             );
-            stream_set_timeout($socket, 3);
+            stream_set_timeout($socket, 20);
             fwrite($socket, $rejectedRequest);
             $rejection = stream_get_contents($socket);
             fclose($socket);

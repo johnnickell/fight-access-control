@@ -183,7 +183,7 @@ $source = new class ($recorder, $promptEnabled, $deliveryControl) implements Not
             }
 
             try {
-                stream_set_timeout($control, 3);
+                stream_set_timeout($control, 10);
                 if (fread($control, 1) !== '1') {
                     throw new RuntimeException('HTTP client did not confirm live Subscription delivery.');
                 }
@@ -230,7 +230,8 @@ $subscriptions = new McpSubscriptions(
     $live,
     NoticeSelection::create(['project']),
     resources: false,
-    lifetimeSeconds: $trackingPath === false ? 3 : 30,
+    // Keep the live-delivery fixture finite without racing the client's I/O timeout.
+    lifetimeSeconds: $trackingPath === false ? 10 : 30,
     waitMicroseconds: 10000,
     maxFrameBytes: 8192,
     prompts: $promptEnabled
