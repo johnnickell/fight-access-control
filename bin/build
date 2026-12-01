@@ -32,7 +32,7 @@ command_from_config() {
 }
 
 tracked_inputs() {
-    local rows row path snapshot paths=(var)
+    local rows row path snapshot paths=(var site)
     if rows=$(jq -c '(.outputs // [])[] | @json' "$config"); then
         if [[ -n "$rows" ]]; then
             while IFS= read -r row; do

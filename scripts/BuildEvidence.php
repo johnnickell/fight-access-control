@@ -99,7 +99,7 @@ final readonly class BuildEvidence
     {
         clearstatcache(true);
         $excluded = [
-            '.git', '.runs', 'var', '.idea', '.vscode', '.DS_Store', 'graphify-out',
+            '.git', '.runs', 'var', 'site', '.idea', '.vscode', '.DS_Store', 'graphify-out',
             '__pycache__', '.phpcs-cache', '.phpunit.cache', '.phpunit.result.cache', ...$this->outputs
         ];
         $skip = function (string $path) use ($excluded): bool {
