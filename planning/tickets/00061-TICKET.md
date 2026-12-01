@@ -2,7 +2,7 @@
 id: TICKET-00061
 epic: EPIC-00020
 title: Load testing Permissions once per Feature page
-status: ready-for-agent
+status: done
 ---
 # Load testing Permissions once per Feature page
 
@@ -23,8 +23,10 @@ No dependency on the authentication and authorization repairs. No changes to Fea
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 534 | [TASK-00211](../tasks/00211-TASK.md) | Batch testing Permission lookups for a Feature page | ready-for-agent |
+| 534 | [TASK-00211](../tasks/00211-TASK.md) | Batch testing Permission lookups for a Feature page | done |
 ## Acceptance Evidence
 
-- [ ] A page with repeated IDs and a missing binding uses one batch and no per-row calls, and returns the same ordered views and pagination.
-- [ ] Invalid returned identities are not accepted as Feature bindings.
+- [x] A page with repeated IDs and a missing binding uses one batch and no per-row calls, and returns the same ordered views and pagination.
+- [x] Invalid returned identities are not accepted as Feature bindings.
+
+See [TASK-00211's acceptance checkpoint](../tasks/00211-TASK.md#acceptance-checkpoint) for independent Review, QA and the fresh verification on the combined tree.
