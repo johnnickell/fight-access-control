@@ -16,7 +16,6 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 534 | [TASK-00211](00211-TASK.md) | Batch testing Permission lookups for a Feature page | [TICKET-00061](../tickets/00061-TICKET.md) — Load testing Permissions once per Feature page | ready-for-agent | — | — |
-| 535 | [TASK-00212](00212-TASK.md) | Make build evidence writes and Docker teardown recover from interruption | [TICKET-00062](../tickets/00062-TICKET.md) — Keep package builds reusable and recoverable | ready-for-agent | — | — |
 | 536 | [TASK-00213](00213-TASK.md) | Keep generated docs previews out of the package build fingerprint | [TICKET-00062](../tickets/00062-TICKET.md) — Keep package builds reusable and recoverable | ready-for-agent | — | — |
 | 537 | [TASK-00214](00214-TASK.md) | Refuse certification when checkout cleanliness cannot be verified | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | ready-for-agent | — | — |
 | 538 | [TASK-00215](00215-TASK.md) | Certify one fresh build and record its resolved dependencies | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | ready-for-agent | — | — |
@@ -51,4 +50,5 @@ No Tasks are currently in this state.
 | 531 | [TASK-00208](00208-TASK.md) | Enforce refresh credential uniqueness across sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | done | — | https://github.com/johnnickell/fight-access-control/pull/300 |
 | 532 | [TASK-00209](00209-TASK.md) | Verify the source of protected User permissions | [TICKET-00060](../tickets/00060-TICKET.md) — Resolve User permissions safely and report admission failures accurately | done | — | https://github.com/johnnickell/fight-access-control/pull/301 |
 | 533 | [TASK-00210](00210-TASK.md) | Report Permission provider failures as faults, not denials | [TICKET-00060](../tickets/00060-TICKET.md) — Resolve User permissions safely and report admission failures accurately | done | — | https://github.com/johnnickell/fight-access-control/pull/303 |
+| 535 | [TASK-00212](00212-TASK.md) | Make build evidence writes and Docker teardown recover from interruption | [TICKET-00062](../tickets/00062-TICKET.md) — Keep package builds reusable and recoverable | done | — | https://github.com/johnnickell/fight-access-control/pull/305 |
 | 539 | [TASK-00216](00216-TASK.md) | Avoid Docker startup for local planning validation | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/297 |
