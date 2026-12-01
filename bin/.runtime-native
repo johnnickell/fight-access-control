@@ -93,12 +93,15 @@ select_checkout() {
 config() { jq "$@" "$root/etc/local-tooling.json"; }
 
 private_write() (
-    local path="$1" tmp="$1.tmp"
+    local path="$1" tmp
     [[ ! -L "$path" ]] || hold "Refusing aliased runtime configuration: $path"
-    mkdir -p -- "${path%/*}"
-    set -C
+    [[ ! -d "$path" ]] || hold "Expected a runtime configuration file: $path"
+    mkdir -p -- "${path%/*}" || hold 'Cannot create runtime configuration directory'
+    tmp=$(mktemp "$path.tmp.XXXXXXXX") || hold 'Cannot create temporary runtime configuration'
+    trap 'rm -f -- "$tmp"' EXIT
     cat > "$tmp" || hold 'Cannot write runtime configuration'
-    mv -f -- "$tmp" "$path"
+    mv -f -- "$tmp" "$path" || hold 'Cannot replace runtime configuration'
+    trap - EXIT
 )
 
 # Compose config is private: never emit the captured document or its diagnostics.

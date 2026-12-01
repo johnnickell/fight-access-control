@@ -7,6 +7,7 @@ namespace Fight\AccessControl\Tooling;
 use Closure;
 use RuntimeException;
 use stdClass;
+use Throwable;
 
 final readonly class BuildEvidence
 {
@@ -69,16 +70,22 @@ final readonly class BuildEvidence
     public static function write(string $path, array $value): void
     {
         self::require(!is_link($path), 'Refusing aliased runtime configuration: '.$path);
-        $temporary = $path.'.tmp';
+        $json = json_encode($value, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
+        $temporary = $path.'.tmp.'.bin2hex(random_bytes(8));
         $stream = fopen($temporary, 'xb');
+        self::require($stream !== false, 'Cannot create temporary build evidence: '.$path);
         try {
-            $json = json_encode($value, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
-            self::require(fwrite($stream, $json) === strlen($json), 'Incomplete build evidence write');
-        } finally {
-            fclose($stream);
-        }
+            try {
+                self::require(fwrite($stream, $json) === strlen($json), 'Incomplete build evidence write');
+            } finally {
+                self::require(fclose($stream), 'Cannot close temporary build evidence: '.$path);
+            }
 
-        rename($temporary, $path);
+            self::require(rename($temporary, $path), 'Cannot replace build evidence: '.$path);
+        } catch (Throwable $throwable) {
+            unlink($temporary);
+            throw $throwable;
+        }
     }
 
     public function planning(): string
@@ -92,7 +99,7 @@ final readonly class BuildEvidence
     {
         clearstatcache(true);
         $excluded = [
-            '.git', '.runs', 'var', '.idea', '.vscode', '.DS_Store', 'graphify-out',
+            '.git', '.runs', 'var', 'site', '.idea', '.vscode', '.DS_Store', 'graphify-out',
             '__pycache__', '.phpcs-cache', '.phpunit.cache', '.phpunit.result.cache', ...$this->outputs
         ];
         $skip = function (string $path) use ($excluded): bool {
