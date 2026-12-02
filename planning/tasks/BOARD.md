@@ -50,5 +50,5 @@ No Tasks are currently in this state.
 | 537 | [TASK-00214](00214-TASK.md) | Refuse certification when checkout cleanliness cannot be verified | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | done | — | https://github.com/johnnickell/fight-access-control/pull/306 |
 | 538 | [TASK-00215](00215-TASK.md) | Certify one fresh build and record its resolved dependencies | [TICKET-00063](../tickets/00063-TICKET.md) — Make release certification evidence trustworthy without repeating checks | done | — | https://github.com/johnnickell/fight-access-control/pull/308 |
 | 539 | [TASK-00216](00216-TASK.md) | Avoid Docker startup for local planning validation | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/297 |
-| 541 | [TASK-00218](00218-TASK.md) | Run the build evidence worker on supported host PHP | — (standalone chore) | done | — | — |
+| 541 | [TASK-00218](00218-TASK.md) | Run the build evidence worker on supported host PHP | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/312 |
 | 542 | [TASK-00219](00219-TASK.md) | Run planning once per build and batch PHP lint | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/310 |
