@@ -60,6 +60,24 @@ for an isolated checkout, run `./bin/up --worktree PATH`. If you also want a fre
 `./bin/build --force`; a normal `./bin/build` can skip the image refresh on a cache hit. Local Docker and its
 container contents must be trusted; this is not an image or container integrity monitor.
 
+### Focused command runtime flow
+
+Existing implementation at `de986aabc3233ee74e96ba1fb0d7b650551a71ea`. Arrows show execution order;
+this view omits individual ownership checks and error messages. The full gate and Composer use a separate path.
+
+```mermaid
+flowchart TD
+    Select["1. Select checkout and fingerprint inputs"] --> Match{"2. Do admission, image and running container match?"}
+    Match -->|Yes, reuse| Exec["4. Execute in the exact verified container"]
+    Match -->|No, prepare| Prepare["3. Build image, check PHP floor, start service and reverify"]
+    Prepare -->|Success, record admission| Exec
+    Prepare -->|Failure| Stop["Stop before running the tool"]
+```
+
+[`bin/runtime`](../../bin/runtime) selects the checkout. [`bin/.runtime-focused`](../../bin/.runtime-focused)
+checks the inputs and container, calls [`bin/.php-admit`](../../bin/.php-admit) when preparation is needed,
+and passes the verified container ID to `docker exec`.
+
 ## Two caches with different lifetimes
 
 Docker's ordinary shared builder retains downloaded layers and build cache across worktrees. Lifecycle down
