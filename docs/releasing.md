@@ -86,10 +86,19 @@ Certification requires a successful, empty Git status before running checks and 
 receipt. These snapshots cannot detect an edit that was made and reverted between them. Certification also
 verifies that HEAD still matches the exact starting commit.
 
-Prepare the release-docs image as above before certification. Certification checks current version metadata first
-with the same checker as `check-docs`, then runs planning, the full package build and OpenAPI consumer composition. It records `release-docs.log`, the other logs and `certification.json` under
-`.runs/release-<version>-<commit>/`. An existing evidence directory stops a retry: preserve failed attempts and move
-only the proven-owned failed directory to a purpose-named ignored archive before a separately identified rerun.
+Prepare the release-docs and package planning images as above. Certification checks version metadata with the
+same checker as `check-docs`, then runs `./bin/build --force` once and checks OpenAPI consumer composition.
+That build validates planning and runs one fresh `composer update` and one full quality gate, even if a cached
+build would qualify. Ordinary `./bin/build` still reuses qualifying results.
+
+Under `.runs/release-<version>-<commit>/`, `certification.json` names the exact commit and records the package
+names and versions from the generated `composer.lock` in `resolved_dependencies.packages` and
+`resolved_dependencies["packages-dev"]`. The lockfile remains ignored by Git. The certificate's
+`checks.planning_integrity` points to `build.log`, which contains the planning result from that invocation.
+Older certificates still point to their own `planning-check.log` and have no dependency list.
+
+An existing evidence directory stops a retry: preserve failed attempts and move only the proven-owned failed
+directory to a purpose-named ignored archive before a separately identified rerun.
 Never overwrite a successful receipt or infer a successful run from a partial log. Certification makes no commit,
 merge, tag, push or publication and cannot replace independent acceptance.
 

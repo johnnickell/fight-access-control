@@ -2,7 +2,7 @@
 id: TICKET-00063
 epic: EPIC-00020
 title: Make release certification evidence trustworthy without repeating checks
-status: ready-for-agent
+status: done
 ---
 # Make release certification evidence trustworthy without repeating checks
 
@@ -25,8 +25,8 @@ Coordinate with TICKET-00062 only if the format or location of build planning ev
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
 | 537 | [TASK-00214](../tasks/00214-TASK.md) | Refuse certification when checkout cleanliness cannot be verified | done |
-| 538 | [TASK-00215](../tasks/00215-TASK.md) | Certify one fresh build and record its resolved dependencies | ready-for-agent |
+| 538 | [TASK-00215](../tasks/00215-TASK.md) | Certify one fresh build and record its resolved dependencies | done |
 ## Acceptance Evidence
 
-- [ ] Dirty input, a failed status check, and checkout changes during certification cannot yield a clean receipt; a change to HEAD still fails certification.
-- [ ] Starting with a qualifying cache entry, the candidate certificate identifies one fresh build, its resolved package versions and its planning result. Direct CI still validates planning.
+- [x] Dirty input, a failed status check, and checkout changes during certification cannot yield a clean receipt; a change to HEAD still fails certification.
+- [x] Starting with a qualifying cache entry, the candidate certificate identifies one fresh build, its resolved package versions and its planning result. Direct CI still validates planning.
