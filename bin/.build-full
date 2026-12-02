@@ -1,3 +1,4 @@
 #!/usr/bin/env sh
 set -eu
-./bin/runtime docker compose exec -T php ./bin/quality
+# bin/build validates planning before it selects or executes the application gate.
+./bin/runtime docker compose exec -T php ./bin/quality --planning-checked

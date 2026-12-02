@@ -15,9 +15,10 @@ presence. It does not copy Fight Common's custom sniffs or claim semantic parity
 When a compatible Fight Common release exports a consumer standard, this repository will consume that standard
 and remove overlapping local configuration rather than maintain a parallel implementation.
 
-`./bin/build` is the canonical noninteractive local entry point. It prepares the isolated container and tracked
-dependency resolution, then delegates once to `./bin/quality`. Hosted CI may prepare a latest-compatible
-resolution, but it delegates to the same quality script instead of maintaining a second checklist.
+`./bin/build` is the canonical noninteractive local entry point. It validates planning before reusing a receipt
+or preparing the isolated container and dependency resolution. A fresh local build delegates the application checks
+once to `./bin/quality` without repeating planning. Hosted CI may prepare a latest-compatible resolution and calls
+the same quality script directly, including its planning check.
 
 The original opt-in `.githooks/pre-commit` delegated once to `./bin/build`; the amendment below removes that
 invocation. There is no pre-push gate.
