@@ -1,5 +1,4 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")/.."
-./bin/runtime up --worktree "$PWD"
-exec ./bin/runtime docker compose exec -T php "$@"
+exec ./bin/runtime -- focused "$@"
