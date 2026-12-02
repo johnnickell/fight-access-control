@@ -9,14 +9,14 @@ composer validate --strict --no-interaction
 
 printf '[quality] PHP syntax\n'
 {
-    find . -maxdepth 1 -type f -name '*.php' -print
-    find openapi src tests scripts etc/phpstan/type-contracts -type f -name '*.php' -print
-} | LC_ALL=C sort | while IFS= read -r php_file; do
-    php -l "${php_file#./}"
-done
+    find . -maxdepth 1 -type f -name '*.php' -print0
+    find openapi src tests scripts etc/phpstan/type-contracts -type f -name '*.php' -print0
+} | LC_ALL=C sort -z | xargs -0 -r -n 128 php -l
 
-printf '[quality] Planning integrity\n'
-php -n scripts/planning_portfolio.php
+if [[ $# != 1 || $1 != --planning-checked ]]; then
+    printf '[quality] Planning integrity\n'
+    php -n scripts/planning_portfolio.php
+fi
 
 printf '[quality] Structural contract ownership (not semantic audit completion)\n'
 php scripts/contract_inventory.php

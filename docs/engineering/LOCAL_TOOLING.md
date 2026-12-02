@@ -114,7 +114,7 @@ required for this explicitly authorized rollout.
 
 ## Retire Docker before source
 
-Run the public `bin/down --worktree PATH` first, independently of source/delivery holds. Repeating it uses
+The single `bin/runtime finish` command below runs public `bin/down --worktree PATH` first. Repeating it uses
 native Docker inventories; unavailable inventory is an error. Preserve the locator until source retirement.
 Do not delete source with raw Git/rm, force Worktrunk or bypass its hooks.
 
@@ -126,8 +126,9 @@ the canonical safe checkout:
 ```
 
 The outcome must survive outside disposable source. Finish invokes down first and checks the exact live PR,
-ref and published OID. The shared guarded remover then requires clean tracked/untracked source, no needed
-ignored/private data, no active source consumers and no filesystem protections. It rechecks effective
+ref and published OID. The shared guarded remover then requires clean tracked/untracked source, no active source consumers and no filesystem protections.
+All ignored files inside the delivered task checkout are disposable, including dependency installs and
+build output. Save anything needed for delivery in the PR or surviving outcome before running finish. It rechecks effective
 pre/post-remove hooks in both canonical and target contexts. Only absent hooks or the exact repository hook
 in `.config/wt.toml` are admitted; unknown/user/changed hooks retain source without suppressing Docker down.
 Native per-invocation consent never persists trust or skips a hook. A canonical checkout missing the supported
@@ -140,9 +141,10 @@ commands, including the admitted pre-remove hook, stay in the process group gove
 The watchdog stops that group on timeout. This does not prove that the Docker daemon made no changes.
 Reobserve source, registration, ref and runtime before another removal attempt; never retry blindly.
 
-Native Worktrunk owns non-force source/ref removal. Verify source, registration, runtime and generated config
-absence separately. An exact unchanged `retained_unmerged` local ref is reported as retained, not deleted or
-failed cleanup. Never delete a remote head, stop a shared VM, strip protections or archive source routinely.
+For an open PR, GitHub must report a clean merge state. A verified merged PR also qualifies.
+Finish removes the checkout with Worktrunk's ordinary clean-source check and uses its
+`--force-delete` branch option for the exact published local branch. The remote PR branch survives.
+Verify source, registration, local ref, runtime and generated config absence separately.
 After successful retirement, repeat using the original absolute path; do not redirect through a surviving ref.
 
 ## macOS Docker Desktop retained-handle workaround

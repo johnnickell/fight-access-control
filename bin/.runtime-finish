@@ -21,8 +21,6 @@ source_state() {
         [[ $(capture git -C "$checkout" rev-parse HEAD) == "$published_oid" ]] || hold 'Source OID changed; unique work retained'
         current=$(capture git -C "$checkout" status --porcelain --untracked-files=all)
         [[ -z "$current" ]] || hold 'Dirty/unique source retained'
-        current=$(capture git -C "$checkout" ls-files --others --ignored --exclude-standard)
-        [[ -z "$current" ]] || hold 'Ignored/private output remains; dispose only known temporary output after consumers end'
     else
         entries=$(registrations "$safe" | jq -sc .)
         [[ ! -e "$checkout" && ! -L "$checkout" ]] && jq -e --arg p "$checkout" 'all(.[]; .path != $p)' <<< "$entries" >/dev/null ||
@@ -49,13 +47,14 @@ check_publication() {
     repo=${repo%.git}
     [[ "$repo" =~ ^[^/]+/[^/]+$ ]] || hold 'supported exact GitHub origin required for publication proof'
     [[ "$pr" == "https://github.com/$repo/pull/"* && "${pr##*/}" =~ ^[1-9][0-9]*$ && "$pr" == "https://github.com/$repo/pull/${pr##*/}" ]] || hold 'exact origin-owned PR required'
-    proof=$(cd "$safe" && capture gh pr view "$pr" --json url,state,isDraft,headRefName,headRefOid,baseRefName,mergedAt,mergeCommit)
+    proof=$(cd "$safe" && capture gh pr view "$pr" --json url,state,isDraft,mergeStateStatus,headRefName,headRefOid,baseRefName,mergedAt,mergeCommit)
     jq -e --arg u "$pr" --arg id "$published_oid" --arg b "$branch" '
         .url == $u and .headRefOid == $id and .headRefName == $b and .baseRefName == "develop"
     ' <<< "$proof" >/dev/null || hold 'live PR repository/base/head identity mismatch'
     state=$(jq -r '.state' <<< "$proof")
     if [[ "$state" == OPEN ]]; then
         jq -e '.isDraft == false' <<< "$proof" >/dev/null || hold 'draft evidence publication is not delivery completion'
+        jq -e '.mergeStateStatus == "CLEAN"' <<< "$proof" >/dev/null || hold 'PR is not ready to merge; source retained'
         remote=$(capture git -C "$safe" ls-remote --exit-code origin "$ref")
         [[ "$remote" == "$published_oid"$'\t'"$ref" ]] || hold 'published source unavailable or changed'
     else
@@ -134,7 +133,7 @@ runtime_finish() {
     source_state
     check_publication
     help=$(capture wt remove --help)
-    for option in --yes --foreground --format; do
+    for option in --yes --foreground --format --force-delete; do
         [[ "$help" == *"$option"* ]] || hold 'Installed Worktrunk lacks qualified noninteractive removal support'
     done
     if [[ "$present" == yes ]]; then check_source_consumers; fi
@@ -146,16 +145,17 @@ runtime_finish() {
         check_removal_hooks "$safe"
         target=$branch kind=branch_only
     fi
+    check_publication
     source_state
     [[ -n "$target" ]] || hold 'No exact native removal target'
-    result=$(bounded 120 wt remove --foreground --format=json --yes -- "$target" </dev/null) || status=$?
+    result=$(bounded 120 wt remove --force-delete --foreground --format=json --yes -- "$target" </dev/null) || status=$?
     [[ "$status" != 124 ]] || hold 'Worktrunk removal timed out; outcome uncertain. Reobserve source, registration, ref and runtime before retrying'
     [[ "$status" == 0 ]] || hold 'Worktrunk removal failed; inspect partial effects without force'
     current=$(jq -er --arg kind "$kind" --arg b "$branch" --arg p "$checkout" '
         select(type == "array" and length == 1 and (.[0]|type == "object")) | .[0] |
         select(.kind == $kind and .branch == $b and has("branch_checked_out_at") and .branch_checked_out_at == null and
             (if $kind == "worktree" then .path == $p else has("detached_worktree") and .detached_worktree == null and (.pruned|type == "boolean") end)) |
-        .branch_outcome | select(. == "deleted" or . == "retained_unmerged")
+        .branch_outcome | select(. == "deleted")
     ' <<< "$result") || hold 'Unqualified Worktrunk removal outcome; inspect actual source/ref/registration, never force'
     complete_removal "$current"
 }

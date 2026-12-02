@@ -95,14 +95,10 @@ section or link to its historical snapshot, as appropriate.
 
 ## Quality and review
 
-Use the repository-owned `./bin/*` wrappers. Run focused tests while iterating, then run both:
+Use the repository-owned `./bin/*` wrappers. Run focused tests while iterating, then run `./bin/build`.
 
-```bash
-./bin/planning-check
-./bin/build
-```
-
-`./bin/build` is the canonical local completion gate. Its default PHPUnit/native/OpenAPI workload uses a bounded
+`./bin/build` is the canonical local completion gate and validates planning before running or reusing the
+application checks. Its default PHPUnit/native/OpenAPI workload uses a bounded
 512 MiB PHP memory limit, like PHPStan; all suites, fail-on-skipped and exact statement coverage remain mandatory.
 Documentation-only follow-ups may retain a prior full pass
 only under [Testing's verified evidence-reuse rule](docs/engineering/standards/Testing.md#reusing-a-full-gate-result-after-documentation-only-follow-ups),

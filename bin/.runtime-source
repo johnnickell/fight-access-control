@@ -56,9 +56,28 @@ readonly_docker_handles() {
     (( count > 0 )) || hold 'Source consumer visibility unavailable'
 }
 
+# Inspect one batch without printing paths or spawning a watchdog per installed file.
+check_source_metadata() {
+    local expected="$device $owner" format='%d %u'
+    if [[ "$platform" == Darwin ]]; then
+        expected="$expected 0"
+        format='%d %u %f'
+        bounded 60 stat -f "$format" "$@" |
+            awk -v expected="$expected" -v count="$#" '$0 != expected {bad=1} END {exit (bad || NR != count)}' ||
+            hold 'Source filesystem boundary, protection or foreign owner'
+        LC_ALL=C bounded 60 ls -blden "$@" |
+            awk -v count="$#" '/^[-dl][rwxstST-]{9}@?[[:space:]]/ {next} {bad=1} END {exit (bad || NR != count)}' ||
+            hold 'Source ACL protection or unsupported entry'
+    else
+        bounded 60 stat -c "$format" -- "$@" |
+            awk -v expected="$expected" -v count="$#" '$0 != expected {bad=1} END {exit (bad || NR != count)}' ||
+            hold 'Source filesystem boundary or foreign owner'
+    fi
+}
+
 check_source_consumers() (
     local containers mount mounts source target id listing diagnostics status=0 owner
-    local path metadata acl platform
+    local path platform device point
     containers=$(container_inventory) || hold 'Docker container inventory unavailable'
     mounts=$(jq -c '.[] as $c | $c.Mounts[] | select(.Type == "bind") | {mount:., id:$c.Id, running:$c.State.Running,
         config:($c.Config | {WorkingDir,Entrypoint,Cmd} | tojson)}' <<< "$containers")
@@ -86,17 +105,30 @@ check_source_consumers() (
     owner=$(id -u)
     if [[ -n "$listing" ]]; then readonly_docker_handles "$listing"; fi
     platform=$(uname -s)
+    if [[ "$platform" == Darwin ]]; then
+        device=$(capture stat -f %d "$(dirname "$checkout")")
+    else
+        device=$(capture stat -c %d "$(dirname "$checkout")")
+        [[ -r /proc/self/mountinfo ]] || hold 'Mount inventory unavailable'
+        while read -r _ _ _ _ point _; do
+            point=$(printf '%b' "$point")
+            [[ "$point" != "$checkout" && "$point" != "$checkout"/* ]] || hold 'Nested mount retained'
+        done < /proc/self/mountinfo
+    fi
     # Reading with NUL separators keeps path bytes out of shell parsing and diagnostics.
-    find "$checkout" -print0 | while IFS= read -r -d '' path; do
-        [[ ! -S "$path" ]] || hold 'Source socket remains'
-        if [[ "$platform" == Darwin ]]; then
-            metadata=$(capture stat -f '%u %f' "$path")
-            [[ "$metadata" == "$owner 0" ]] || hold 'Source filesystem protection/foreign owner'
-            acl=$(capture ls -lde "$path")
-            [[ "$acl" != *$'\n'* ]] || hold 'Source ACL protection; no automatic stripping'
-        else
-            metadata=$(capture stat -c '%u' -- "$path")
-            [[ "$metadata" == "$owner" ]] || hold 'Source filesystem protection/foreign owner'
-        fi
-    done
+    find "$checkout" -xdev -print0 | (
+        local -a batch=()
+        while IFS= read -r -d '' path; do
+            if [[ -d "$path" && ! -L "$path" && "$path" != "$checkout" ]]; then
+                [[ ! -e "$path/.git" && ! -L "$path/.git" ]] || hold 'Nested Git checkout retained'
+            fi
+            [[ ! -S "$path" ]] || hold 'Source socket remains'
+            batch+=("$path")
+            if (( ${#batch[@]} == 128 )); then
+                check_source_metadata "${batch[@]}"
+                batch=()
+            fi
+        done
+        if (( ${#batch[@]} )); then check_source_metadata "${batch[@]}"; fi
+    )
 )
