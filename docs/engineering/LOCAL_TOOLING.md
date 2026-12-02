@@ -196,20 +196,25 @@ explicitly; no private-path dependency, symlink or automatic synchronization is 
 
 ### Host build and lifecycle flow
 
-Historical implementation at `ce3cb65b6afdd06be66f0ef48721fdcfcf71a217`, before host PHP was supported for
-the evidence worker. Arrows show calls in the named direction; the view omits transport deadlines, Docker
-ownership checks and cache fingerprint details.
+Existing build flow at `b76c93abcc98357d2ac752226be83ab69870b2a3`. Arrows show execution order;
+branch labels show the outcome that takes each path. This view omits failure exits, transport deadlines, shutdown
+checks and fingerprint details.
 
 ```mermaid
 flowchart TD
-    Build["Host: bin/build"] --> Worker["Tooling container: scripts/build_cache.php"]
-    Build --> Plan["Host: bin/planning-check"]
-    Build --> Decision{"Receipt still matches after planning?"}
-    Decision -->|Yes| Reuse["Reuse application gate evidence"]
-    Decision -->|No| Prepare["Host: bin/.build-prepare"]
-    Prepare --> Gate["Host: bin/.build-full, once"]
-    Runtime["Host: bin/runtime"] --> Native["Native Git, Docker Compose and Worktrunk"]
+    Start["bin/build: acquire checkout guard"] --> PHP{"Supported host PHP?"}
+    PHP -->|Yes| Host["Start evidence worker with host php -n"]
+    PHP -->|No| Image["Start evidence worker in prepared image"]
+    Host --> Plan["bin/planning-check: validate planning"]
+    Image --> Plan
+    Plan --> Evidence{"Worker confirms evidence after fresh Git snapshot?"}
+    Evidence -->|Hit| Reuse["Reuse original application result"]
+    Evidence -->|Miss or --force| Prepare["bin/.build-prepare: prepare Docker runtime"]
+    Prepare --> Gate["bin/.build-full: run full gate once"]
 ```
+
+At this revision, [`bin/build` acquires the guard before starting either worker](https://github.com/johnnickell/fight-access-control/blob/b76c93abcc98357d2ac752226be83ab69870b2a3/bin/build#L42-L116).
+Once the worker requests planning, [the host validates planning and drives the evidence check or full gate](https://github.com/johnnickell/fight-access-control/blob/b76c93abcc98357d2ac752226be83ab69870b2a3/bin/build#L181-L223).
 
 [`bin/build`](../../bin/build) requests evidence from the PHP worker, runs planning, and rechecks Git
 membership before confirming a hit. [`bin/runtime`](../../bin/runtime) and the host `.runtime-*` helpers
