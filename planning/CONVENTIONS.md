@@ -151,14 +151,13 @@ parent for this exception.
 
 ## Offline planning toolchain
 
-Plain `./bin/planning-check` uses local `php -n` when stable PHP 8.5.12 or later on the 8.5 line is available
-and no image is selected. It runs the same read-only validator with your user permissions, not a Docker
-read-only mount. A validation failure is reported directly and does not trigger a Docker retry.
+Plain `./bin/planning-check` uses local `php -n` when stable PHP 8.5.12 or later on the 8.5 line is available.
+It runs the same read-only validator with your user permissions, not a Docker read-only mount. A validation
+failure is reported directly and does not trigger a Docker retry.
 
-If local PHP is missing or unsupported, validation uses the prepared package PHP image. Set
-`FIGHT_ACCESS_CONTROL_PLANNING_IMAGE` to an already prepared image name to use it even when local PHP qualifies.
+If local PHP is missing or unsupported, validation uses the prepared package PHP image.
 `./bin/planning-check --write`, other argument-bearing planning calls, and `./bin/archive-planning` still use the
-image. Prepare the default image with `./bin/up --build-only` in main. The Docker path starts one container,
+image. Prepare the image with `./bin/up --build-only` in main. The Docker path starts one container,
 checks the same PHP version policy, and mounts the checkout read-only for validation and archive dry runs.
 Neither path pulls images, starts Compose, uses the network, or needs Python, Composer or `vendor/`.
 

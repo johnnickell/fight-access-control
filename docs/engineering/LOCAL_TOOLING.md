@@ -51,14 +51,16 @@ removes only reserved task image tags, project containers, private networks and 
 Main down preserves named data volumes. Unknown resource labels and foreign consumers, including stopped
 containers, hold the affected teardown instead of being treated as disposable.
 
-A normal `bin/build` first runs offline planning validation freshly. On a host without the default package PHP
-image, prepare it once with `./bin/up --build-only` in main, or select an already prepared package image as
-[documented for planning](../../planning/CONVENTIONS.md#offline-planning-toolchain). This does not start services
-or install project dependencies. The build starts a one-shot PHP process from that image with no Docker socket,
-network or `vendor/` requirement. PHP owns the checkout lock and hashes, and the host wrapper runs planning,
-preparation and the single gate. A symlink whose target is not visible in that checkout mount disables reuse.
-The checkout-local `var/build.json` points
-to the original successful full-gate receipt and log under ignored `.runs/build/`. Reuse requires identical
+`bin/build` uses host `php -n` for its evidence worker when stable PHP 8.5.12 or later on the 8.5 line is
+available. It runs with your user permissions. Otherwise it uses the prepared package PHP image in a one-shot
+container with no Docker socket or network. If needed, prepare the image with `./bin/up --build-only` in main.
+A local worker failure is reported without retrying in Docker.
+
+The host wrapper atomically creates `var/build.lock.d/` before choosing a worker. This serializes both
+routes within the checkout, even when Docker and the host do not share file locks. PHP owns the hashes;
+the host wrapper runs fresh offline planning validation, then preparation and the single gate on a miss. Symlink targets must resolve within the selected checkout and be
+visible to the worker. The checkout-local `var/build.json` points to the original successful full-gate
+receipt and log under ignored `.runs/build/`. Reuse requires identical
 source, installed dependencies/lockfile, governing instructions and generated artifacts, plus unchanged
 original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
 values are not fingerprinted or queried for cache reuse. The generated docs preview under `site/` is
@@ -66,19 +68,27 @@ excluded; tracked files there, documentation sources, docs configuration and loc
 First-time preview dependency setup under `etc/docs-site/.venv/` is separate and can still invalidate reuse.
 Ordinary planning record Markdown is excluded from application inputs; planning conventions, agent
 instructions, ADRs, templates and executable planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
-evidence cannot qualify a hit. Concurrent builds refuse the same checkout's lock.
+evidence cannot qualify a hit.
+
+The wrapper normally removes the guard when all build writers are known to have stopped. If the guard
+remains after interruption, timeout, or a Docker failure with uncertain effects, another build refuses to
+start and prints an exact `rmdir` command. Use it only after verifying that the previous wrapper, evidence
+worker (including any `fight-build-*` worker container for this checkout), and all preparation and gate
+writers have stopped. If Docker's state cannot be checked, leave the guard in place. There is no automatic
+unlock or Docker retry.
 
 Before accepting a hit, the host rechecks which excluded paths Git tracks, and PHP fingerprints the inputs
 again with that fresh list. A hit skips build preparation, including dependency installation/update and image
-builds.
+builds. With supported host PHP, a hit does not invoke Docker.
 On a miss, configured preparation runs first and its resulting dependency contents become the gate inputs.
 Planning validation, preparation and each Git snapshot have 30-minute host deadlines. If planning or preparation
 times out, the wrapper reports it before waiting for the evidence worker, and the gate does not start. It closes
 worker input, allows about two seconds for the host transport group to exit, then sends KILL to that local group
-if it remains and waits about one more second for confirmation. The diagnostic names the group, the container
-when known, and the checkout lock. Reobserve those and the selected runtime before retrying. Local transport
-exit does not prove the container stopped, the lock was released, or the Docker daemon made no changes. The
-wrapper does not retry or clean up Docker resources on this path.
+if it remains and waits about one more second for confirmation. The diagnostic names the group, its host PHP
+or container transport (with container ID when known), and the retained guard. Local transport exit does
+not prove the container stopped or that the Docker daemon made no changes. On a normal image-worker exit,
+the wrapper checks the named worker in Docker before removing the guard. It does not retry or clean up
+Docker resources after a timeout.
 An unavailable Git snapshot is not an empty tracked list. It prevents reuse, but does not stop the full gate.
 Without a pre-gate fingerprint the result is not reusable. A failed gate keeps its exit without a final snapshot.
 If a passing gate cannot be verified against its pre-gate fingerprint, the receipt records both the passing gate
@@ -186,8 +196,9 @@ explicitly; no private-path dependency, symlink or automatic synchronization is 
 
 ### Host build and lifecycle flow
 
-Existing implementation at `ce3cb65b6afdd06be66f0ef48721fdcfcf71a217`. Arrows show calls in the
-named direction; the view omits transport deadlines, Docker ownership checks and cache fingerprint details.
+Historical implementation at `ce3cb65b6afdd06be66f0ef48721fdcfcf71a217`, before host PHP was supported for
+the evidence worker. Arrows show calls in the named direction; the view omits transport deadlines, Docker
+ownership checks and cache fingerprint details.
 
 ```mermaid
 flowchart TD
