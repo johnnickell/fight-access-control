@@ -43,6 +43,21 @@ service is `php`. Composer/quality commands retain the local project's dependenc
 Main and worktrees have separate images, networks, source mounts and generated output. The native Git common
 directory is mounted read-only so linked-worktree locators function without a metadata copy.
 
+## Focused PHP commands
+
+Focused wrappers such as `./bin/exec`, `./bin/phpunit` and `./bin/deptrac` use the selected checkout's running
+PHP service. Their first invocation without matching admission evidence follows the normal image build, PHP
+version check and service startup. Later invocations reuse the service only while the Compose and local image
+inputs, admission policy, tagged image and running container still match. The wrapper checks the checkout mount
+and runs the tool in the exact container it verified. Deptrac runs both analyses in one invocation and skips the
+second when the first fails.
+
+The private admission record is under `var/worktrees/<project>/focused-php` in the canonical checkout; it is not
+a build or release receipt. Focused reuse does not check for a newer upstream base image. Use the normal
+`./bin/up --worktree PATH` or `./bin/build` for image refresh; Composer and the complete build keep their existing
+preparation path. Local Docker and its container contents must be trusted; this is not an image or container
+integrity monitor.
+
 ## Two caches with different lifetimes
 
 Docker's ordinary shared builder retains downloaded layers and build cache across worktrees. Lifecycle down
@@ -204,7 +219,10 @@ own checkout selection, Docker teardown and guarded source removal. The PHP work
 
 Validate these tools directly with native Compose/Worktrunk and normal gates, outside product test suites.
 
-AccessControl retains its stable PHP 8.5 security floor (minimum 8.5.12). Image refresh and native admission run without a source mount before package work; an unavailable refresh or unsupported PHP stops the command. Ordinary gate preparation retains `composer update`; `--latest` remains accepted. The library owns a CLI tooling service and requires no HTTP stack or application database.
+AccessControl retains its stable PHP 8.5 security floor (minimum 8.5.12). Preparation refreshes the image and
+checks the actual PHP version without a source mount before package work. An unavailable refresh or unsupported
+PHP stops preparation. Ordinary gate preparation retains `composer update`; `--latest` remains accepted. The
+library owns a CLI tooling service and requires no HTTP stack or application database.
 
 Local development builds set native `BUILDX_NO_DEFAULT_ATTESTATIONS=1` for the build command so cached executable layers retain a stable immutable image identity instead of a timestamped attestation index. Release/publication commands retain their own policy. This does not permit publishing local images.
 

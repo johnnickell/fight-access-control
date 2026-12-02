@@ -8,7 +8,7 @@ source "$root/bin/.runtime-native"
 usage() {
     printf '%s\n' 'usage: runtime.py [-h] [--worktree WORKTREE] [--build-only]' \
         '                  [--outcome OUTCOME] [--published-oid PUBLISHED_OID]' \
-        '                  [--pr PR]' '                  {up,down,docker,inspect,finish,image-name}'
+        '                  [--pr PR]' '                  {up,down,docker,inspect,finish,image-name,focused}'
 }
 
 argument_error() { usage >&2; printf 'runtime.py: error: %s\n' "$*" >&2; exit 2; }
@@ -22,7 +22,7 @@ while (( $# )); do
             usage
             printf '\n%s\n\n%s\n  %s\n\n%s\n' \
                 'Explicit checkout-scoped Compose operations; shared caches are never pruned.' \
-                'positional arguments:' '{up,down,docker,inspect,finish,image-name}' \
+                'positional arguments:' '{up,down,docker,inspect,finish,image-name,focused}' \
                 'options:' '  -h, --help            show this help message and exit' \
                 '  --worktree WORKTREE' '  --build-only' '  --outcome OUTCOME' \
                 '  --published-oid PUBLISHED_OID' '  --pr PR'
@@ -54,9 +54,9 @@ while (( $# )); do
     esac
 done
 case "$action" in
-    up|down|docker|inspect|finish|image-name) ;;
+    up|down|docker|inspect|finish|image-name|focused) ;;
     '') argument_error 'the following arguments are required: action' ;;
-    *) argument_error "argument action: invalid choice: '$action' (choose from 'up', 'down', 'docker', 'inspect', 'finish', 'image-name')" ;;
+    *) argument_error "argument action: invalid choice: '$action' (choose from 'up', 'down', 'docker', 'inspect', 'finish', 'image-name', 'focused')" ;;
 esac
 
 [[ "$empty_selector" == no ]] || hold 'Expected a registered worktree or exact retired absolute path'
@@ -109,13 +109,13 @@ check_resource_ownership
 case "$action" in
     up)
         [[ ${#argv[@]} == 0 ]] || hold 'Unexpected up arguments'
-        run_configured_startup
-        BUILDX_NO_DEFAULT_ATTESTATIONS=1 native "${compose[@]}" build --pull
+        runtime_build
         run_configured setup
-        if [[ "$build_only" == no ]]; then
-            native "${compose[@]}" up --detach --no-build --wait --wait-timeout 120
-            printf 'Compose ready: %s; inspect published ports with ./bin/runtime docker compose ps\n' "$project"
-        fi ;;
+        if [[ "$build_only" == no ]]; then runtime_start; fi ;;
+    focused)
+        [[ ${#argv[@]} -gt 0 ]] || hold 'Expected a focused command'
+        source "$root/bin/.runtime-focused"
+        runtime_focused "${argv[@]}" ;;
     inspect)
         containers=$(native_ids containers); networks=$(native_ids networks); volumes=$(native_ids volumes)
         jq -n --arg c "$checkout" --arg p "$project" --arg a "$containers" --arg b "$networks" --arg d "$volumes" '

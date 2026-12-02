@@ -204,7 +204,7 @@ check_mutable_trees() {
 }
 
 compose_setup() {
-    local model env_file=/dev/null common= sources source_path target values key value
+    local env_file=/dev/null common= sources source_path target values key value
     [[ -d "$checkout" ]] || hold 'Selected source is absent'
     check_mutable_trees
     values=$(config -cr '(.environment // {}) | to_entries[]')
@@ -269,6 +269,16 @@ run_configured_startup() {
         while IFS= read -r name; do mkdir -p -- "$checkout/$name"; done <<< "$directories"
     fi
     run_configured startup
+}
+
+runtime_build() {
+    run_configured_startup
+    BUILDX_NO_DEFAULT_ATTESTATIONS=1 native "${compose[@]}" build --pull
+}
+
+runtime_start() {
+    native "${compose[@]}" up --detach --no-build --wait --wait-timeout 120
+    printf 'Compose ready: %s; inspect published ports with ./bin/runtime docker compose ps\n' "$project"
 }
 
 runtime_down() (

@@ -2,5 +2,7 @@
 
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-"${DIR}/.container-run" php vendor/bin/deptrac --fail-on-uncovered --report-uncovered --report-skipped "$@"
-"${DIR}/.container-run" php vendor/bin/deptrac debug:unassigned --no-cache
+exec "${DIR}/.container-run" sh -c '
+    php vendor/bin/deptrac --fail-on-uncovered --report-uncovered --report-skipped "$@" &&
+    exec php vendor/bin/deptrac debug:unassigned --no-cache
+' deptrac "$@"
