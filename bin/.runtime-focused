@@ -1,17 +1,24 @@
 # Host-only admission reuse for focused PHP commands. Source from bin/runtime.
 
 focused_inputs() {
-    local context="$checkout/etc/docker" sum
+    local context="$checkout/etc/docker" helper sum
+    local helpers=(bin/.php-admit bin/.php-runtime bin/.runtime-native bin/.runtime-focused)
     # This package has one local Dockerfile and no extra build contexts.
     [[ $(canonical "$context") == "$context" ]] &&
-        jq -e --arg c "$context" '.services.php.build == {context:$c, dockerfile:"Dockerfile"}' <<< "$model" >/dev/null || return 1
+        jq -e --arg c "$context" '.services.php.build == {context:$c, dockerfile:"Dockerfile"}' <<< "$model" >/dev/null ||
+        hold 'Cannot fingerprint the focused PHP Compose build context'
+    # The archive hashes link metadata, not the bytes the admission shell would read.
+    [[ ! -L "$checkout/bin" ]] || hold 'Expected a non-symlink focused PHP helper directory: bin'
+    for helper in "${helpers[@]}"; do
+        [[ -f "$checkout/$helper" && ! -L "$checkout/$helper" ]] ||
+            hold "Expected a regular, non-symlink focused PHP helper: $helper"
+    done
     sum=$({
         printf '%s\0' "$model" &&
-            tar -cf - -C "$checkout" compose.yaml etc/docker etc/local-tooling.json \
-                bin/.php-admit bin/.php-runtime bin/.runtime-native bin/.runtime-focused &&
+            tar -cf - -C "$checkout" compose.yaml etc/docker etc/local-tooling.json "${helpers[@]}" &&
             printf '\0' &&
             cat "$state/override.yaml"
-    } | shasum -a 256) || return 1
+    } | shasum -a 256) || hold 'Cannot fingerprint the focused PHP build inputs'
     printf '%s\n' "${sum%% *}"
 }
 
@@ -41,7 +48,7 @@ focused_container() {
 
 runtime_focused() {
     local inputs image id receipt="$state/focused-php"
-    inputs=$(focused_inputs) || hold 'Cannot fingerprint the focused PHP build inputs; check the local Compose build context'
+    inputs=$(focused_inputs) || exit 1
     if [[ -f "$receipt" && ! -L "$receipt" ]] && image=$(focused_image) &&
         id=$(focused_container "$image") && [[ $(< "$receipt") == "$inputs $image $id" ]]; then
         printf '[runtime] Reusing verified focused PHP service: %s\n' "$project"

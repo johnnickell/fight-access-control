@@ -48,15 +48,15 @@ directory is mounted read-only so linked-worktree locators function without a me
 Focused wrappers such as `./bin/exec`, `./bin/phpunit` and `./bin/deptrac` use the selected checkout's running
 PHP service. Their first invocation without matching admission evidence follows the normal image build, PHP
 version check and service startup. Later invocations reuse the service only while the Compose and local image
-inputs, admission policy, tagged image and running container still match. The wrapper checks the checkout mount
-and runs the tool in the exact container it verified. Deptrac runs both analyses in one invocation and skips the
-second when the first fails.
+inputs, admission policy, tagged image and running container still match. Focused commands refuse symlinked
+admission helpers. The wrapper checks the checkout mount and runs the tool in the exact container it verified.
+Deptrac runs both analyses in one invocation and skips the second when the first fails.
 
 The private admission record is under `var/worktrees/<project>/focused-php` in the canonical checkout; it is not
-a build or release receipt. Focused reuse does not check for a newer upstream base image. Use the normal
-`./bin/up --worktree PATH` or `./bin/build` for image refresh; Composer and the complete build keep their existing
-preparation path. Local Docker and its container contents must be trusted; this is not an image or container
-integrity monitor.
+a build or release receipt. Focused reuse does not check for a newer upstream base image. To refresh the image
+for an isolated checkout, run `./bin/up --worktree PATH`. If you also want a fresh full gate, run
+`./bin/build --force`; a normal `./bin/build` can skip the image refresh on a cache hit. Local Docker and its
+container contents must be trusted; this is not an image or container integrity monitor.
 
 ## Two caches with different lifetimes
 
