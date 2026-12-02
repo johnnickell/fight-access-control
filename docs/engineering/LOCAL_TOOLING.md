@@ -43,6 +43,42 @@ service is `php`. Composer/quality commands retain the local project's dependenc
 Main and worktrees have separate images, networks, source mounts and generated output. The native Git common
 directory is mounted read-only so linked-worktree locators function without a metadata copy.
 
+## Focused PHP commands
+
+Focused wrappers such as `./bin/exec`, `./bin/phpunit` and `./bin/deptrac` use the selected checkout's running
+PHP service. Their first invocation without matching admission evidence follows the normal image build, PHP
+version check and service startup. Later invocations reuse the service only while the Compose and local image
+inputs, admission policy, tagged image and running container still match. Focused commands refuse symlinked
+admission helpers or tooling configuration. The invoking checkout's `etc/local-tooling.json` must declare
+`"setup": ["./bin/.php-admit"]`; the focused cold path always runs that PHP version check from the selected
+checkout. The wrapper checks the checkout mount and runs the tool in the exact container it verified.
+Deptrac runs both analyses in one invocation and skips the second when the first fails.
+
+The private admission record is under `var/worktrees/<project>/focused-php` in the canonical checkout; it is not
+a build or release receipt. `./bin/build` does not write this focused admission record, and focused reuse does
+not satisfy the full build gate. Focused reuse does not check for a newer upstream base image. To refresh the image
+for an isolated checkout, run `./bin/up --worktree PATH`. If you also want a fresh full gate, run
+`./bin/build --force`; a normal `./bin/build` can skip the image refresh on a cache hit. Local Docker and its
+container contents must be trusted; this is not an image or container integrity monitor.
+
+### Focused command runtime flow
+
+Existing implementation at `de986aabc3233ee74e96ba1fb0d7b650551a71ea`. Arrows show execution order;
+this view omits individual ownership checks and error messages. The full gate and Composer use a separate path.
+
+```mermaid
+flowchart TD
+    Select["1. Select checkout and fingerprint inputs"] --> Match{"2. Do admission, image and running container match?"}
+    Match -->|Yes, reuse| Exec["4. Execute in the exact verified container"]
+    Match -->|No, prepare| Prepare["3. Build image, check PHP floor, start service and reverify"]
+    Prepare -->|Success, record admission| Exec
+    Prepare -->|Failure| Stop["Stop before running the tool"]
+```
+
+[`bin/runtime`](../../bin/runtime) selects the checkout. [`bin/.runtime-focused`](../../bin/.runtime-focused)
+checks the inputs and container, calls [`bin/.php-admit`](../../bin/.php-admit) when preparation is needed,
+and passes the verified container ID to `docker exec`.
+
 ## Two caches with different lifetimes
 
 Docker's ordinary shared builder retains downloaded layers and build cache across worktrees. Lifecycle down
@@ -222,7 +258,10 @@ own checkout selection, Docker teardown and guarded source removal. The PHP work
 
 Validate these tools directly with native Compose/Worktrunk and normal gates, outside product test suites.
 
-AccessControl retains its stable PHP 8.5 security floor (minimum 8.5.12). Image refresh and native admission run without a source mount before package work; an unavailable refresh or unsupported PHP stops the command. Ordinary gate preparation retains `composer update`; `--latest` remains accepted. The library owns a CLI tooling service and requires no HTTP stack or application database.
+AccessControl retains its stable PHP 8.5 security floor (minimum 8.5.12). Preparation refreshes the image and
+checks the actual PHP version without a source mount before package work. An unavailable refresh or unsupported
+PHP stops preparation. Ordinary gate preparation retains `composer update`; `--latest` remains accepted. The
+library owns a CLI tooling service and requires no HTTP stack or application database.
 
 Local development builds set native `BUILDX_NO_DEFAULT_ATTESTATIONS=1` for the build command so cached executable layers retain a stable immutable image identity instead of a timestamped attestation index. Release/publication commands retain their own policy. This does not permit publishing local images.
 
