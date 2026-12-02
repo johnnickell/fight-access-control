@@ -1,21 +1,28 @@
 # Host-only admission reuse for focused PHP commands. Source from bin/runtime.
 
 focused_inputs() {
-    local context="$checkout/etc/docker" helper sum
-    local helpers=(bin/.php-admit bin/.php-runtime bin/.runtime-native bin/.runtime-focused)
+    local context="$checkout/etc/docker" helper sum setup="$root/etc/local-tooling.json"
+    local runner=(bin/runtime bin/.runtime-native bin/.runtime-focused bin/.host-deadline)
+    local admission=(bin/.php-admit bin/.php-runtime)
     # This package has one local Dockerfile and no extra build contexts.
     [[ $(canonical "$context") == "$context" ]] &&
         jq -e --arg c "$context" '.services.php.build == {context:$c, dockerfile:"Dockerfile"}' <<< "$model" >/dev/null ||
         hold 'Cannot fingerprint the focused PHP Compose build context'
+    # Configuration and the runner come from the invoking root; the probe runs in the selected checkout.
+    [[ ! -L "$root/etc" && -f "$setup" && ! -L "$setup" ]] ||
+        hold 'Expected a regular, non-symlink focused PHP configuration: etc/local-tooling.json'
+    config -es 'length == 1 and .[0].setup == ["./bin/.php-admit"]' >/dev/null 2>&1 ||
+        hold 'Focused PHP setup must be ["./bin/.php-admit"] in etc/local-tooling.json'
     # The archive hashes link metadata, not the bytes the admission shell would read.
-    [[ ! -L "$checkout/bin" ]] || hold 'Expected a non-symlink focused PHP helper directory: bin'
-    for helper in "${helpers[@]}"; do
-        [[ -f "$checkout/$helper" && ! -L "$checkout/$helper" ]] ||
+    [[ ! -L "$root/bin" && ! -L "$checkout/bin" ]] || hold 'Expected a non-symlink focused PHP helper directory: bin'
+    for helper in "${runner[@]/#/$root/}" "${admission[@]/#/$checkout/}"; do
+        [[ -f "$helper" && ! -L "$helper" ]] ||
             hold "Expected a regular, non-symlink focused PHP helper: $helper"
     done
     sum=$({
         printf '%s\0' "$model" &&
-            tar -cf - -C "$checkout" compose.yaml etc/docker etc/local-tooling.json "${helpers[@]}" &&
+            tar -cf - -C "$root" etc/local-tooling.json "${runner[@]}" \
+                -C "$checkout" compose.yaml etc/docker "${admission[@]}" &&
             printf '\0' &&
             cat "$state/override.yaml"
     } | shasum -a 256) || hold 'Cannot fingerprint the focused PHP build inputs'
@@ -56,7 +63,8 @@ runtime_focused() {
         printf '[runtime] Focused PHP service missing or stale; preparing %s\n' "$project"
         runtime_build
         image=$(focused_image) || hold 'Cannot identify the prepared PHP image'
-        run_configured setup "$image"
+        # A focused receipt requires the PHP probe, not an optional configured step.
+        native ./bin/.php-admit "$image"
         runtime_start
         check_resource_ownership
         id=$(focused_container "$image") || hold 'Running PHP service does not match the admitted image or selected checkout'

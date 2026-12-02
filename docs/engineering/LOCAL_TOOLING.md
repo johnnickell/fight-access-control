@@ -49,7 +49,9 @@ Focused wrappers such as `./bin/exec`, `./bin/phpunit` and `./bin/deptrac` use t
 PHP service. Their first invocation without matching admission evidence follows the normal image build, PHP
 version check and service startup. Later invocations reuse the service only while the Compose and local image
 inputs, admission policy, tagged image and running container still match. Focused commands refuse symlinked
-admission helpers. The wrapper checks the checkout mount and runs the tool in the exact container it verified.
+admission helpers or tooling configuration. The invoking checkout's `etc/local-tooling.json` must declare
+`"setup": ["./bin/.php-admit"]`; the focused cold path always runs that PHP version check from the selected
+checkout. The wrapper checks the checkout mount and runs the tool in the exact container it verified.
 Deptrac runs both analyses in one invocation and skips the second when the first fails.
 
 The private admission record is under `var/worktrees/<project>/focused-php` in the canonical checkout; it is not
