@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+tooling_php_unsupported='!preg_match("/^8\\.5\\.[1-9][0-9]*$/D", PHP_VERSION) || PHP_VERSION_ID < 80512'
+
+host_tooling_php_available() {
+    php -n -r "exit($tooling_php_unsupported ? 1 : 0);" >/dev/null 2>&1
+}
+
 # Mirror archive CLI admission, not record eligibility. Help and malformed calls stay read-only.
 archive_requests_write() {
     local write_flag="$1" apply=false options=true identifiers_ended=false positionals=0 arg
@@ -32,10 +38,8 @@ archive_requests_write() {
 
 run_planning() {
     local script="$1" write_flag="$2" access=,readonly arg
-    local unsupported_php='!preg_match("/^8\\.5\\.[1-9][0-9]*$/D", PHP_VERSION) || PHP_VERSION_ID < 80512'
     shift 2
-    if [[ "$script" == planning_portfolio.php && $# -eq 0 && -z "${FIGHT_ACCESS_CONTROL_PLANNING_IMAGE:-}" ]] &&
-        php -n -r "exit($unsupported_php ? 1 : 0);" >/dev/null 2>&1; then
+    if [[ "$script" == planning_portfolio.php && $# -eq 0 ]] && host_tooling_php_available; then
         exec php -n "scripts/$script"
     fi
 
@@ -53,9 +57,9 @@ run_planning() {
 
     # Reuse the prepared package image without starting Compose or preparing dependencies.
     local DOCKER_BIN="${DOCKER_BIN:-docker}" GIT_BIN="${GIT_BIN:-git}" ID_BIN="${ID_BIN:-id}"
-    local image="${FIGHT_ACCESS_CONTROL_PLANNING_IMAGE:-fight-access-control-php}" PHP_IMAGE
-    if ! PHP_IMAGE="$("$DOCKER_BIN" image inspect --format '{{.Id}}' "$image")"; then
-        echo 'Planning tooling image unavailable. Prepare it with ./bin/up --build-only (main), or select a prepared package image with FIGHT_ACCESS_CONTROL_PLANNING_IMAGE.' >&2
+    local PHP_IMAGE
+    if ! PHP_IMAGE="$("$DOCKER_BIN" image inspect --format '{{.Id}}' fight-access-control-php)"; then
+        echo 'Planning tooling image unavailable. Prepare it with ./bin/up --build-only (main).' >&2
         return 1
     fi
     # Compose-built images carry a project label. This one-shot is not a Compose resource.
@@ -77,9 +81,9 @@ run_planning() {
         --cap-drop ALL --security-opt no-new-privileges "${mounts[@]}" --workdir "$workdir" \
         --user "$("$ID_BIN" -u):$("$ID_BIN" -g)" --env HOME=/tmp --entrypoint php \
         "$PHP_IMAGE" -n -r '
-            if ('"$unsupported_php"') {
+            if ('"$tooling_php_unsupported"') {
                 fwrite(STDERR, "[runtime] Rejected PHP version: require stable PHP 8.5.12 or newer on the supported 8.5 build line.\n");
-                fwrite(STDERR, "[runtime] Refresh the package image and check image overrides.\n");
+                fwrite(STDERR, "[runtime] Refresh the package image.\n");
                 exit(1);
             }
 
