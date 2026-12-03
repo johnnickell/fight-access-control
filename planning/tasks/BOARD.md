@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-No non-terminal Task exists. Any future release decision requires separate human authorization.
+First ready Task: [TASK-00220](00220-TASK.md) — Enforce credential retention before the first delivery claim.
 
 ## In Progress
 
@@ -13,7 +13,15 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 543 | [TASK-00220](00220-TASK.md) | Enforce credential retention before the first delivery claim | — (standalone bug) | ready-for-agent | — | — |
+| 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | ready-for-agent | — | — |
+| 545 | [TASK-00222](00222-TASK.md) | Use the same write order for activation and registration recovery | — (standalone bug) | ready-for-agent | — | — |
+| 546 | [TASK-00223](00223-TASK.md) | Report email-change cleanup contention as a state conflict | — (standalone bug) | ready-for-agent | — | — |
+| 547 | [TASK-00224](00224-TASK.md) | Keep the generated docs environment out of the build fingerprint | — (standalone bug) | ready-for-agent | — | — |
+| 548 | [TASK-00225](00225-TASK.md) | Handle a rejected refresh replacement without reporting lost history | — (standalone bug) | ready-for-agent | — | — |
+| 549 | [TASK-00226](00226-TASK.md) | Reuse testing-permission reads within feature preparation | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
