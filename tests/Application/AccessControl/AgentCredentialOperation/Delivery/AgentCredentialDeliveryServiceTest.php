@@ -414,6 +414,46 @@ final class AgentCredentialDeliveryServiceTest extends TestCase
         self::assertCount(1, $env->provisioning->operationRepository->operations);
     }
 
+    public function test_first_claim_cannot_extend_retention_at_the_existing_deadline(): void
+    {
+        $env = new DeliveryEnvironment();
+        $env->clock->advance(86400);
+        $env->deliveryAuthorization->expiresAt = $env->clock->now()->modify('+1 hour');
+        $env->decipher->failure = AgentDeliveryFailure::TEMPORARY;
+
+        $sinkChecked = false;
+        $env->sink->afterSupported = static function () use (&$sinkChecked): void {
+            $sinkChecked = true;
+        };
+
+        self::assertSame(AgentDeliveryResult::EXPIRED, $env->deliver(new AgentDeliveryPolicy(retentionSeconds: 90000)));
+        self::assertSame(AgentDeliveryDisposition::EXPIRED, $env->operation()->getDeliveryDisposition());
+        self::assertNull($env->operation()->getMaterial());
+        self::assertEquals(new AgentDeliveryPolicy(), $env->operation()->getDeliveryPolicy());
+        self::assertSame(0, $env->decipher->calls);
+        self::assertFalse($sinkChecked);
+        self::assertSame(0, $env->sink->calls);
+        self::assertSame(0, $env->sink->verifications);
+    }
+
+    public function test_timely_first_claim_pins_retention_for_later_claims(): void
+    {
+        $env = new DeliveryEnvironment();
+        $env->clock->advance(86399);
+        $env->deliveryAuthorization->expiresAt = $env->clock->now()->modify('+1 hour');
+        $env->decipher->failure = AgentDeliveryFailure::TEMPORARY;
+
+        $policy = new AgentDeliveryPolicy(retentionSeconds: 90000);
+
+        self::assertSame(AgentDeliveryResult::RETRYABLE, $env->deliver($policy));
+        self::assertEquals($policy, $env->operation()->getDeliveryPolicy());
+
+        $env->clock->advance(60);
+        $env->decipher->failure = null;
+        self::assertSame(AgentDeliveryResult::DELIVERED, $env->deliver());
+        self::assertEquals($policy, $env->operation()->getDeliveryPolicy());
+    }
+
     public function test_competing_claim_and_takeover_cannot_acknowledge_an_old_admission(): void
     {
         $env = new DeliveryEnvironment();

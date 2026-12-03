@@ -209,11 +209,11 @@ Reads take no claims, commit nothing, dispatch no events and load no material.
 | Delivery retry / lease / attempts | Existing 30 / 60 seconds / 100 | Unchanged validated delivery-policy bounds |
 | New-operation capacity | Existing 100 per scope / 10000 globally | Unchanged provisioning bounds; never gate existing maintenance/status/recovery |
 
-An operation's first delivery claim pins overrides. Before that claim maintenance uses the same default retention
-as delivery discovery; a planned but unpersisted consumer override cannot extend a stored copy's lifetime. Rewrap
-pins that default if there is no existing policy. Every retention deadline is measured from original issuance,
-never from rewrap/restart. Cleanup eligibility is conservative: original retention end plus the configured finite
-grace, and terminal state. Grace is a validated worker policy, not a new delivery lifetime; use the same policy for
+Before the first delivery claim, delivery, discovery and maintenance use the same default retention deadline.
+A timely first claim can pin an override; at or after the existing deadline, delivery records expiry without
+applying the proposed policy. Rewrap pins the default if there is no existing policy. Every retention deadline is
+measured from original issuance, never from rewrap or restart. Cleanup requires terminal state and the configured
+finite grace after the retention deadline. Grace is a validated worker policy, not a new delivery lifetime; use the same policy for
 cleanup selection and execution. Changing it cannot make pending material or current delivered authority eligible.
 
 Schedulers persist the last returned delivery ID even if an item is temporarily unavailable or unchanged, then

@@ -286,6 +286,11 @@ class AgentCredentialOperation
         DateTimeImmutable $now
     ): self {
         $this->assertPendingDelivery();
+        $expired = $this->expireMaterial($now);
+        if ($expired !== $this) {
+            return $expired;
+        }
+
         $policy = $this->deliveryPolicy ?? $policy;
         if ($now >= $policy->retainUntil($this->issuance->getIssuedAt())) {
             return $this->withDelivery(null, AgentDeliveryDisposition::EXPIRED, $this->attempt, $policy);
