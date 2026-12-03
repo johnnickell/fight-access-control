@@ -36,7 +36,12 @@ rotation (`RefreshSessionRepository::replace()`) must enforce the same uniquenes
 write. A separate lookup before writing cannot prevent concurrent writers from claiming the same digest.
 A collision returns `false`: neither the User update nor the session insert takes effect, or, for rotation, the
 existing session stays unchanged. Current and used lookup must still resolve only the original session that owns
-the digest. This does not change the refresh result or replay policy.
+the digest.
+
+If rotation is rejected and the predecessor is unchanged and still authoritative, `SessionLifecycle` tries one
+fresh replacement. If that attempt is also rejected without a change, it throws `StateConflict` without issuing
+tokens or revoking the session. This is not the browser conflict result that signals another request rotated the
+credential. Concurrent rotation, revocation and replay retain their existing behavior.
 
 The package's in-memory conformance tests show the expected repository behavior. Verify the same rule against
 your own storage and transaction setup, including concurrent writers; the in-memory tests do not qualify a live
