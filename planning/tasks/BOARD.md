@@ -58,4 +58,4 @@ No Tasks are currently in this state.
 | 543 | [TASK-00220](00220-TASK.md) | Enforce credential retention before the first delivery claim | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/315 |
 | 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/316 |
 | 545 | [TASK-00222](00222-TASK.md) | Use the same write order for activation and registration recovery | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/314 |
-| 548 | [TASK-00225](00225-TASK.md) | Handle a rejected refresh replacement without reporting lost history | — (standalone bug) | done | — | — |
+| 548 | [TASK-00225](00225-TASK.md) | Handle a rejected refresh replacement without reporting lost history | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/320 |
