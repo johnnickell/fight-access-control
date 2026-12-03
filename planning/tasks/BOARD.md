@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00223](00223-TASK.md) — Report email-change cleanup contention as a state conflict.
+First ready Task: [TASK-00224](00224-TASK.md) — Keep the generated docs environment out of the build fingerprint.
 
 ## In Progress
 
@@ -15,7 +15,6 @@ No Tasks are currently in this state.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 546 | [TASK-00223](00223-TASK.md) | Report email-change cleanup contention as a state conflict | — (standalone bug) | ready-for-agent | — | — |
 | 547 | [TASK-00224](00224-TASK.md) | Keep the generated docs environment out of the build fingerprint | — (standalone bug) | ready-for-agent | — | — |
 | 548 | [TASK-00225](00225-TASK.md) | Handle a rejected refresh replacement without reporting lost history | — (standalone bug) | ready-for-agent | — | — |
 | 549 | [TASK-00226](00226-TASK.md) | Reuse testing-permission reads within feature preparation | — (standalone chore) | ready-for-agent | — | — |
@@ -59,3 +58,4 @@ No Tasks are currently in this state.
 | 543 | [TASK-00220](00220-TASK.md) | Enforce credential retention before the first delivery claim | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/315 |
 | 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/316 |
 | 545 | [TASK-00222](00222-TASK.md) | Use the same write order for activation and registration recovery | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/314 |
+| 546 | [TASK-00223](00223-TASK.md) | Report email-change cleanup contention as a state conflict | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/318 |

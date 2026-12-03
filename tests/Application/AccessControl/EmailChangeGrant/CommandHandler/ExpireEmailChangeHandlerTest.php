@@ -16,6 +16,7 @@ use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Event\EmailChangeE
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
+use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Domain\Exception\DomainException;
 use Fight\Common\Domain\Messaging\Command\CommandMessage;
 use Fight\Common\Domain\Messaging\Event\CommandFailedEvent;
@@ -26,7 +27,6 @@ use Fight\Test\AccessControl\Application\AccessControl\User\InMemoryUnitOfWork;
 use Fight\Test\AccessControl\Application\AccessControl\User\Repository\InMemoryUserRepository;
 use Fight\Test\AccessControl\Application\AccessControl\User\Repository\InMemoryUserRepositoryState;
 use Fight\Test\AccessControl\Domain\AccessControl\User\UserFixture;
-use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -208,7 +208,7 @@ final class ExpireEmailChangeHandlerTest extends TestCase
             try {
                 $handler->handle(CommandMessage::create($this->command($userId, $grant)));
                 self::fail('A lost expiry CAS succeeded.');
-            } catch (LogicException) {
+            } catch (StateConflict) {
                 self::assertSame(
                     'new@example.test',
                     $userRepository->getById($userId)?->getPendingEmailChange()?->canonical()
