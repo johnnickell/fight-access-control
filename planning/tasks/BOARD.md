@@ -17,6 +17,7 @@ No Tasks are currently in this state.
 | --- | --- | --- | --- | --- | --- | --- |
 | 543 | [TASK-00220](00220-TASK.md) | Enforce credential retention before the first delivery claim | — (standalone bug) | ready-for-agent | — | — |
 | 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | ready-for-agent | — | — |
+| 545 | [TASK-00222](00222-TASK.md) | Use the same write order for activation and registration recovery | — (standalone bug) | ready-for-agent | — | — |
 
 ## Waiting
 
