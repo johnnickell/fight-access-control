@@ -138,10 +138,8 @@ final readonly class UserAuthentication
                     $authenticatedAt
                 );
                 $consumedGrant = $grant->consume($authenticatedAt);
-                if (!$this->activationGrantRepository->replace($grant, $consumedGrant)) {
-                    throw new StateConflict('The activation grant changed concurrently.');
-                }
 
+                // Match registration recovery's User-before-grant write order.
                 if (
                     !$this->userRepository->replaceAuthenticationAuthorityAndAddRefreshSession(
                         $user,
@@ -150,6 +148,10 @@ final readonly class UserAuthentication
                     )
                 ) {
                     throw new StateConflict('The invited account changed concurrently.');
+                }
+
+                if (!$this->activationGrantRepository->replace($grant, $consumedGrant)) {
+                    throw new StateConflict('The activation grant changed concurrently.');
                 }
 
                 if ($actorId !== null) {
