@@ -26,6 +26,7 @@ use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Command\CancelEmai
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Command\RequestEmailChange;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrant;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrantRepository;
+use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Event\EmailChangeExpired;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
@@ -50,7 +51,6 @@ use Fight\Test\AccessControl\Application\AccessControl\PasswordResetGrant\Servic
 use Fight\Test\AccessControl\Application\AccessControl\PasswordResetGrant\Service\PrefixPasswordResetDeliveryCipher;
 use Fight\Test\AccessControl\Application\AccessControl\RefreshSession\Repository\InMemoryRefreshSessionRepository;
 use Fight\Test\AccessControl\Application\AccessControl\Timing\Service\FixedClock;
-use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -93,7 +93,7 @@ final class ExpiredCredentialInterleavingTest extends TestCase
         $userState = self::userState($persistedUser);
         $failure = $this->resume($fiber);
         if ($purpose === 'email_change') {
-            self::assertInstanceOf(LogicException::class, $failure);
+            self::assertInstanceOf(StateConflict::class, $failure);
             self::assertSame('The email-change reservation changed concurrently.', $failure->getMessage());
         } else {
             self::assertNull($failure);
@@ -233,7 +233,7 @@ final class ExpiredCredentialInterleavingTest extends TestCase
             self::assertInstanceOf(EmailChangeConfirmationRejectedException::class, $failure);
             self::assertSame('Email change confirmation rejected.', $failure->getMessage());
         } else {
-            self::assertInstanceOf($cleanupWins ? StateConflict::class : LogicException::class, $failure);
+            self::assertInstanceOf(StateConflict::class, $failure);
             self::assertSame('The email-change reservation changed concurrently.', $failure->getMessage());
         }
 
@@ -383,7 +383,7 @@ final class ExpiredCredentialInterleavingTest extends TestCase
             self::assertTrue($persisted->isExpired());
             self::assertNull($fixture->userRepository->getById($fixture->user->getId())?->getPendingEmailChange());
         } else {
-            self::assertInstanceOf(LogicException::class, $failure);
+            self::assertInstanceOf(StateConflict::class, $failure);
             self::assertSame('Email-change authority changed concurrently.', $failure->getMessage());
             self::assertSame($delivery, $persisted);
             self::assertSame(self::userState($fixture->user), $userState);
@@ -419,6 +419,7 @@ final class ExpiredCredentialInterleavingTest extends TestCase
         $fixture->handler()->handle(CommandMessage::create($fixture->command()));
         self::assertSame($expired, $fixture->current());
         self::assertCount(1, $fixture->eventDispatcher->events());
+        self::assertInstanceOf(EmailChangeExpired::class, $fixture->eventDispatcher->events()[0]);
     }
 
     private function pausedCleanup(
