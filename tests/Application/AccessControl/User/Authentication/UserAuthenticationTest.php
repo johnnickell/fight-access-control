@@ -249,13 +249,22 @@ final class UserAuthenticationTest extends TestCase
         );
     }
 
-    public function test_that_activation_rejects_concurrent_grant_consumption(): void
+    public function test_that_activation_stages_user_and_session_before_grant_and_rolls_back_on_grant_loss(): void
     {
         $unitOfWork = new InMemoryUnitOfWork();
         $userRepository = new InMemoryUserRepository($unitOfWork);
-        $activationGrantRepository = new InMemoryActivationGrantRepository($unitOfWork, replaceSucceeds: false);
         $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
+        $auditEvidenceRepository = new InMemoryAuditEvidenceRepository($unitOfWork);
         $eventDispatcher = new InMemoryEventDispatcher();
+        $activationGrantRepository = new InMemoryActivationGrantRepository(
+            $unitOfWork,
+            replaceSucceeds: false,
+            beforeReplace: static function () use ($unitOfWork, $userRepository, $refreshSessionRepository): void {
+                self::assertTrue($unitOfWork->transactionActive);
+                self::assertSame(UserState::ACTIVE, $userRepository->all()[0]->getState());
+                self::assertCount(1, $refreshSessionRepository->all());
+            }
+        );
         $user = User::invite(
             UserId::generate(),
             EmailAddress::fromString('activate-race@example.test'),
@@ -269,21 +278,29 @@ final class UserAuthenticationTest extends TestCase
             activationGrantRepository: $activationGrantRepository,
             refreshSessionRepository: $refreshSessionRepository,
             unitOfWork: $unitOfWork,
-            eventDispatcher: $eventDispatcher
+            eventDispatcher: $eventDispatcher,
+            auditEvidenceRepository: $auditEvidenceRepository
         );
 
         $this->expectException(StateConflict::class);
+        $this->expectExceptionMessage('The activation grant changed concurrently.');
         try {
             $service->activate(
                 $user->getId(),
                 self::ACTIVATION_CREDENTIAL,
-                'a sufficiently long initial password'
+                'a sufficiently long initial password',
+                actorId: AnonymousId::generate()
             );
-        } finally {
+        } catch (StateConflict $stateConflict) {
+            self::assertFalse($unitOfWork->transactionCompleted);
             self::assertSame($user, $userRepository->getById($user->getId()));
             self::assertSame([$grant], $activationGrantRepository->all());
             self::assertSame([], $refreshSessionRepository->all());
+            self::assertSame([], $auditEvidenceRepository->all());
+            self::assertCount(1, $eventDispatcher->events());
             self::assertInstanceOf(RedactedCommandFailed::class, $eventDispatcher->events()[0]);
+
+            throw $stateConflict;
         }
     }
 
