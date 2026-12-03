@@ -112,7 +112,7 @@ final class RegistrationRecoveryFixture
     public function connection(
         ?Closure $beforeRecovery = null,
         ?Closure $beforeSuccessor = null,
-        ?Closure $beforeGrantReplace = null
+        ?Closure $beforeActivation = null
     ): self {
         $connection = clone $this;
         $connection->unitOfWork = new InMemoryUnitOfWork();
@@ -120,11 +120,11 @@ final class RegistrationRecoveryFixture
             $connection->unitOfWork,
             state: $this->registration->userState,
             authorizationReferences: $this->unitOfWork->authorizationReferenceState(),
-            beforeReplacePendingRegistration: $beforeRecovery
+            beforeReplacePendingRegistration: $beforeRecovery,
+            beforeReplaceAuthenticationAuthorityAndAddRefreshSession: $beforeActivation
         );
         $connection->activationGrantRepository = new InMemoryActivationGrantRepository(
             $connection->unitOfWork,
-            beforeReplace: $beforeGrantReplace,
             activationGrantRepository: $this->activationGrantRepository,
             beforeSuccessor: $beforeSuccessor
         );

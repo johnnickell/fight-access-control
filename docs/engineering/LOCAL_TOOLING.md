@@ -170,7 +170,8 @@ commands, including the admitted pre-remove hook, stay in the process group gove
 The watchdog stops that group on timeout. This does not prove that the Docker daemon made no changes.
 Reobserve source, registration, ref and runtime before another removal attempt; never retry blindly.
 
-For an open PR, GitHub must report a clean merge state. A verified merged PR also qualifies.
+An open PR qualifies once it is ready for review and its exact head is published. Check status
+does not affect cleanup. A verified merged PR also qualifies.
 Finish removes the checkout with Worktrunk's ordinary clean-source check and uses its
 `--force-delete` branch option for the exact published local branch. The remote PR branch survives.
 Verify source, registration, local ref, runtime and generated config absence separately.
