@@ -272,7 +272,8 @@ reports deliberate absence or conflict separately and preserves retirement if po
 
 These values come from current `AgentOperationLimits`, `AgentDeliveryPolicy`, `AgentDeliverySchedule` and
 `AgentMaintenancePolicy`, not illustrative configuration. All bounds are inclusive; invalid constructor combinations
-reject with `INVALID_REQUEST` rather than disabling limits. Omit overrides to use defaults.
+reject with `INVALID_REQUEST` rather than disabling limits. Omit overrides to use defaults. Durations use elapsed
+seconds even when local clocks change, and deadlines preserve fractional seconds.
 
 | Setting | Default | Valid override / relationship |
 | --- | --- | --- |

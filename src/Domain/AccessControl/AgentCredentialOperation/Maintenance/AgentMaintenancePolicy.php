@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Maintenance;
 
+use DateInterval;
 use DateTimeImmutable;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentOperationFailure;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Exception\AgentOperationRejectedException;
@@ -38,7 +39,7 @@ final readonly class AgentMaintenancePolicy
      */
     public function cleanupAfter(DateTimeImmutable $retentionEnd): DateTimeImmutable
     {
-        return $retentionEnd->modify('+'.$this->cleanupGraceSeconds.' seconds');
+        return $retentionEnd->add(new DateInterval('PT'.$this->cleanupGraceSeconds.'S'));
     }
 
     /**
