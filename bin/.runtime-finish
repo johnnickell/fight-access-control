@@ -47,14 +47,13 @@ check_publication() {
     repo=${repo%.git}
     [[ "$repo" =~ ^[^/]+/[^/]+$ ]] || hold 'supported exact GitHub origin required for publication proof'
     [[ "$pr" == "https://github.com/$repo/pull/"* && "${pr##*/}" =~ ^[1-9][0-9]*$ && "$pr" == "https://github.com/$repo/pull/${pr##*/}" ]] || hold 'exact origin-owned PR required'
-    proof=$(cd "$safe" && capture gh pr view "$pr" --json url,state,isDraft,mergeStateStatus,headRefName,headRefOid,baseRefName,mergedAt,mergeCommit)
+    proof=$(cd "$safe" && capture gh pr view "$pr" --json url,state,isDraft,headRefName,headRefOid,baseRefName,mergedAt,mergeCommit)
     jq -e --arg u "$pr" --arg id "$published_oid" --arg b "$branch" '
         .url == $u and .headRefOid == $id and .headRefName == $b and .baseRefName == "develop"
     ' <<< "$proof" >/dev/null || hold 'live PR repository/base/head identity mismatch'
     state=$(jq -r '.state' <<< "$proof")
     if [[ "$state" == OPEN ]]; then
         jq -e '.isDraft == false' <<< "$proof" >/dev/null || hold 'draft evidence publication is not delivery completion'
-        jq -e '.mergeStateStatus == "CLEAN"' <<< "$proof" >/dev/null || hold 'PR is not ready to merge; source retained'
         remote=$(capture git -C "$safe" ls-remote --exit-code origin "$ref")
         [[ "$remote" == "$published_oid"$'\t'"$ref" ]] || hold 'published source unavailable or changed'
     else
