@@ -58,4 +58,4 @@ No Tasks are currently in this state.
 | 540 | [TASK-00217](00217-TASK.md) | Stop repeating Docker setup for focused PHP commands | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/311 |
 | 541 | [TASK-00218](00218-TASK.md) | Run the build evidence worker on supported host PHP | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/312 |
 | 542 | [TASK-00219](00219-TASK.md) | Run planning once per build and batch PHP lint | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/310 |
-| 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | done | — | — |
+| 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/316 |
