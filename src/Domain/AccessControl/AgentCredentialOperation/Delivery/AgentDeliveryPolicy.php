@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Delivery;
 
+use DateInterval;
 use DateTimeImmutable;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentOperationFailure;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Exception\AgentOperationRejectedException;
@@ -59,7 +60,7 @@ final readonly class AgentDeliveryPolicy
      */
     public function leaseUntil(DateTimeImmutable $now): DateTimeImmutable
     {
-        return $now->modify('+'.$this->leaseSeconds.' seconds');
+        return $now->add(new DateInterval('PT'.$this->leaseSeconds.'S'));
     }
 
     /**
@@ -67,7 +68,7 @@ final readonly class AgentDeliveryPolicy
      */
     public function admitUntil(DateTimeImmutable $now): DateTimeImmutable
     {
-        return $now->modify('+'.$this->admissionSeconds.' seconds');
+        return $now->add(new DateInterval('PT'.$this->admissionSeconds.'S'));
     }
 
     /**
@@ -75,7 +76,7 @@ final readonly class AgentDeliveryPolicy
      */
     public function retryAt(DateTimeImmutable $now): DateTimeImmutable
     {
-        return $now->modify('+'.$this->retrySeconds.' seconds');
+        return $now->add(new DateInterval('PT'.$this->retrySeconds.'S'));
     }
 
     /**
@@ -83,7 +84,7 @@ final readonly class AgentDeliveryPolicy
      */
     public function retainUntil(DateTimeImmutable $issuedAt): DateTimeImmutable
     {
-        return $issuedAt->modify('+'.$this->retentionSeconds.' seconds');
+        return $issuedAt->add(new DateInterval('PT'.$this->retentionSeconds.'S'));
     }
 
     /**

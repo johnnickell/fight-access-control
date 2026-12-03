@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fight\Test\AccessControl\Domain\AccessControl\AgentCredentialOperation;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Fight\AccessControl\Domain\AccessControl\Agent\Agent;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentCredentialId;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
@@ -62,6 +63,49 @@ final class AgentDeliveryTest extends TestCase
         self::assertEquals($now->modify('+7 days'), $override->retainUntil($now));
         self::assertTrue($override->permitsAttempt(1000));
         self::assertFalse(new AgentDeliveryPolicy(1, 1, 1, 1, 1)->permitsAttempt(2));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function retentionAcrossClockChanges(): iterable
+    {
+        yield 'spring forward' => ['2026-03-07 12:00:00.123456', '2026-03-08 17:00:00.123456'];
+        yield 'fall back' => ['2026-10-31 12:00:00.123456', '2026-11-01 16:00:00.123456'];
+    }
+
+    #[DataProvider('retentionAcrossClockChanges')]
+    public function test_retention_deadline_is_one_elapsed_day_before_and_after_reload(
+        string $localIssuanceTime,
+        string $expectedUtcTime
+    ): void {
+        $issuedAt = new DateTimeImmutable($localIssuanceTime, new DateTimeZone('America/New_York'));
+        $issuance = $this->operation(issuedAt: $issuedAt)->getIssuance();
+        $reloaded = AgentIssuance::fromArray($issuance->toArray());
+        $policy = new AgentDeliveryPolicy();
+        $utc = new DateTimeZone('UTC');
+
+        self::assertSame(
+            [$expectedUtcTime, $expectedUtcTime],
+            [
+                $policy->retainUntil($issuance->getIssuedAt())->setTimezone($utc)->format('Y-m-d H:i:s.u'),
+                $policy->retainUntil($reloaded->getIssuedAt())->setTimezone($utc)->format('Y-m-d H:i:s.u')
+            ]
+        );
+    }
+
+    public function test_lease_admission_and_retry_use_elapsed_seconds_across_fall_back(): void
+    {
+        $now = new DateTimeImmutable('2026-11-01T01:59:50.123456-04:00')
+            ->setTimezone(new DateTimeZone('America/New_York'));
+        $policy = new AgentDeliveryPolicy();
+
+        self::assertSame(
+            ['01:00:50.123456-05:00', '01:00:05.123456-05:00', '01:00:20.123456-05:00'],
+            [
+                $policy->leaseUntil($now)->format('H:i:s.uP'),
+                $policy->admitUntil($now)->format('H:i:s.uP'),
+                $policy->retryAt($now)->format('H:i:s.uP')
+            ]
+        );
     }
 
     /** @return iterable<string, array{int, int, int, int, int}> */
@@ -450,7 +494,7 @@ final class AgentDeliveryTest extends TestCase
         return new DateTimeImmutable('2026-09-27T12:00:00+00:00');
     }
 
-    private function operation(int $version = 2): AgentCredentialOperation
+    private function operation(int $version = 2, ?DateTimeImmutable $issuedAt = null): AgentCredentialOperation
     {
         return new AgentCredentialOperation(
             $version,
@@ -466,7 +510,7 @@ final class AgentDeliveryTest extends TestCase
                 0,
                 new AgentCredentialDestination(AgentDestinationId::generate(), 1),
                 1,
-                $this->now()
+                $issuedAt ?? $this->now()
             ),
             new AgentDeliveryMaterial(EncryptedCredentialMaterial::fromString('separate-delivery-copy'), 'key-v1'),
             null

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fight\Test\AccessControl\Domain\AccessControl\AgentCredentialOperation;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentCredentialDestination;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentCredentialDisposition;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentCredentialOperation;
@@ -46,6 +47,17 @@ final class AgentMaintenanceTest extends TestCase
             self::assertSame($batch, $policy->getBatchSize());
             self::assertEquals($now->modify('+'.$grace.' seconds'), $policy->cleanupAfter($now));
         }
+    }
+
+    public function test_cleanup_grace_uses_elapsed_seconds_across_fall_back(): void
+    {
+        $retentionEnd = new DateTimeImmutable('2026-10-31 12:00:00.123456', new DateTimeZone('America/New_York'));
+        $policy = new AgentMaintenancePolicy();
+
+        self::assertSame(
+            '2026-11-01 11:00:00.123456-05:00',
+            $policy->cleanupAfter($retentionEnd)->format('Y-m-d H:i:s.uP')
+        );
     }
 
     /** @return iterable<string, array{int, int}> */

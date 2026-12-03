@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fight\Test\AccessControl\Domain\AccessControl\AgentCredentialOperation;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentCredentialDestination;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentDestinationId;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentOperationScope;
@@ -30,6 +31,15 @@ final class AgentDeliveryDiscoveryTest extends TestCase
             self::assertSame($batch, $schedule->getBatchSize());
             self::assertEquals($now->modify('+'.$poll.' seconds'), $schedule->nextRunAt($now));
         }
+    }
+
+    public function test_poll_interval_uses_elapsed_seconds_across_fall_back(): void
+    {
+        $now = new DateTimeImmutable('2026-11-01T01:59:50.123456-04:00')
+            ->setTimezone(new DateTimeZone('America/New_York'));
+        $schedule = new AgentDeliverySchedule();
+
+        self::assertSame('01:00:20.123456-05:00', $schedule->nextRunAt($now)->format('H:i:s.uP'));
     }
 
     /** @return iterable<string, array{int, int}> */

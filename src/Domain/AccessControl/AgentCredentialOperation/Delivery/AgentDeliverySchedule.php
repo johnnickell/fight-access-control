@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Delivery;
 
+use DateInterval;
 use DateTimeImmutable;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentOperationFailure;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Exception\AgentOperationRejectedException;
@@ -38,6 +39,6 @@ final readonly class AgentDeliverySchedule
      */
     public function nextRunAt(DateTimeImmutable $now): DateTimeImmutable
     {
-        return $now->modify('+'.$this->pollSeconds.' seconds');
+        return $now->add(new DateInterval('PT'.$this->pollSeconds.'S'));
     }
 }
