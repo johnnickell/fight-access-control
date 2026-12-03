@@ -109,6 +109,7 @@ final readonly class BuildEvidence
             if (
                 in_array($parts[0], $excluded, true) || in_array($relative, $this->outputs, true)
                 || in_array($name, ['.DS_Store', '__pycache__'], true)
+                || ($relative === 'etc/docs-site/.venv' && !is_link($path) && is_dir($path))
                 || in_array($relative, ['client/node_modules/.cache', 'client/node_modules/.vite-temp'], true)
             ) {
                 return true;

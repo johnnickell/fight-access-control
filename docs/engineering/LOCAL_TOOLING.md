@@ -99,9 +99,10 @@ visible to the worker. The checkout-local `var/build.json` points to the origina
 receipt and log under ignored `.runs/build/`. Reuse requires identical
 source, installed dependencies/lockfile, governing instructions and generated artifacts, plus unchanged
 original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
-values are not fingerprinted or queried for cache reuse. The generated docs preview under `site/` is
-excluded; tracked files there, documentation sources, docs configuration and lockfiles remain inputs.
-First-time preview dependency setup under `etc/docs-site/.venv/` is separate and can still invalidate reuse.
+values are not fingerprinted or queried for cache reuse. The generated docs preview under `site/` and the
+checkout-local Python environment under `etc/docs-site/.venv/` are excluded. Tracked files in either
+location, documentation sources, docs tooling, configuration and lockfiles remain inputs. Creating the
+generated Python environment does not invalidate an otherwise qualifying receipt.
 Ordinary planning record Markdown is excluded from application inputs; planning conventions, agent
 instructions, ADRs, templates and executable planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
 evidence cannot qualify a hit.
