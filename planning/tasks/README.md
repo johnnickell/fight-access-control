@@ -30,4 +30,5 @@ The [Task Board](BOARD.md) is the operational projection.
 | 546 | [TASK-00223](00223-TASK.md) | Report email-change cleanup contention as a state conflict | — (standalone bug) | ready-for-agent | — | — |
 | 547 | [TASK-00224](00224-TASK.md) | Keep the generated docs environment out of the build fingerprint | — (standalone bug) | ready-for-agent | — | — |
 | 548 | [TASK-00225](00225-TASK.md) | Handle a rejected refresh replacement without reporting lost history | — (standalone bug) | ready-for-agent | — | — |
+| 549 | [TASK-00226](00226-TASK.md) | Reuse testing-permission reads within feature preparation | — (standalone chore) | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
