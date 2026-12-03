@@ -16,6 +16,7 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 543 | [TASK-00220](00220-TASK.md) | Enforce credential retention before the first delivery claim | — (standalone bug) | ready-for-agent | — | — |
+| 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | ready-for-agent | — | — |
 
 ## Waiting
 

@@ -25,4 +25,5 @@ The [Task Board](BOARD.md) is the operational projection.
 | 541 | [TASK-00218](00218-TASK.md) | Run the build evidence worker on supported host PHP | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/312 |
 | 542 | [TASK-00219](00219-TASK.md) | Run planning once per build and batch PHP lint | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/310 |
 | 543 | [TASK-00220](00220-TASK.md) | Enforce credential retention before the first delivery claim | — (standalone bug) | ready-for-agent | — | — |
+| 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
