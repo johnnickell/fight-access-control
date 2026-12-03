@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00220](00220-TASK.md) — Enforce credential retention before the first delivery claim.
+First ready Task: [TASK-00221](00221-TASK.md) — Measure Agent delivery deadlines in elapsed seconds.
 
 ## In Progress
 
@@ -15,7 +15,6 @@ No Tasks are currently in this state.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 543 | [TASK-00220](00220-TASK.md) | Enforce credential retention before the first delivery claim | — (standalone bug) | ready-for-agent | — | — |
 | 544 | [TASK-00221](00221-TASK.md) | Measure Agent delivery deadlines in elapsed seconds | — (standalone bug) | ready-for-agent | — | — |
 | 545 | [TASK-00222](00222-TASK.md) | Use the same write order for activation and registration recovery | — (standalone bug) | ready-for-agent | — | — |
 | 546 | [TASK-00223](00223-TASK.md) | Report email-change cleanup contention as a state conflict | — (standalone bug) | ready-for-agent | — | — |
@@ -59,3 +58,4 @@ No Tasks are currently in this state.
 | 540 | [TASK-00217](00217-TASK.md) | Stop repeating Docker setup for focused PHP commands | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/311 |
 | 541 | [TASK-00218](00218-TASK.md) | Run the build evidence worker on supported host PHP | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/312 |
 | 542 | [TASK-00219](00219-TASK.md) | Run planning once per build and batch PHP lint | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/310 |
+| 543 | [TASK-00220](00220-TASK.md) | Enforce credential retention before the first delivery claim | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/315 |
