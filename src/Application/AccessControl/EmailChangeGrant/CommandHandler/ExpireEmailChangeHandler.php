@@ -18,6 +18,7 @@ use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrantRe
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Event\EmailChangeExpired;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
+use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Application\Messaging\Command\CommandHandler;
 use Fight\Common\Application\Messaging\Event\EventDispatcher;
 use Fight\Common\Application\Repository\TransactionalUnitOfWork;
@@ -104,11 +105,11 @@ final readonly class ExpireEmailChangeHandler implements CommandHandler
                 $expiredUser = clone $user;
                 $expiredUser->expireEmailChange($command->getOccurredAt());
                 if (!$this->userRepository->replaceEmailChangeReservation($user, $expiredUser)) {
-                    throw new LogicException('The email-change reservation changed concurrently.');
+                    throw new StateConflict('The email-change reservation changed concurrently.');
                 }
 
                 if (!$this->emailChangeGrantRepository->replace($emailChangeGrant, $expiredGrant)) {
-                    throw new LogicException('Email-change authority changed concurrently.');
+                    throw new StateConflict('Email-change authority changed concurrently.');
                 }
 
                 $this->auditEvidenceRepository?->add(AuditEvidence::record(
