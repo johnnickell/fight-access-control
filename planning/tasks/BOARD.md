@@ -58,4 +58,4 @@ No Tasks are currently in this state.
 | 545 | [TASK-00222](00222-TASK.md) | Use the same write order for activation and registration recovery | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/314 |
 | 546 | [TASK-00223](00223-TASK.md) | Report email-change cleanup contention as a state conflict | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/318 |
 | 547 | [TASK-00224](00224-TASK.md) | Keep the generated docs environment out of the build fingerprint | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/319 |
-| 549 | [TASK-00226](00226-TASK.md) | Reuse testing-permission reads within feature preparation | — (standalone chore) | done | — | — |
+| 549 | [TASK-00226](00226-TASK.md) | Reuse testing-permission reads within feature preparation | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/321 |
