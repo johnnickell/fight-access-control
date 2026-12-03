@@ -39,6 +39,18 @@ use RuntimeException;
 #[CoversClass(ActivationGrant::class)]
 final class RegistrationRecoveryRaceTest extends TestCase
 {
+    public function test_recovery_stages_user_before_replacing_grant(): void
+    {
+        $fixture = new RegistrationRecoveryFixture();
+        $recovery = $fixture->connection(beforeSuccessor: static function () use ($fixture): void {
+            self::assertSame('corrected@example.test', $fixture->userRepository->all()[0]->getEmail()->canonical());
+        });
+
+        $recovery->handler()->handle(CommandMessage::create($recovery->command()));
+
+        self::assertNotSame($fixture->initial, $recovery->current());
+    }
+
     public function test_recovery_and_resend_have_both_winner_orders_without_stale_overwrite(): void
     {
         foreach (['corrected@example.test', 'alice@example.test'] as $email) {
@@ -138,7 +150,7 @@ final class RegistrationRecoveryRaceTest extends TestCase
             };
             $paused = $fixture->connection(
                 beforeRecovery: $recoveryWins ? null : $pause,
-                beforeGrantReplace: $recoveryWins ? $pause : null
+                beforeActivation: $recoveryWins ? $pause : null
             );
             $loser = new Fiber(function () use ($paused, $recoveryWins): void {
                 if ($recoveryWins) {

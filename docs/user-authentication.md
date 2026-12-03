@@ -63,6 +63,10 @@ messages. Existing browser/portable response projections are unchanged. Entry-po
 throttling beyond the configured login port, response/log sanitization and secure transport remain consumer-owned.
 An `authenticatedUserId` argument is a trusted caller assertion, not a new authentication mechanism.
 
+Activation stages the User and refresh session before consuming the activation grant, matching the
+[registration recovery](registration-recovery.md) User-before-grant write order. If the grant write loses,
+the transaction rolls back the User and session changes; no activation audit or success event is recorded.
+
 ## Browser refresh conflicts
 
 Each successful refresh rotates the credential. When tabs refresh at the same time, one request can win and
