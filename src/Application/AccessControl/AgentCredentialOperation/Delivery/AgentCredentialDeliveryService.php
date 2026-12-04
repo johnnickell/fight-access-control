@@ -83,6 +83,10 @@ final readonly class AgentCredentialDeliveryService
                 }
 
                 $outcomeAt = $this->now();
+                if ($outcomeAt >= $authority->getExpiresAt()) {
+                    throw new AgentOperationRejectedException(AgentOperationFailure::UNAUTHORIZED);
+                }
+
                 $replacement = $original->claimDelivery(
                     AgentDeliveryClaimId::generate(),
                     $this->policy,

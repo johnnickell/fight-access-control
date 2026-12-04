@@ -33,6 +33,8 @@ final class InMemoryAgentDeliveryAuthorization implements AgentDeliveryAuthoriza
 
     public ?Closure $afterDiscovery = null;
 
+    public ?Closure $afterAuthorization = null;
+
     public function __construct(private readonly ProvisioningEnvironment $environment)
     {
         $this->expiresAt = new DateTimeImmutable('2026-09-28T12:00:00+00:00');
@@ -82,9 +84,12 @@ final class InMemoryAgentDeliveryAuthorization implements AgentDeliveryAuthoriza
             throw new AgentOperationRejectedException(AgentOperationFailure::UNAUTHORIZED);
         }
 
-        return new AgentDeliveryAuthority(
+        $authority = new AgentDeliveryAuthority(
             $this->worker.':'.$this->environment->operationAuthorization->epoch,
             $this->expiresAt
         );
+        $this->afterAuthorization?->__invoke();
+
+        return $authority;
     }
 }
