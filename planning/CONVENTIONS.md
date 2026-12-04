@@ -54,7 +54,7 @@ explicit-only skills; load the owning instructions when invoked.
 | Current acceptance and applicable QA satisfied, including justified N/A | `/skill:land TASK-NNNNN` within publication authority |
 | QA INCOMPLETE or a genuinely missing brief/runtime/tool/decision | Name the concrete missing input and owner; resume the affected stage after recovery |
 | Stale/wrong-subject/contradictory Review or QA evidence, or uncertain findings | Evidence owner reconciles the subject or obtains independent reassessment; do not guess acceptance or manufacture edits |
-| Initial acceptance lacks only explicitly required hosted proof | Authorized land draft-evidence path, then independent review of the proof; otherwise name missing publication authority |
+| Hosted merge checks are pending | Publish the ready PR with the TASK done, report CI pending and complete guarded cleanup |
 | Accepted candidate plus permitted administrative closeout, final delivery proof pending | Land verifies delivery and the provenance bridge; no recursive status commit or new review solely for delivery |
 | Verified open PR delivered | Human review/merge of the actual PR URL; no automatic merge or next TASK |
 
