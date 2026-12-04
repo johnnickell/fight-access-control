@@ -26,12 +26,17 @@ final class RefreshSessionTypeContractTest extends TestCase
         yield 'negative authentication version' => [['authenticationVersion' => -1]];
         yield 'negative revision' => [['revision' => -1]];
         yield 'invalid current digest' => [['credentialDigest' => 'not-a-digest']];
-        yield 'invalid history digest' => [['usedCredentialDigests' => ['not-a-digest']]];
-        yield 'wrong history type' => [['usedCredentialDigests' => [42]]];
-        yield 'non-list history' => [['usedCredentialDigests' => ['latest' => hash('sha256', 'previous')]]];
-        yield 'current credential already used' => [['usedCredentialDigests' => [hash('sha256', str_repeat('a', 64))]]];
         $previousDigest = hash('sha256', 'previous');
-        yield 'duplicate history' => [['usedCredentialDigests' => [$previousDigest, $previousDigest]]];
+        $immediatelyRotated = ['rotatedAt' => new DateTimeImmutable('2026-11-05T00:00:00+00:00')];
+        yield 'invalid history digest' => [['usedCredentialDigests' => ['not-a-digest']] + $immediatelyRotated];
+        yield 'wrong history type' => [['usedCredentialDigests' => [42]] + $immediatelyRotated];
+        yield 'non-list history' => [['usedCredentialDigests' => ['latest' => $previousDigest]] + $immediatelyRotated];
+        yield 'current credential already used' => [[
+            'usedCredentialDigests' => [$previousDigest, hash('sha256', str_repeat('a', 64))]
+        ] + $immediatelyRotated];
+        yield 'duplicate history' => [[
+            'usedCredentialDigests' => [$previousDigest, hash('sha256', 'other'), $previousDigest]
+        ] + $immediatelyRotated];
         yield 'history without rotation time' => [['usedCredentialDigests' => [hash('sha256', 'previous')]]];
         yield 'rotation time without history' => [['rotatedAt' => new DateTimeImmutable('2026-11-05T00:00:00+00:00')]];
         yield 'activity before creation' => [['lastActivityAt' => new DateTimeImmutable('2026-11-04T00:00:00+00:00')]];
@@ -92,7 +97,9 @@ final class RefreshSessionTypeContractTest extends TestCase
             new DateInterval('PT5S')
         ));
         self::assertFalse($session->isUsableAt(new DateTimeImmutable('2026-11-06T00:00:00+00:00')));
-        self::assertTrue($session->revoke()->isRevoked());
+        $revoked = $session->revoke();
+        self::assertTrue($revoked->isRevoked());
+        self::assertSame([$previous->digest()], $revoked->getUsedCredentialDigests());
         self::assertFalse($session->isRevoked());
     }
 

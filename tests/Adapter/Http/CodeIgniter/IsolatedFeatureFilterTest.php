@@ -21,9 +21,13 @@ use Fight\AccessControl\Application\AccessControl\Action\SelectedAction;
 use Fight\AccessControl\Application\AccessControl\Authorization\Admission\AdmissionMode;
 use Fight\AccessControl\Application\AccessControl\Authorization\Admission\PermissionDeclaration;
 use Fight\AccessControl\Application\AccessControl\Authorization\Admission\RequestAuthority;
+use Fight\AccessControl\Application\AccessControl\Authorization\Service\AuthenticationContextProvider;
+use Fight\AccessControl\Application\AccessControl\Authorization\Service\AuthoritativePrincipalResolver;
+use Fight\AccessControl\Application\AccessControl\Authorization\Service\CurrentPrincipalProvider;
 use Fight\AccessControl\Application\AccessControl\Feature\Admission\FeatureAdmission;
 use Fight\AccessControl\Application\AccessControl\Feature\FeatureRequirements;
 use Fight\AccessControl\Application\AccessControl\Feature\Service\FeatureAvailability;
+use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\Feature\Feature;
 use Fight\AccessControl\Domain\AccessControl\Feature\FeatureId;
 use Fight\AccessControl\Domain\AccessControl\Feature\FeatureName;
@@ -31,6 +35,10 @@ use Fight\AccessControl\Domain\AccessControl\Feature\FeatureStatus;
 use Fight\AccessControl\Domain\AccessControl\Permission\Permission;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionId;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionRepository;
+use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionRepository;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
+use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
 use Fight\Common\Adapter\Http\Error\SafeHttpDiagnostics;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
 use Fight\Common\Application\Error\Exception\ResourceNotFound;
@@ -43,7 +51,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Throwable;
+use WeakReference;
 
 #[CoversClass(FeatureFilter::class)]
 #[CoversClass(MatchedAction::class)]
@@ -332,6 +342,39 @@ final class IsolatedFeatureFilterTest extends TestCase
         self::assertSame($allowed ? null : $response, $filter->before($request));
         self::assertSame(!$allowed, $failure instanceof ResourceNotFound);
         self::assertSame($allowed && $authenticated, $contexts->get($request) !== null);
+    }
+
+    public function test_clearing_completed_request_releases_it_when_the_selected_provider_holds_it(): void
+    {
+        $resolver = new AuthoritativePrincipalResolver(
+            $this->createStub(UserRepository::class),
+            $this->createStub(RefreshSessionRepository::class),
+            $this->createStub(RoleRepository::class),
+            $this->createStub(PermissionRepository::class),
+            $this->createStub(Clock::class)
+        );
+        $newAuthority = function (IncomingRequest $request) use ($resolver): RequestAuthority {
+            $provider = $this->createStub(AuthenticationContextProvider::class);
+            $provider->method('getAuthenticationContext')->willReturnCallback(
+                static fn(): never => throw new RuntimeException('Unexpected authentication for '.$request->getMethod())
+            );
+
+            return RequestAuthority::user(new CurrentPrincipalProvider($provider, $resolver));
+        };
+        $authentication = new RequestAuthentication($newAuthority, new RequestContexts());
+        $request = $this->createStub(IncomingRequest::class);
+        $reference = WeakReference::create($request);
+        $authentication->begin($request, $this->router(), FeatureFilter::class);
+        $authentication->authority($request);
+        unset($request);
+
+        $retainedRequest = $reference->get();
+        self::assertInstanceOf(IncomingRequest::class, $retainedRequest);
+        $authentication->clear($retainedRequest);
+        unset($retainedRequest);
+        gc_collect_cycles();
+
+        self::assertNull($reference->get());
     }
 
     /** @return iterable<string, array{bool}> */

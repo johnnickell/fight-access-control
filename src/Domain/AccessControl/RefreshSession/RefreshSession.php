@@ -317,16 +317,18 @@ class RefreshSession
         }
 
         $validatedUsedCredentialDigests = [];
+        $seenCredentialDigests = [];
         foreach ($usedCredentialDigests as $usedCredentialDigest) {
             if (
                 !is_string($usedCredentialDigest)
                 || preg_match('/\A[0-9a-f]{64}\z/', $usedCredentialDigest) !== 1
                 || $usedCredentialDigest === $credentialDigest
-                || in_array($usedCredentialDigest, $validatedUsedCredentialDigests, true)
+                || isset($seenCredentialDigests[$usedCredentialDigest])
             ) {
                 throw new InvalidArgumentException('Refresh-session credential history is invalid.');
             }
 
+            $seenCredentialDigests[$usedCredentialDigest] = true;
             $validatedUsedCredentialDigests[] = $usedCredentialDigest;
         }
 
