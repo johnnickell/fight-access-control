@@ -19,6 +19,7 @@ No Tasks are currently in this state.
 | 551 | [TASK-00228](00228-TASK.md) | Check credential expiry after reading authoritative state | — (standalone bug) | ready-for-agent | — | — |
 | 552 | [TASK-00229](00229-TASK.md) | Check worker authorization before claiming Agent delivery | — (standalone bug) | ready-for-agent | — | — |
 | 553 | [TASK-00230](00230-TASK.md) | Treat concurrent email-change cancellation as a no-op during expiry | — (standalone bug) | ready-for-agent | — | — |
+| 554 | [TASK-00231](00231-TASK.md) | Validate refresh credential history in one pass | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
