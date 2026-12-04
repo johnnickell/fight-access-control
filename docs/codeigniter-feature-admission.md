@@ -120,6 +120,22 @@ filter-local clearing alone is insufficient when reusing a request object. The r
 successful request followed by an unmatched-method failure on that same object. Current units do not prove pre-routing
 reset. This is explicit consumer bootstrap wiring, not an implicit global handler or automatic framework reset.
 
+In a long-running worker, also clear the **same request object** in `finally` after dispatch. Wrap the whole
+consumer dispatch, including any downstream code that still needs the admitted context. In this example,
+`$dispatch` is the consumer's callable that runs the CI4 dispatch for the supplied request:
+
+```php
+$authentication->clear($incomingRequest); // Before routing or required filters.
+try {
+    return $dispatch($incomingRequest);
+} finally {
+    $authentication->clear($incomingRequest);
+}
+```
+
+This releases the cached provider and admitted context whether dispatch returns or throws. Weak keys alone
+are not enough: a cached provider can hold a strong reference back to the native request.
+
 Within that dispatch a new native router or repeated gate begins fresh admission and clears that request's previous
 context; filter failures also clear context. The map is weak-keyed; distinct requests never inherit parent authority. Retaining an old request/snapshot does not make it current/live/background authority.
 Snapshots do not continuously refresh grants; only Feature settings/bindings are freshly read by explicit checks.
