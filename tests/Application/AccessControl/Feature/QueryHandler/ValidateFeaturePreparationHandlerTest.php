@@ -34,6 +34,7 @@ use Fight\Test\AccessControl\Application\AccessControl\Feature\Repository\InMemo
 use Fight\Test\AccessControl\Application\AccessControl\Permission\Repository\InMemoryPermissionRepository;
 use Fight\Test\AccessControl\Application\AccessControl\User\InMemoryUnitOfWork;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use UnexpectedValueException;
@@ -44,6 +45,13 @@ use UnexpectedValueException;
 #[CoversClass(FeaturePreparationResult::class)]
 final class ValidateFeaturePreparationHandlerTest extends TestCase
 {
+    /** @return iterable<string, array{?FeatureStateException, string}> */
+    public static function sharedBindingProblems(): iterable
+    {
+        yield 'missing permission' => [null, 'broken_binding'];
+        yield 'malformed permission' => [new FeatureStateException('Malformed Permission.'), 'invalid_definition'];
+    }
+
     public function test_query_round_trips_and_complete_empty_discovery_needs_no_catalog_or_transaction(): void
     {
         $query = new ValidateFeaturePreparation();
@@ -253,6 +261,80 @@ final class ValidateFeaturePreparationHandlerTest extends TestCase
         self::assertSame('flag-75', $result->getIssues()[74]->getName()->toString());
     }
 
+    public function test_seventy_five_existing_features_sharing_a_testing_permission_read_it_once(): void
+    {
+        $permission = Permission::define(
+            PermissionId::generate(),
+            PermissionName::fromString('PREVIEW'),
+            new DateTimeImmutable()
+        );
+        $featureRepository = new InMemoryFeatureRepository(new InMemoryUnitOfWork());
+        $names = [];
+        for ($index = 1; $index <= 75; ++$index) {
+            $name = 'flag-'.$index;
+            $names[] = $name;
+            $featureRepository->seed(Feature::define(
+                FeatureId::generate(),
+                FeatureName::fromString($name),
+                PermissionId::fromString($permission->getId()->toString())
+            ));
+        }
+        $permissionRepository = $this->createMock(PermissionRepository::class);
+        $permissionRepository->expects(self::once())->method('getById')->with($permission->getId())
+            ->willReturn($permission);
+
+        $result = $this->handler($names, $featureRepository, $permissionRepository)
+            ->handle(QueryMessage::create(new ValidateFeaturePreparation()));
+
+        self::assertSame(['prepared' => true, 'issues' => []], $result->toArray());
+        self::assertSame($names, $featureRepository->lookups);
+    }
+
+    #[DataProvider('sharedBindingProblems')]
+    public function test_shared_binding_problem_is_reported_per_feature_and_is_not_reused_next_query(
+        ?FeatureStateException $failure,
+        string $problem
+    ): void {
+        $permission = Permission::define(
+            PermissionId::generate(),
+            PermissionName::fromString('PREVIEW'),
+            new DateTimeImmutable()
+        );
+        $names = ['dashboard', 'reports'];
+        $featureRepository = new InMemoryFeatureRepository(new InMemoryUnitOfWork());
+        foreach ($names as $name) {
+            $featureRepository->seed(Feature::define(
+                FeatureId::generate(),
+                FeatureName::fromString($name),
+                $permission->getId()
+            ));
+        }
+        $storedPermission = null;
+        $permissionRepository = $this->createMock(PermissionRepository::class);
+        $permissionRepository->expects(self::exactly(2))->method('getById')->with($permission->getId())
+            ->willReturnCallback(static function () use (&$storedPermission, $failure): ?Permission {
+                if ($storedPermission === null && $failure !== null) {
+                    throw $failure;
+                }
+
+                return $storedPermission;
+            });
+        $handler = $this->handler($names, $featureRepository, $permissionRepository, queryCount: 2);
+
+        $first = $handler->handle(QueryMessage::create(new ValidateFeaturePreparation()));
+        self::assertSame([
+            'prepared' => false,
+            'issues'   => [
+                ['name' => 'dashboard', 'problem' => $problem],
+                ['name' => 'reports', 'problem' => $problem]
+            ]
+        ], $first->toArray());
+
+        $storedPermission = $permission;
+        $second = $handler->handle(QueryMessage::create(new ValidateFeaturePreparation()));
+        self::assertSame(['prepared' => true, 'issues' => []], $second->toArray());
+    }
+
     public function test_mismatched_lookup_identities_reject_even_when_repositories_return_objects(): void
     {
         $wrongFeature = Feature::define(
@@ -294,15 +376,17 @@ final class ValidateFeaturePreparationHandlerTest extends TestCase
     private function handler(
         array $names,
         FeatureRepository $featureRepository,
-        PermissionRepository $permissionRepository
+        PermissionRepository $permissionRepository,
+        int $queryCount = 1
     ): ValidateFeaturePreparationHandler {
         $discovery = $this->createMock(FeatureReferenceDiscovery::class);
-        $discovery->expects(self::once())->method('discover')->with(FeatureReferenceScope::CANDIDATE)->willReturn(
-            FeatureDiscoveryResult::complete(
-                FeatureReferenceScope::CANDIDATE,
-                FeatureReferences::fromStrings(...$names)
-            )
-        );
+        $discovery->expects(self::exactly($queryCount))->method('discover')->with(FeatureReferenceScope::CANDIDATE)
+            ->willReturn(
+                FeatureDiscoveryResult::complete(
+                    FeatureReferenceScope::CANDIDATE,
+                    FeatureReferences::fromStrings(...$names)
+                )
+            );
 
         return new ValidateFeaturePreparationHandler($discovery, $featureRepository, $permissionRepository);
     }
