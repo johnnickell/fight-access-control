@@ -31,7 +31,7 @@ The [Task Board](BOARD.md) is the operational projection.
 | 547 | [TASK-00224](00224-TASK.md) | Keep the generated docs environment out of the build fingerprint | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/319 |
 | 548 | [TASK-00225](00225-TASK.md) | Handle a rejected refresh replacement without reporting lost history | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/320 |
 | 549 | [TASK-00226](00226-TASK.md) | Reuse testing-permission reads within feature preparation | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/321 |
-| 550 | [TASK-00227](00227-TASK.md) | Clear Symfony authentication context on failed dispatches | [TICKET-00051](../tickets/archive/00051-TICKET.md) — Enforce portable Permission declarations across five frameworks | done | — | — |
+| 550 | [TASK-00227](00227-TASK.md) | Clear Symfony authentication context on failed dispatches | [TICKET-00051](../tickets/archive/00051-TICKET.md) — Enforce portable Permission declarations across five frameworks | done | — | https://github.com/johnnickell/fight-access-control/pull/324 |
 | 551 | [TASK-00228](00228-TASK.md) | Check credential expiry after reading authoritative state | — (standalone bug) | ready-for-agent | — | — |
 | 552 | [TASK-00229](00229-TASK.md) | Check worker authorization before claiming Agent delivery | — (standalone bug) | ready-for-agent | — | — |
 | 553 | [TASK-00230](00230-TASK.md) | Treat concurrent email-change cancellation as a no-op during expiry | — (standalone bug) | ready-for-agent | — | — |
