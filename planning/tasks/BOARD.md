@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-No non-terminal Task exists. Any future release decision requires separate human authorization.
+First ready Task: [TASK-00227](00227-TASK.md) — Clear Symfony authentication context on failed dispatches.
 
 ## In Progress
 
@@ -13,7 +13,17 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 550 | [TASK-00227](00227-TASK.md) | Clear Symfony authentication context on failed dispatches | [TICKET-00051](../tickets/archive/00051-TICKET.md) — Enforce portable Permission declarations across five frameworks | ready-for-agent | — | — |
+| 551 | [TASK-00228](00228-TASK.md) | Check credential expiry after reading authoritative state | — (standalone bug) | ready-for-agent | — | — |
+| 552 | [TASK-00229](00229-TASK.md) | Check worker authorization before claiming Agent delivery | — (standalone bug) | ready-for-agent | — | — |
+| 553 | [TASK-00230](00230-TASK.md) | Treat concurrent email-change cancellation as a no-op during expiry | — (standalone bug) | ready-for-agent | — | — |
+| 554 | [TASK-00231](00231-TASK.md) | Validate refresh credential history in one pass | — (standalone chore) | ready-for-agent | — | — |
+| 555 | [TASK-00232](00232-TASK.md) | Release completed CodeIgniter requests in long-running workers | [TICKET-00050](../tickets/archive/00050-TICKET.md) — Enforce Feature admission across five frameworks | ready-for-agent | — | — |
+| 556 | [TASK-00233](00233-TASK.md) | Reject duplicate Permission definitions in Feature pages | [TICKET-00061](../tickets/00061-TICKET.md) — Load testing Permissions once per Feature page | ready-for-agent | — | — |
+| 557 | [TASK-00234](00234-TASK.md) | Keep token lifetime settings immutable | — (standalone bug) | ready-for-agent | — | — |
+| 558 | [TASK-00235](00235-TASK.md) | Remove redundant checks from managed Permission retirement | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
