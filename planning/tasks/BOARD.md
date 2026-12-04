@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-No non-terminal Task exists. Any future release decision requires separate human authorization.
+First ready Task: [TASK-00227](00227-TASK.md) — Clear Symfony authentication context on failed dispatches.
 
 ## In Progress
 
@@ -13,7 +13,9 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 550 | [TASK-00227](00227-TASK.md) | Clear Symfony authentication context on failed dispatches | [TICKET-00051](../tickets/archive/00051-TICKET.md) — Enforce portable Permission declarations across five frameworks | ready-for-agent | — | — |
 
 ## Waiting
 
