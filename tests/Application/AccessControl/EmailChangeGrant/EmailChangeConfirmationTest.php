@@ -7,6 +7,7 @@ namespace Fight\Test\AccessControl\Application\AccessControl\EmailChangeGrant;
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\EmailChangeConfirmation;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
+use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\TokenIssuer;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\UserAuthentication;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
@@ -80,7 +81,18 @@ final class EmailChangeConfirmationTest extends TestCase
     public function test_that_email_confirmation_atomically_promotes_identity_and_invalidates_authentication(): void
     {
         $unitOfWork = new InMemoryUnitOfWork();
-        $userRepository = new InMemoryUserRepository($unitOfWork);
+        $now = new DateTimeImmutable('2026-08-19T12:00:00+00:00');
+        $admittedAt = $now->modify('+1 second');
+        $userRepository = new InMemoryUserRepository(
+            $unitOfWork,
+            beforeValidateRecoveryAuthority: static function () use (&$now, $admittedAt): void {
+                $now = $admittedAt;
+            }
+        );
+        $clock = self::createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
         $user = $this->activeUserFor('old@example.test');
         $userRepository->add($user);
         $reservedUser = clone $user;
@@ -121,6 +133,7 @@ final class EmailChangeConfirmationTest extends TestCase
             refreshSessionRepository: $refreshSessionRepository,
             unitOfWork: $unitOfWork,
             eventDispatcher: $eventDispatcher,
+            authenticationClock: $clock,
             auditEvidenceRepository: $auditEvidenceRepository,
             emailChangeGrantRepository: $emailChangeGrantRepository
         );
@@ -144,6 +157,7 @@ final class EmailChangeConfirmationTest extends TestCase
         self::assertSame(1, $unitOfWork->transactions);
         self::assertCount(1, $eventDispatcher->events());
         self::assertInstanceOf(EmailChangeConfirmed::class, $eventDispatcher->events()[0]);
+        self::assertSame($admittedAt, $eventDispatcher->events()[0]->getConfirmedAt());
 
         try {
             $this->sessionLifecycle(
@@ -191,7 +205,18 @@ final class EmailChangeConfirmationTest extends TestCase
         string $credential
     ): void {
         $unitOfWork = new InMemoryUnitOfWork();
-        $userRepository = new InMemoryUserRepository($unitOfWork);
+        $confirmationTime = new DateTimeImmutable('2026-08-19T12:00:00+00:00');
+        $now = $condition === 'expired' ? $confirmationTime->modify('-1 second') : $confirmationTime;
+        $userRepository = new InMemoryUserRepository(
+            $unitOfWork,
+            beforeValidateRecoveryAuthority: static function () use (&$now, $confirmationTime): void {
+                $now = $confirmationTime;
+            }
+        );
+        $clock = self::createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
         $user = $this->activeUserFor('old@example.test');
         $reservedUser = clone $user;
         $reservedUser->requestEmailChange(
@@ -206,7 +231,7 @@ final class EmailChangeConfirmationTest extends TestCase
         if ($condition !== 'missing_grant') {
             $expiresAt = new DateTimeImmutable('2026-08-19T13:00:00+00:00');
             if ($condition === 'expired') {
-                $expiresAt = new DateTimeImmutable('2026-08-19T12:00:00+00:00');
+                $expiresAt = $confirmationTime;
             }
 
             $grant = EmailChangeGrant::issue(
@@ -237,6 +262,8 @@ final class EmailChangeConfirmationTest extends TestCase
 
         $originalGrant = $emailChangeGrantRepository->all()[0] ?? null;
         $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
+        $session = $this->session($reservedUser, $this->refreshCredential(), false);
+        $refreshSessionRepository->add($session);
         $auditEvidenceRepository = new InMemoryAuditEvidenceRepository($unitOfWork);
         $eventDispatcher = new InMemoryEventDispatcher();
         $service = $this->emailChangeConfirmation(
@@ -244,6 +271,7 @@ final class EmailChangeConfirmationTest extends TestCase
             refreshSessionRepository: $refreshSessionRepository,
             unitOfWork: $unitOfWork,
             eventDispatcher: $eventDispatcher,
+            authenticationClock: $clock,
             auditEvidenceRepository: $auditEvidenceRepository,
             emailChangeGrantRepository: $emailChangeGrantRepository
         );
@@ -257,6 +285,7 @@ final class EmailChangeConfirmationTest extends TestCase
                 $userRepository->getById($user->getId())
             );
             self::assertSame($originalGrant, $emailChangeGrantRepository->all()[0] ?? null);
+            self::assertSame([$session], $refreshSessionRepository->all());
             self::assertSame([], $auditEvidenceRepository->all());
             $this->assertEmailConfirmationFailureIsRedacted($eventDispatcher, $user->getId(), $credential);
         }

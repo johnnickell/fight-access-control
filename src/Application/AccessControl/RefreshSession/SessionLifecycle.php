@@ -80,7 +80,6 @@ final readonly class SessionLifecycle
                 $refreshCredential,
                 $actorId
             ): RefreshResult|AuthenticationRequired {
-                $authenticatedAt = $this->clock->now();
                 $credential = $this->presentedCredential($refreshCredential);
                 $refreshSession = $this->refreshSessionRepository->getByCredential($credential);
                 if ($refreshSession !== null && !$refreshSession->matchesCredential($credential)) {
@@ -107,6 +106,7 @@ final readonly class SessionLifecycle
                 }
 
                 $user = $this->userRepository->getById($refreshSession->getUserId());
+                $authenticatedAt = $this->clock->now();
                 $this->assertAuthoritativeSession($refreshSession, $user, $authenticatedAt);
                 $canRetry = true;
                 while (true) {

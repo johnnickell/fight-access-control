@@ -68,6 +68,10 @@ messages. Existing browser/portable response projections are unchanged. Entry-po
 throttling beyond the configured login port, response/log sanitization and secure transport remain consumer-owned.
 An `authenticatedUserId` argument is a trusted caller assertion, not a new authentication mechanism.
 
+Activation, email-change confirmation, and session refresh check expiry after reading authoritative state and
+acquiring any locks needed for admission. Expiry is an admission deadline, not a commit deadline. Refresh still
+checks current authority and expiry before retrying a rejected rotation.
+
 Activation stages the User and refresh session before consuming the activation grant, matching the
 [registration recovery](registration-recovery.md) User-before-grant write order. If the grant write loses,
 the transaction rolls back the User and session changes; no activation audit or success event is recorded.

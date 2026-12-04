@@ -147,7 +147,7 @@ trait SynchronousAuthenticationFixture
         return [
             'wrong credential'       => ['wrong', 'wrong-confirmation'],
             'malformed credential'   => ['malformed', ''],
-            'expiry boundary'        => ['expired', self::EMAIL_CHANGE_CREDENTIAL],
+            'expires at User fence'  => ['expired', self::EMAIL_CHANGE_CREDENTIAL],
             'consumed grant replay'  => ['consumed', self::EMAIL_CHANGE_CREDENTIAL],
             'revoked grant replay'   => ['revoked', self::EMAIL_CHANGE_CREDENTIAL],
             'mismatched destination' => ['mismatched', self::EMAIL_CHANGE_CREDENTIAL],

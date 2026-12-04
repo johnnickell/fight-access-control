@@ -40,6 +40,7 @@ use Fight\AccessControl\Domain\AccessControl\User\Exception\PasswordChangeReject
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
 use Fight\Common\Application\Auth\Security\TokenEncoder;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired as RefreshSessionNotFoundException;
@@ -170,6 +171,53 @@ final class SessionLifecycleTest extends TestCase
         self::assertEquals(new DateTimeImmutable('2026-08-19T12:15:00+00:00'), $tokenEncoder->expiration);
         $this->assertTokenSet($tokenSet, $user, $rotatedSession, $remembered);
         self::assertFalse($session->isRevoked());
+    }
+
+    public function test_that_refresh_rejects_a_session_that_expires_during_owner_lookup(): void
+    {
+        $unitOfWork = new InMemoryUnitOfWork();
+        $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
+        $auditEvidenceRepository = new InMemoryAuditEvidenceRepository($unitOfWork);
+        $eventDispatcher = new InMemoryEventDispatcher();
+        $user = $this->activeUserFor('refresh@example.test');
+        $session = $this->session($user, $this->refreshCredential(), false);
+        $refreshSessionRepository->add($session);
+        $expiresAt = $session->getIdleExpiresAt();
+        $now = $expiresAt->modify('-1 second');
+        $clock = self::createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->expects(self::once())->method('getById')->with($user->getId())
+            ->willReturnCallback(static function () use (&$now, $expiresAt, $user): User {
+                $now = $expiresAt;
+
+                return $user;
+            });
+        $service = $this->sessionLifecycle(
+            userRepository: $userRepository,
+            refreshSessionRepository: $refreshSessionRepository,
+            unitOfWork: $unitOfWork,
+            eventDispatcher: $eventDispatcher,
+            authenticationClock: $clock,
+            refreshCredentialGenerator: new FixedRefreshCredentialGenerator(
+                RefreshCredential::fromString(self::ROTATED_CREDENTIAL)
+            ),
+            auditEvidenceRepository: $auditEvidenceRepository
+        );
+
+        $this->expectException(RefreshSessionNotFoundException::class);
+        try {
+            $service->refresh(self::REFRESH_CREDENTIAL);
+        } finally {
+            self::assertSame([$session], $refreshSessionRepository->all());
+            self::assertSame(0, $session->getRevision());
+            self::assertNull($refreshSessionRepository->getByUsedCredential($this->refreshCredential()));
+            self::assertSame([], $auditEvidenceRepository->all());
+            self::assertCount(1, $eventDispatcher->events());
+            self::assertInstanceOf(RedactedCommandFailed::class, $eventDispatcher->events()[0]);
+        }
     }
 
     /** @return array<string, array{bool, bool}> */
