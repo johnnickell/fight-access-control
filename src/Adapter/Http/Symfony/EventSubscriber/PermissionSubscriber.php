@@ -51,19 +51,27 @@ final readonly class PermissionSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * Returns the qualified post-routing admission priority for main and subrequests
+     * Returns reset, admission and resolved-controller integrity checkpoints
      *
      * @phpstan-return array{
-     *     'kernel.request': array{'onKernelRequest', 16},
+     *     'kernel.request': array{array{'onKernelRequestStart', 64}, array{'onKernelRequest', 16}},
      *     'kernel.controller': array{'onKernelController', 256}
      * }
      */
     public static function getSubscribedEvents(): array
     {
         return [
-            KernelEvents::REQUEST    => ['onKernelRequest', 16],
+            KernelEvents::REQUEST    => [['onKernelRequestStart', 64], ['onKernelRequest', 16]],
             KernelEvents::CONTROLLER => ['onKernelController', 256]
         ];
+    }
+
+    /**
+     * Clears completed snapshots before native routing can throw or stop dispatch
+     */
+    public function onKernelRequestStart(RequestEvent $event): void
+    {
+        $this->authentication->reset($event);
     }
 
     /**
@@ -71,7 +79,33 @@ final readonly class PermissionSubscriber implements EventSubscriberInterface
      */
     public function onKernelRequest(RequestEvent $event): void
     {
-        // Start the dispatch lifetime even when target metadata fails before authentication.
+        try {
+            $this->admit($event);
+        } catch (Throwable $throwable) {
+            $this->authentication->reset($event);
+            throw $throwable;
+        }
+    }
+
+    /**
+     * Validates that native resolution has not substituted different action code
+     */
+    public function onKernelController(ControllerEvent $event): void
+    {
+        try {
+            [$action] = $this->target($event->getRequest());
+            $action->assertMatches($this->selectedController->action($event->getController()));
+        } catch (Throwable $throwable) {
+            RequestAuthentication::clearContext($event->getRequest());
+            throw new LogicException('Permission controller association failed.', previous: $throwable);
+        }
+    }
+
+    /**
+     * Checks the effective declaration and publishes the accepted context
+     */
+    private function admit(RequestEvent $event): void
+    {
         $this->authentication->authority($event, false);
         try {
             [$action, $target] = $this->target($event->getRequest());
@@ -91,19 +125,6 @@ final readonly class PermissionSubscriber implements EventSubscriberInterface
         );
         $context = $this->admission->admit($declaration, $authority);
         $this->authentication->publish($event, $context);
-    }
-
-    /**
-     * Validates that native resolution has not substituted different action code
-     */
-    public function onKernelController(ControllerEvent $event): void
-    {
-        try {
-            [$action] = $this->target($event->getRequest());
-            $action->assertMatches($this->selectedController->action($event->getController()));
-        } catch (Throwable $throwable) {
-            throw new LogicException('Permission controller association failed.', previous: $throwable);
-        }
     }
 
     /**

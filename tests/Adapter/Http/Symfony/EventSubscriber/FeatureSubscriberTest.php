@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fight\Test\AccessControl\Adapter\Http\Symfony\EventSubscriber;
 
+use ArrayObject;
 use Closure;
 use DateTimeImmutable;
 use Fight\AccessControl\Adapter\Http\Symfony\EventSubscriber\FeatureSubscriber;
@@ -29,11 +30,14 @@ use Fight\Common\Adapter\Http\Error\SafeHttpMetadata;
 use Fight\Common\Adapter\Http\Error\SafeHttpPresentation;
 use Fight\Common\Adapter\Http\Error\SafeHttpProjector;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
+use Fight\Common\Application\Error\Exception\PermissionDenied;
+use Fight\Common\Application\Error\Exception\ResourceNotFound;
 use Fight\Test\AccessControl\Adapter\Mcp\Tool\Agent\Fixture\ProfileToolEnvironment;
 use Fight\Test\AccessControl\Application\AccessControl\Authorization\Admission\AdmissionEnvironment;
 use Fight\Test\AccessControl\Application\AccessControl\Feature\Repository\InMemoryFeatureRepository;
 use Fight\Test\AccessControl\Application\AccessControl\Permission\Repository\InMemoryPermissionRepository;
 use Fight\Test\AccessControl\Application\AccessControl\User\InMemoryUnitOfWork;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
@@ -46,7 +50,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernel;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Throwable;
@@ -168,7 +174,8 @@ final class FeatureSubscriberTest extends TestCase
     {
         [$features, $permissions, $id] = $this->storage();
         $this->seed($features, $id, FeatureStatus::OFF);
-        $native = $this->native($features, $permissions, static fn(): null => null);
+        $environment = new AdmissionEnvironment();
+        $native = $this->native($features, $permissions, static fn(): RequestAuthority => $environment->user());
         $request = $this->request();
         $request->attributes->set(FeatureRequirements::class, new FeatureRequirements(
             SelectedAction::method(NativeController::class, 'handle')
@@ -181,7 +188,10 @@ final class FeatureSubscriberTest extends TestCase
             $event->setController(static fn(): Response => new Response('bypass'));
         }, 512);
         $native->trace->events = [];
+
+        $observed = $this->observeLifecycle($native);
         self::assertSame(500, $native->request($this->request())->getStatusCode());
+        self::assertSame([LogicException::class, false, false], $observed->getArrayCopy());
         self::assertSame(['construct', 'report', 'response'], $native->trace->events);
         $native->routes->get('protected')->setDefault(FeatureRequirements::class, new stdClass());
         self::assertSame(500, $native->request($this->request())->getStatusCode());
@@ -269,6 +279,89 @@ final class FeatureSubscriberTest extends TestCase
                 self::assertSame(2, $environment->nonces->consumptionCalls());
             }
         }
+    }
+
+    /** @return iterable<string, array{bool, bool}> */
+    public static function earlyExits(): iterable
+    {
+        yield 'Permission alone, routing failure' => [false, false];
+        yield 'Feature alone, routing failure' => [true, false];
+        yield 'Permission alone, early response' => [false, true];
+        yield 'Feature alone, early response' => [true, true];
+    }
+
+    #[DataProvider('earlyExits')]
+    public function test_early_exit_clears_completed_context_before_listeners(bool $featureOnly, bool $response): void
+    {
+        [$features, $permissions, $id] = $this->storage();
+        $this->seed($features, $id, FeatureStatus::ON);
+        $environment = new AdmissionEnvironment();
+        $authority = static fn(): RequestAuthority => $environment->user(permissionId: $id);
+        $native = new NativeKernel($authority, new PermissionDeclaration(AdmissionMode::AUTHENTICATED));
+        if ($featureOnly) {
+            $native = $this->native($features, $permissions, $authority);
+        }
+        $request = $this->request();
+        self::assertSame(204, $native->request($request)->getStatusCode());
+        self::assertInstanceOf(SecurityContext::class, $request->attributes->get(SecurityContext::class));
+        $native->trace->events = [];
+        $observed = $this->observeLifecycle($native);
+        if ($response) {
+            $native->eventDispatcher->addListener(KernelEvents::REQUEST, static function (RequestEvent $event): void {
+                $event->setResponse(new Response('', 202));
+            }, 48);
+        } else {
+            $native->routes->remove('protected');
+            $request->attributes->remove('_controller');
+            $request->attributes->remove('_route');
+        }
+
+        self::assertSame($response ? 202 : 404, $native->request($request)->getStatusCode());
+        self::assertSame($response ? [false] : [NotFoundHttpException::class, false, false], $observed->getArrayCopy());
+        self::assertSame($response ? ['response'] : ['report', 'response'], $native->trace->events);
+        self::assertSame(1, $environment->resolutions);
+    }
+
+    /** @return iterable<string, array{bool, bool, int, class-string<Throwable>}> */
+    public static function secondGateFailures(): iterable
+    {
+        yield 'Permission refusal' => [true, false, 403, PermissionDenied::class];
+        yield 'Permission fault' => [true, true, 500, LogicException::class];
+        yield 'Feature refusal' => [false, false, 404, ResourceNotFound::class];
+        yield 'Feature fault' => [false, true, 500, LogicException::class];
+    }
+
+    /** @param class-string<Throwable> $error */
+    #[DataProvider('secondGateFailures')]
+    public function test_second_gate_failure_clears_context_before_listeners(
+        bool $featureFirst,
+        bool $fault,
+        int $status,
+        string $error
+    ): void {
+        [$features, $permissions, $id] = $this->storage();
+        if ($featureFirst || !$fault) {
+            $this->seed($features, $id, $featureFirst ? FeatureStatus::ON : FeatureStatus::OFF);
+        }
+
+        $environment = new AdmissionEnvironment();
+        $native = new NativeKernel(
+            static fn(): RequestAuthority => $environment->user(grant: !$featureFirst, permissionId: $id),
+            $featureFirst && $fault ? new stdClass() : null,
+            PermissionParentController::class.'::handle',
+            features: new FeatureAdmission(new FeatureAvailability($features, $permissions)),
+            requirements: new FeatureRequirements(
+                SelectedAction::method(PermissionParentController::class, 'handle'),
+                'rollout'
+            ),
+            featureFirst: $featureFirst
+        );
+        $observed = $this->observeLifecycle($native);
+
+        self::assertSame($status, $native->request($this->request())->getStatusCode());
+        self::assertSame([$error, false, false], $observed->getArrayCopy());
+        self::assertSame(['report', 'response'], $native->trace->events);
+        self::assertSame(1, $environment->resolutions);
     }
 
     /** @return iterable<string, array{bool}> */
@@ -569,6 +662,24 @@ final class FeatureSubscriberTest extends TestCase
         $request->attributes->set('_controller', NativeController::class.'::handle');
         $request->attributes->set('_route', 'public');
         self::assertSame(500, $native->request($request)->getStatusCode());
+    }
+
+    private function observeLifecycle(NativeKernel $native): ArrayObject
+    {
+        $observed = new ArrayObject();
+        $native->eventDispatcher->addListener(KernelEvents::EXCEPTION, static function (ExceptionEvent $event) use (
+            $observed
+        ): void {
+            $observed[] = $event->getThrowable()::class;
+            $observed[] = $event->getRequest()->attributes->has(SecurityContext::class);
+        }, 128);
+        $native->eventDispatcher->addListener(KernelEvents::RESPONSE, static function (ResponseEvent $event) use (
+            $observed
+        ): void {
+            $observed[] = $event->getRequest()->attributes->has(SecurityContext::class);
+        });
+
+        return $observed;
     }
 
     /** @return array{InMemoryFeatureRepository, InMemoryPermissionRepository, PermissionId} */

@@ -103,9 +103,12 @@ final class IsolatedSubscriberTest extends TestCase
         $subscriber = new PermissionSubscriber($matcher, static fn(): RequestAuthority => $environment->user());
 
         self::assertSame([
-            'kernel.request'    => ['onKernelRequest', 16],
+            'kernel.request'    => [['onKernelRequestStart', 64], ['onKernelRequest', 16]],
             'kernel.controller' => ['onKernelController', 256]
         ], $subscriber::getSubscribedEvents());
+        $event->getRequest()->attributes->set(SecurityContext::class, $environment->user()->resolve());
+        $subscriber->onKernelRequestStart($event);
+        self::assertFalse($event->getRequest()->attributes->has(SecurityContext::class));
         $subscriber->onKernelRequest($event);
         self::assertInstanceOf(SecurityContext::class, $event->getRequest()->attributes->get(SecurityContext::class));
         $event->getRequest()->attributes->set('_route', 'forged');
@@ -196,6 +199,9 @@ final class IsolatedSubscriberTest extends TestCase
             $this->features(FeatureStatus::ON)
         );
         self::assertSame(['onKernelController', 256], $subscriber::getSubscribedEvents()['kernel.controller']);
+        $event->getRequest()->attributes->set(SecurityContext::class, new AdmissionEnvironment()->user()->resolve());
+        $subscriber->onKernelRequestStart($event);
+        self::assertFalse($event->getRequest()->attributes->has(SecurityContext::class));
         $subscriber->onKernelRequest($event);
         $kernel = $this->createStub(HttpKernelInterface::class);
         $subscriber->onKernelController(new ControllerEvent(
