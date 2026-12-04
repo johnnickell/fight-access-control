@@ -16,7 +16,6 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 551 | [TASK-00228](00228-TASK.md) | Check credential expiry after reading authoritative state | — (standalone bug) | ready-for-agent | — | — |
-| 552 | [TASK-00229](00229-TASK.md) | Check worker authorization before claiming Agent delivery | — (standalone bug) | ready-for-agent | — | — |
 | 553 | [TASK-00230](00230-TASK.md) | Treat concurrent email-change cancellation as a no-op during expiry | — (standalone bug) | ready-for-agent | — | — |
 | 554 | [TASK-00231](00231-TASK.md) | Validate refresh credential history in one pass | — (standalone chore) | ready-for-agent | — | — |
 | 555 | [TASK-00232](00232-TASK.md) | Release completed CodeIgniter requests in long-running workers | [TICKET-00050](../tickets/archive/00050-TICKET.md) — Enforce Feature admission across five frameworks | ready-for-agent | — | — |
@@ -68,3 +67,4 @@ No Tasks are currently in this state.
 | 548 | [TASK-00225](00225-TASK.md) | Handle a rejected refresh replacement without reporting lost history | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/320 |
 | 549 | [TASK-00226](00226-TASK.md) | Reuse testing-permission reads within feature preparation | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/321 |
 | 550 | [TASK-00227](00227-TASK.md) | Clear Symfony authentication context on failed dispatches | [TICKET-00051](../tickets/archive/00051-TICKET.md) — Enforce portable Permission declarations across five frameworks | done | — | https://github.com/johnnickell/fight-access-control/pull/324 |
+| 552 | [TASK-00229](00229-TASK.md) | Check worker authorization before claiming Agent delivery | — (standalone bug) | done | — | — |
