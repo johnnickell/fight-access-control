@@ -46,7 +46,7 @@ final readonly class SelectedController
             }
         }
 
-        if (is_object($controller) && !$controller instanceof Closure) {
+        if (is_object($controller)) {
             return SelectedAction::invokable($controller::class);
         }
 

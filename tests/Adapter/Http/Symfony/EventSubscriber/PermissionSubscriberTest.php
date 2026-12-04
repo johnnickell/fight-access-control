@@ -775,7 +775,9 @@ final class PermissionSubscriberTest extends TestCase
         $native->eventDispatcher->addListener(KernelEvents::CONTROLLER, static function (ControllerEvent $event): void {
             $event->setController(static fn(): Response => new Response('bypass'));
         }, 512);
-        self::assertSame(500, $native->request($this->request())->getStatusCode());
+        $request = $this->request();
+        self::assertSame(500, $native->request($request)->getStatusCode());
+        self::assertFalse($request->attributes->has(SecurityContext::class));
         self::assertSame(['construct', 'report', 'response'], $native->trace->events);
     }
 

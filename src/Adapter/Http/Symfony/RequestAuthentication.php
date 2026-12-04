@@ -35,12 +35,29 @@ final readonly class RequestAuthentication
     }
 
     /**
+     * Clears only the given request's snapshot
+     */
+    public static function clearContext(Request $request): void
+    {
+        $request->attributes->remove(SecurityContext::class);
+    }
+
+    /**
+     * Clears the dispatch state and its published snapshot
+     */
+    public function reset(RequestEvent $event): void
+    {
+        unset($this->requests[$event]);
+        self::clearContext($event->getRequest());
+    }
+
+    /**
      * Returns one trusted provider selection without trusting incoming context attributes
      */
     public function authority(RequestEvent $event, bool $authenticate): ?RequestAuthority
     {
         if (!isset($this->requests[$event])) {
-            $event->getRequest()->attributes->remove(SecurityContext::class);
+            self::clearContext($event->getRequest());
             $this->requests[$event] = ['selected' => false, 'authority' => null, 'context' => null];
         }
 

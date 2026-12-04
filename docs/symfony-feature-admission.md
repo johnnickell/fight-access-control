@@ -84,6 +84,7 @@ Maintained owners: [FeatureSubscriber](../src/Adapter/Http/Symfony/EventSubscrib
 
 | Boundary | Qualified meaning |
 | --- | --- |
+| kernel.request 64 | Clear the request snapshot before native routing, without selecting authentication. |
 | kernel.request 16 | Feature admission after routing, before lazy native controller resolution/construction. |
 | Already-created objects, bootstrap/container or earlier listeners | Construction already happened; no universal pre-construction guarantee. |
 | kernel.controller 256 | Confirm resolved action association; construction has already happened. |
@@ -106,12 +107,12 @@ request-owned provider; concrete providers cache their authenticated snapshot, s
 Agent nonce. Each gate retains its own requirements. Public Permission admission cannot bypass Feature restrictions or
 erase the trusted context selected by Feature admission; Feature ON cannot bypass Permission requirements.
 
-Sequential dispatches, including reuse of a completed Request object, create fresh dispatch state. Both subscribers
-initialize that state before resolving target metadata, without invoking the provider. A metadata refusal in either gate
-order clears incoming/completed context before error and response listeners; a distinct child does not clear its parent.
-Every nested subrequest
-uses a **distinct Request object** and its own credentials. Copied parent routing/context is not delegation: clear copied
-routing attributes when changing targets; conflicting targets fail closed. Independently authenticated Agent children
+Sequential dispatches, including reuse of a completed Request object, start without the earlier snapshot. Both
+subscribers clear it before native routing, without invoking the provider. A refusal or fault in either gate clears
+any shared snapshot before exception and response listeners, regardless of gate order. Each nested subrequest uses a
+**distinct Request object** and its own credentials. Clearing a child does not clear its parent's snapshot. Copied parent
+routing/context is not delegation: clear copied routing attributes when changing targets; conflicting targets fail closed.
+Independently authenticated Agent children
 need their own valid signed request/nonce. Symfony restores RequestStack on success and handled faults. Reentrant use of
 the same mutable Request object is unsupported. Retained request attributes are snapshots, not future authentication.
 

@@ -84,7 +84,7 @@
         {"line": 28, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Event\\EventMessage): void"},
         {"line": 29, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Event\\EventMessage): void"},
         {"line": 30, "identifier": "phpstan.dumpType", "message": "Dumped type: DateTimeImmutable"},
-        {"line": 31, "identifier": "phpstan.dumpType", "message": "Dumped type: array<string, array<int, array{0: string, 1?: int}|int|string>|string>"},
+        {"line": 31, "identifier": "phpstan.dumpType", "message": "Dumped type: array<string, array<int, array{0: string, 1?: int}>|array{0: string, 1?: int}|string>"},
         {"line": 34, "identifier": "phpstan.dumpType", "message": "Dumped type: Fight\\AccessControl\\Domain\\AccessControl\\ActivationGrant\\ActivationDeliveryId"},
         {"line": 37, "identifier": "phpstan.dumpType", "message": "Dumped type: Fight\\AccessControl\\Domain\\AccessControl\\Agent\\AgentId|Fight\\AccessControl\\Domain\\AccessControl\\Audit\\AnonymousId|Fight\\AccessControl\\Domain\\AccessControl\\Audit\\SystemId|Fight\\AccessControl\\Domain\\AccessControl\\User\\UserId"},
         {"line": 40, "identifier": "phpstan.dumpType", "message": "Dumped type: Fight\\AccessControl\\Domain\\AccessControl\\User\\UserId"},
@@ -284,7 +284,7 @@
       "diagnostics": [
         {"line": 45, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Psr\\Http\\Message\\ServerRequestInterface, Psr\\Http\\Server\\RequestHandlerInterface): Psr\\Http\\Message\\ResponseInterface"},
         {"line": 46, "identifier": "phpstan.dumpType", "message": "Dumped type: Psr\\Http\\Message\\ResponseInterface"},
-        {"line": 47, "identifier": "phpstan.dumpType", "message": "Dumped type: array{'kernel.request': array{'onKernelRequest', 16}, 'kernel.controller': array{'onKernelController', 256}}"},
+        {"line": 47, "identifier": "phpstan.dumpType", "message": "Dumped type: array{'kernel.request': array{array{'onKernelRequestStart', 64}, array{'onKernelRequest', 16}}, 'kernel.controller': array{'onKernelController', 256}}"},
         {"line": 48, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Symfony\\Component\\HttpKernel\\Event\\RequestEvent): void"},
         {"line": 49, "identifier": "phpstan.dumpType", "message": "Dumped type: Symfony\\Component\\HttpFoundation\\Response"},
         {"line": 50, "identifier": "phpstan.dumpType", "message": "Dumped type: CodeIgniter\\HTTP\\ResponseInterface|null"},
