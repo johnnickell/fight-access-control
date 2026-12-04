@@ -101,10 +101,12 @@ Agent OS TASK-00024 can compose the public contracts without copying lifecycle p
    separate from cleanup. Do not invent a second retry queue or consumer expiry state machine.
 
 Unknown/obsolete commands, early requests and terminal repeats are no-ops: no unchanged write or success fact.
-Current expired email authority with a missing/mismatched User reservation is an inconsistency, not successful cleanup:
-a safe exception and ordinary command-failure evidence identify unresolved work, leaving state unchanged. Stale-worker
-outcomes and fabricated predecessors cannot resurrect bytes, overwrite a successor or clear an unrelated reservation.
-CAS loss can require safe rediscovery, especially when account state changed; do not assume that a no-op proves destruction.
+If email expiry finds no matching User reservation, it rereads the latest grant before writing. If the original grant
+is no longer current and issued, expiry writes nothing and emits neither a success nor a failure event. If that exact
+expired grant is still current and issued, the mismatch is an internal error: the handler reports ordinary command-failure
+evidence and leaves state unchanged. Stale-worker outcomes and fabricated predecessors cannot resurrect bytes,
+overwrite a successor or clear an unrelated reservation. CAS loss can require safe rediscovery, especially when account
+state changed; do not assume that a no-op proves destruction.
 
 On write/commit failure the transaction rolls back; rediscover and retry the original identity. On an indeterminate commit
 or lost response, restart from authoritative persisted state. A committed cleanup disappears from eligible discovery and

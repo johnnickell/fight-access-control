@@ -6,15 +6,18 @@ namespace Fight\Test\AccessControl\Application\AccessControl\EmailChangeGrant\Co
 
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\CommandHandler\ExpireEmailChangeHandler;
+use Fight\AccessControl\Domain\AccessControl\Audit\AuditEvidenceRepository;
 use Fight\AccessControl\Domain\AccessControl\Audit\SystemId;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Command\ExpireEmailChange;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeCredential;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrant;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrantId;
+use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeRequestOrigin;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Event\EmailChangeExpired;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
 use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Domain\Exception\DomainException;
@@ -191,6 +194,39 @@ final class ExpireEmailChangeHandlerTest extends TestCase
         self::assertSame($expired, $emailChangeGrantRepository->all()[0]);
         self::assertNull($userRepository->getById($userId)?->getPendingEmailChange());
         self::assertCount(1, $eventDispatcher->events());
+    }
+
+    public function test_expiry_is_a_no_op_when_cancellation_commits_between_reads(): void
+    {
+        [, $seedUserRepository, , $eventDispatcher, $userId, $grant] = $this->fixture();
+        $reservedUser = $seedUserRepository->getById($userId);
+        self::assertInstanceOf(User::class, $reservedUser);
+        $cancelledAt = new DateTimeImmutable('2026-08-22T12:59:59+00:00');
+        $cancelledUser = clone $reservedUser;
+        $cancelledUser->cancelEmailChange($cancelledAt);
+
+        $revokedGrant = $grant->revoke($cancelledAt);
+
+        // The first grant read precedes cancellation; the User read and any reread see the committed state.
+        $emailChangeGrantRepository = $this->createMock(EmailChangeGrantRepository::class);
+        $emailChangeGrantRepository->method('getLatestByUserId')->willReturn($grant, $revokedGrant);
+        $emailChangeGrantRepository->expects(self::never())->method('replace');
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->method('getById')->willReturn($cancelledUser);
+        $userRepository->expects(self::never())->method('replaceEmailChangeReservation');
+        $auditEvidenceRepository = $this->createMock(AuditEvidenceRepository::class);
+        $auditEvidenceRepository->expects(self::never())->method('add');
+        $handler = new ExpireEmailChangeHandler(
+            $userRepository,
+            $emailChangeGrantRepository,
+            new InMemoryUnitOfWork(),
+            $eventDispatcher,
+            $auditEvidenceRepository
+        );
+
+        $handler->handle(CommandMessage::create($this->command($userId, $grant)));
+
+        self::assertSame([], $eventDispatcher->events());
     }
 
     public function test_a_lost_reservation_or_grant_cas_rolls_back_the_coupled_transition(): void
