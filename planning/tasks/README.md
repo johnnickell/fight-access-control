@@ -34,4 +34,5 @@ The [Task Board](BOARD.md) is the operational projection.
 | 550 | [TASK-00227](00227-TASK.md) | Clear Symfony authentication context on failed dispatches | [TICKET-00051](../tickets/archive/00051-TICKET.md) — Enforce portable Permission declarations across five frameworks | ready-for-agent | — | — |
 | 551 | [TASK-00228](00228-TASK.md) | Check credential expiry after reading authoritative state | — (standalone bug) | ready-for-agent | — | — |
 | 552 | [TASK-00229](00229-TASK.md) | Check worker authorization before claiming Agent delivery | — (standalone bug) | ready-for-agent | — | — |
+| 553 | [TASK-00230](00230-TASK.md) | Treat concurrent email-change cancellation as a no-op during expiry | — (standalone bug) | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
