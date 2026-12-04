@@ -23,6 +23,7 @@ No Tasks are currently in this state.
 | 555 | [TASK-00232](00232-TASK.md) | Release completed CodeIgniter requests in long-running workers | [TICKET-00050](../tickets/archive/00050-TICKET.md) — Enforce Feature admission across five frameworks | ready-for-agent | — | — |
 | 556 | [TASK-00233](00233-TASK.md) | Reject duplicate Permission definitions in Feature pages | [TICKET-00061](../tickets/00061-TICKET.md) — Load testing Permissions once per Feature page | ready-for-agent | — | — |
 | 557 | [TASK-00234](00234-TASK.md) | Keep token lifetime settings immutable | — (standalone bug) | ready-for-agent | — | — |
+| 558 | [TASK-00235](00235-TASK.md) | Remove redundant checks from managed Permission retirement | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
