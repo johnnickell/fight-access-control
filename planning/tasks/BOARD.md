@@ -67,4 +67,4 @@ No Tasks are currently in this state.
 | 548 | [TASK-00225](00225-TASK.md) | Handle a rejected refresh replacement without reporting lost history | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/320 |
 | 549 | [TASK-00226](00226-TASK.md) | Reuse testing-permission reads within feature preparation | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/321 |
 | 550 | [TASK-00227](00227-TASK.md) | Clear Symfony authentication context on failed dispatches | [TICKET-00051](../tickets/archive/00051-TICKET.md) — Enforce portable Permission declarations across five frameworks | done | — | https://github.com/johnnickell/fight-access-control/pull/324 |
-| 551 | [TASK-00228](00228-TASK.md) | Check credential expiry after reading authoritative state | — (standalone bug) | done | — | — |
+| 551 | [TASK-00228](00228-TASK.md) | Check credential expiry after reading authoritative state | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/326 |
