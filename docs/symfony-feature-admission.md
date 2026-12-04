@@ -59,6 +59,31 @@ deterministic and side-effect-free; matching also occurs at the integrity checkp
 
 ## Source-linked runtime flow
 
+### Authentication snapshot lifetime
+
+This view shows native dispatch order in the accepted implementation at
+`43a282217f1507a5e37f43e23e86258f35a44667`. Arrows show event order, not class dependencies.
+
+```mermaid
+flowchart TD
+    Reset["1. Request 64: either subscriber clears the snapshot"] --> Route["2. Native RouterListener at 32 if reached"]
+    Reset -->|early response before routing| Response["Native response listeners"]
+    Route -->|routing fault| Exception["Native exception listeners"]
+    Route -->|route selected| Gates["3. Request 16: Permission and Feature in registration order"]
+    Gates -->|refusal or fault| Clear["Clear dispatch state and snapshot, then rethrow the same error"]
+    Clear --> Exception
+    Exception -->|if handled| Response
+    Gates -->|both pass| Action["Continue native controller flow with one authentication result"]
+```
+
+See the request callbacks in [FeatureSubscriber](../src/Adapter/Http/Symfony/EventSubscriber/FeatureSubscriber.php)
+and [PermissionSubscriber](../src/Adapter/Http/Symfony/EventSubscriber/PermissionSubscriber.php) and the
+shared cleanup in [RequestAuthentication](../src/Adapter/Http/Symfony/RequestAuthentication.php).
+This view assumes the reset listener runs before custom short circuits. It omits downstream integrity checks
+and does not cover reentrant dispatch of the same mutable request.
+
+### Feature admission details
+
 ```mermaid
 flowchart TD
     Route[RouterListener request 32: native route] --> Gate[FeatureSubscriber request 16: trusted rematch]
