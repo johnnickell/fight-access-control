@@ -74,7 +74,6 @@ final readonly class EmailChangeConfirmation
                 $emailChangeCredential,
                 $actorId
             ): DateTimeImmutable {
-                $confirmedAt = $this->clock->now();
                 $user = $this->userRepository->getById($userId);
                 if ($user !== null && !$user->getId()->equals($userId)) {
                     throw new LogicException('The User lookup returned a different identity.');
@@ -98,6 +97,7 @@ final readonly class EmailChangeConfirmation
                     throw new AuthenticationRequired('Email change confirmation rejected.');
                 }
 
+                $confirmedAt = $this->clock->now();
                 if (
                     $user->getState() !== UserState::ACTIVE
                     || !$grant instanceof EmailChangeGrant

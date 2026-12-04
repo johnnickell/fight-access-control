@@ -89,7 +89,6 @@ final readonly class UserAuthentication
                 $remember,
                 $actorId
             ): array {
-                $authenticatedAt = $this->clock->now();
                 $user = $this->userRepository->getById($userId);
                 $grant = $this->activationGrantRepository->getLatestByUserId($userId);
                 if ($user !== null && !$user->getId()->equals($userId)) {
@@ -106,6 +105,7 @@ final readonly class UserAuthentication
                     throw new AuthenticationRequired('Activation rejected.');
                 }
 
+                $authenticatedAt = $this->clock->now();
                 if (
                     !$user instanceof User
                     || $user->getState() !== UserState::PENDING_ACTIVATION
