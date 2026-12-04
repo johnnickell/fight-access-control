@@ -67,4 +67,4 @@ No Tasks are currently in this state.
 | 550 | [TASK-00227](00227-TASK.md) | Clear Symfony authentication context on failed dispatches | [TICKET-00051](../tickets/archive/00051-TICKET.md) — Enforce portable Permission declarations across five frameworks | done | — | https://github.com/johnnickell/fight-access-control/pull/324 |
 | 551 | [TASK-00228](00228-TASK.md) | Check credential expiry after reading authoritative state | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/326 |
 | 552 | [TASK-00229](00229-TASK.md) | Check worker authorization before claiming Agent delivery | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/325 |
-| 554 | [TASK-00231](00231-TASK.md) | Validate refresh credential history in one pass | — (standalone chore) | done | — | — |
+| 554 | [TASK-00231](00231-TASK.md) | Validate refresh credential history in one pass | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/327 |
