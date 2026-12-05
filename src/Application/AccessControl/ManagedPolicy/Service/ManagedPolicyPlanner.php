@@ -118,21 +118,13 @@ final readonly class ManagedPolicyPlanner
                     $permission->getId()
                 ) as $role
             ) {
-                if (
-                    !$role->isManaged()
-                    || isset($desiredRoleIds[$role->getId()->toString()])
-                ) {
-                    $desired = $this->desiredRole($roles, $role);
-                    if (
-                        !$desired instanceof ManagedRoleDefinition
-                        || $this->definitionContains($desired, $permission->getId())
-                    ) {
-                        throw new RuleViolation(sprintf(
-                            'Managed permission "%s" cannot be removed because role "%s" references it.',
-                            $permission->getName()->toString(),
-                            $role->getName()->toString()
-                        ));
-                    }
+                // Desired managed Roles can only reference Permissions declared in the policy.
+                if (!$role->isManaged()) {
+                    throw new RuleViolation(sprintf(
+                        'Managed permission "%s" cannot be removed because role "%s" references it.',
+                        $permission->getName()->toString(),
+                        $role->getName()->toString()
+                    ));
                 }
             }
 
@@ -335,33 +327,6 @@ final readonly class ManagedPolicyPlanner
         }
 
         return $roles;
-    }
-
-    /**
-     * Finds the definition for a managed Role
-     *
-     * @phpstan-param list<ManagedRoleDefinition> $definitions
-     */
-    private function desiredRole(array $definitions, Role $role): ?ManagedRoleDefinition
-    {
-        foreach ($definitions as $definition) {
-            if ($definition->getId()->equals($role->getId())) {
-                return $definition;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Determines whether a desired role retains one permission
-     */
-    private function definitionContains(ManagedRoleDefinition $role, PermissionId $permissionId): bool
-    {
-        return array_any(
-            $role->getPermissionIds(),
-            static fn(PermissionId $candidate): bool => $candidate->equals($permissionId)
-        );
     }
 
     /**
