@@ -72,6 +72,10 @@ final readonly class ListFeaturesHandler implements QueryHandler
                     throw new FeatureStateException('The selected Permission does not match the Feature binding.');
                 }
 
+                if (isset($permissionsById[$permissionKey])) {
+                    throw new FeatureStateException('The Feature page Permission lookup returned a duplicate ID.');
+                }
+
                 $permissionsById[$permissionKey] = $permission;
             }
         }

@@ -60,6 +60,7 @@ use Fight\Test\AccessControl\Application\AccessControl\Timing\Service\FixedClock
 use Fight\Test\AccessControl\Domain\AccessControl\User\UserFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use stdClass;
@@ -326,6 +327,30 @@ final class PagedQueryContractTest extends TestCase
             ->willReturn(ResultSet::strict(1, 2, 1, ArrayList::of(Feature::class)->replace([$feature])));
         $permissions = $this->createStub(PermissionRepository::class);
         $permissions->method('getByIds')->willReturn([$binding, $unrelated]);
+
+        $this->expectException(FeatureStateException::class);
+        $this->dispatch(new ListFeaturesHandler($repository, $permissions), new ListFeatures(new Pagination(1, 2)));
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_feature_batch_rejects_duplicate_permission_ids(bool $reverse): void
+    {
+        $at = new DateTimeImmutable('2026-01-01');
+        $id = PermissionId::generate();
+        $first = Permission::define($id, PermissionName::fromString('FIRST'), $at);
+        $second = Permission::define(
+            PermissionId::fromString($id->toString()),
+            PermissionName::fromString('SECOND'),
+            $at
+        );
+        $feature = Feature::define(FeatureId::generate(), FeatureName::fromString('page'), $id);
+        $repository = $this->createStub(FeatureRepository::class);
+        $repository->method('getAll')
+            ->willReturn(ResultSet::strict(1, 2, 1, ArrayList::of(Feature::class)->replace([$feature])));
+        $permissions = $this->createMock(PermissionRepository::class);
+        $permissions->expects(self::once())->method('getByIds')->with([$id])
+            ->willReturn($reverse ? [$second, $first] : [$first, $second]);
 
         $this->expectException(FeatureStateException::class);
         $this->dispatch(new ListFeaturesHandler($repository, $permissions), new ListFeatures(new Pagination(1, 2)));
