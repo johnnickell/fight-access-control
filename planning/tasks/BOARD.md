@@ -67,4 +67,4 @@ No Tasks are currently in this state.
 | 553 | [TASK-00230](00230-TASK.md) | Treat concurrent email-change cancellation as a no-op during expiry | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/329 |
 | 554 | [TASK-00231](00231-TASK.md) | Validate refresh credential history in one pass | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/327 |
 | 555 | [TASK-00232](00232-TASK.md) | Release completed CodeIgniter requests in long-running workers | [TICKET-00050](../tickets/archive/00050-TICKET.md) — Enforce Feature admission across five frameworks | done | — | https://github.com/johnnickell/fight-access-control/pull/328 |
-| 558 | [TASK-00235](00235-TASK.md) | Remove redundant checks from managed Permission retirement | — (standalone chore) | done | — | — |
+| 558 | [TASK-00235](00235-TASK.md) | Remove redundant checks from managed Permission retirement | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/330 |
