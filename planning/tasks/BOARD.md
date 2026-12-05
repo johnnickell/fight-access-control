@@ -17,6 +17,7 @@ No Tasks are currently in this state.
 | --- | --- | --- | --- | --- | --- | --- |
 | 559 | [TASK-00236](00236-TASK.md) | Consolidate repeated native HTTP test cases | — (standalone chore) | ready-for-agent | — | — |
 | 560 | [TASK-00237](00237-TASK.md) | Remove the no-coverage fallback from bin/quality | — (standalone chore) | ready-for-agent | — | — |
+| 561 | [TASK-00238](00238-TASK.md) | Skip unused baseline setup in contract inventory qualification | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
