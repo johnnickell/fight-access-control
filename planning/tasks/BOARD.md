@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-No non-terminal Task exists. Any future release decision requires separate human authorization.
+First ready Task: [TASK-00236](00236-TASK.md) — Consolidate repeated native HTTP test cases.
 
 ## In Progress
 
@@ -13,7 +13,11 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 559 | [TASK-00236](00236-TASK.md) | Consolidate repeated native HTTP test cases | — (standalone chore) | ready-for-agent | — | — |
+| 560 | [TASK-00237](00237-TASK.md) | Remove the no-coverage fallback from bin/quality | — (standalone chore) | ready-for-agent | — | — |
+| 561 | [TASK-00238](00238-TASK.md) | Skip unused baseline setup in contract inventory qualification | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
