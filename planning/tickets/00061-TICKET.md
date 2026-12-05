@@ -24,7 +24,7 @@ No dependency on the authentication and authorization repairs. No changes to Fea
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
 | 534 | [TASK-00211](../tasks/00211-TASK.md) | Batch testing Permission lookups for a Feature page | done |
-| 556 | [TASK-00233](../tasks/00233-TASK.md) | Reject duplicate Permission definitions in Feature pages | ready-for-agent |
+| 556 | [TASK-00233](../tasks/00233-TASK.md) | Reject duplicate Permission definitions in Feature pages | done |
 ## Acceptance Evidence
 
 - [x] A page with repeated IDs and a missing binding uses one batch and no per-row calls, and returns the same ordered views and pagination.
