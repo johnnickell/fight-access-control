@@ -16,6 +16,7 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 559 | [TASK-00236](00236-TASK.md) | Consolidate repeated native HTTP test cases | — (standalone chore) | ready-for-agent | — | — |
+| 560 | [TASK-00237](00237-TASK.md) | Remove the no-coverage fallback from bin/quality | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
