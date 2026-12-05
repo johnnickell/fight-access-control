@@ -172,7 +172,9 @@ $passwordManagement->resetPassword($userId, $resetCredential, $plainPassword, ac
 
 Token creation is one cohesive collaborator shared by authentication and refresh. `TokenIssuer` creates session
 lifetimes and JWT/refresh results; it does not persist, commit, publish or authorize. Keep one configured
-`AuthenticationTokenPolicy` shared with `SessionLifecycle`. The existing policy/result types stay in `User\Security`.
+`AuthenticationTokenPolicy` shared with `SessionLifecycle`. The policy copies its configured intervals and returns a
+copy of the refresh conflict interval, so changes to those values outside the policy do not change its deadlines.
+The existing policy/result types stay in `User\Security`.
 Session consumers need nine required dependencies and an optional audit repository, without password or grant ports:
 
 ```php
