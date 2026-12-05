@@ -1953,6 +1953,12 @@
       "reason": "Executes swagger-php discovery of shipped metadata and generated-schema validation against payloads.",
       "methods": {}
     },
+    "Fight\\Test\\AccessControl\\Application\\AccessControl\\User\\Security\\AuthenticationTokenPolicyTest": {
+      "file": "tests/Application/AccessControl/User/Security/AuthenticationTokenPolicyTest.php",
+      "category": "Unit",
+      "reason": "Isolated token policy and date values; no real storage, network or process.",
+      "methods": {}
+    },
     "Fight\\Test\\AccessControl\\Application\\AccessControl\\User\\Security\\TokenSetTest": {
       "file": "tests/Application/AccessControl/User/Security/TokenSetTest.php",
       "category": "Unit",

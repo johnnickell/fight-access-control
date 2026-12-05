@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Fight\Test\AccessControl\Application\AccessControl\User\Authentication;
 
-use DateInterval;
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\EmailChangeConfirmation;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
@@ -1113,29 +1112,8 @@ final class UserAuthenticationTest extends TestCase
         }
     }
 
-    public function test_that_starter_token_lifetimes_and_value_validation_are_explicit(): void
+    public function test_that_token_values_have_explicit_validation(): void
     {
-        $issuedAt = new DateTimeImmutable('2026-08-19T12:00:00+00:00');
-        $policy = AuthenticationTokenPolicy::starterDefaults(new DateInterval('PT5S'));
-
-        self::assertEquals(new DateTimeImmutable('2026-08-19T12:15:00+00:00'), $policy->accessExpiresAt($issuedAt));
-        self::assertEquals(
-            new DateTimeImmutable('2026-08-20T12:00:00+00:00'),
-            $policy->refreshIdleExpiresAt($issuedAt, false)
-        );
-        self::assertEquals(
-            new DateTimeImmutable('2026-08-21T12:00:00+00:00'),
-            $policy->refreshAbsoluteExpiresAt($issuedAt, false)
-        );
-        self::assertEquals(
-            new DateTimeImmutable('2026-09-03T12:00:00+00:00'),
-            $policy->refreshIdleExpiresAt($issuedAt, true)
-        );
-        self::assertEquals(
-            new DateTimeImmutable('2026-09-18T12:00:00+00:00'),
-            $policy->refreshAbsoluteExpiresAt($issuedAt, true)
-        );
-        self::assertEquals(new DateInterval('PT5S'), $policy->refreshConflictWindow());
         self::assertSame(self::REFRESH_CREDENTIAL, $this->refreshCredential()->toString());
         self::assertSame(64, strlen($this->refreshCredential()->digest()));
         self::assertSame('encoded.jwt.token', AccessToken::fromString('encoded.jwt.token')->toString());
