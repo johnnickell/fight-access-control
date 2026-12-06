@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace Fight\Test\AccessControl\Application\AccessControl\CredentialDelivery\Service;
 
+use Closure;
+use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\ActivationGrant\CommandHandler as Activation;
+use Fight\AccessControl\Application\AccessControl\ActivationGrant\Service\InvitationDeliveryCipher;
 use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\CommandHandler as Email;
+use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\Service\EmailChangeDeliveryCipher;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler as Reset;
+use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\Service\PasswordResetDeliveryCipher;
 use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryClaimToken;
+use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryFailure;
+use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Command\CancelEmailChange;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeCredential;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrant;
@@ -187,6 +194,64 @@ final class HumanCredentialContractTest extends TestCase
     }
 
     #[DataProvider('families')]
+    public function test_claim_expiring_during_decryption_prevents_provider_invocation(string $purpose): void
+    {
+        $fixture = new HumanCredentialContractFixture($purpose);
+        $operation = $purpose.'.deliver';
+        $now = $fixture->state->issuedAt;
+        $clock = $this->createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
+        $decryptedInTransaction = null;
+        $cipherArguments = $this->deliveryCipherArguments($purpose, static function () use (
+            $fixture,
+            &$now,
+            &$decryptedInTransaction
+        ): string {
+            $decryptedInTransaction = $fixture->state->unitOfWork->transactionActive;
+            $now = $fixture->state->issuedAt->modify('+5 minutes');
+
+            return 'fixture';
+        });
+
+        try {
+            $fixture->handler($operation, ...['clock' => $clock, ...$cipherArguments])->handle(
+                CommandMessage::create($fixture->command($operation))
+            );
+            self::fail('An expired claim was accepted.');
+        } catch (StateConflict $stateConflict) {
+            self::assertSame([], $fixture->provider->invocations());
+            self::assertStringContainsString('delivery claim is stale.', $stateConflict->getMessage());
+        }
+
+        self::assertFalse($decryptedInTransaction);
+        self::assertSame(1, $fixture->state->unitOfWork->transactions);
+        $delivery = $fixture->state->current()->getDelivery();
+        self::assertSame(CredentialDeliveryStatus::CLAIMED, $delivery->getStatus());
+        self::assertNull($delivery->getLastFailure());
+    }
+
+    #[DataProvider('families')]
+    public function test_decryption_failure_retains_the_existing_retry_classification(string $purpose): void
+    {
+        $fixture = new HumanCredentialContractFixture($purpose);
+        $operation = $purpose.'.deliver';
+        $cipherArguments = $this->deliveryCipherArguments($purpose, static function (): never {
+            throw new RuntimeException('Synthetic decryption failure.');
+        });
+        $fixture->handler($operation, ...$cipherArguments)->handle(
+            CommandMessage::create($fixture->command($operation))
+        );
+
+        self::assertCount(0, $fixture->provider->invocations());
+        self::assertSame(
+            CredentialDeliveryFailure::UNEXPECTED_PROVIDER,
+            $fixture->state->current()->getDelivery()->getLastFailure()
+        );
+    }
+
+    #[DataProvider('families')]
     public function test_invocation_clock_failure_is_not_an_unexpected_provider_result(string $purpose): void
     {
         $fixture = new HumanCredentialContractFixture($purpose);
@@ -299,7 +364,7 @@ final class HumanCredentialContractTest extends TestCase
         $clock = match ($phase) {
             'claim' => new FixedClock($expired),
             'invocation' => new FixedClock($issued, $leaseEnd),
-            'outcome' => new FixedClock($issued, $issued, $leaseEnd),
+            'outcome' => new FixedClock($issued, $issued, $issued, $leaseEnd),
             default => throw new LogicException('Unknown fixture phase.')
         };
         try {
@@ -395,5 +460,19 @@ final class HumanCredentialContractTest extends TestCase
                 $fixture->state->user->getId()
             )?->getPendingEmailChange());
         }
+    }
+
+    private function deliveryCipherArguments(string $purpose, Closure $decrypt): array
+    {
+        [$argument, $interface] = match ($purpose) {
+            'activation'     => ['invitationCipher', InvitationDeliveryCipher::class],
+            'password_reset' => ['resetCipher', PasswordResetDeliveryCipher::class],
+            'email_change'   => ['emailCipher', EmailChangeDeliveryCipher::class],
+            default => throw new LogicException('Unknown fixture purpose.')
+        };
+        $cipher = $this->createStub($interface);
+        $cipher->method('decrypt')->willReturnCallback($decrypt);
+
+        return [$argument => $cipher];
     }
 }

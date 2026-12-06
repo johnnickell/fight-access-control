@@ -30,7 +30,9 @@ User recovery authority before grant access in both phases. The owned callback r
 their actual Event/ID/nullable result; native UoW remains mixed, with no replacement wrapper or generic prerequisite.
 At outcome, an unchanged revision must still describe the exact committed claim. Decryption and provider calls
 remain outside transactions: their throwables deliberately become secret-free `UNEXPECTED_PROVIDER` retry outcomes.
-Clock faults are internal; an expired claim is a conflict, not a newly manufactured provider failure. Real revision,
+Workers check the same committed claim before decryption and again just before calling the provider. If the
+claim expires during decryption, the worker reports a stale-claim conflict without calling the provider or recording
+a provider failure. This check cannot stop a send already in flight. Clock faults are internal. Real revision,
 generation, authority or lease changes cannot acknowledge a successor or revive cancelled work. Late external mail
 and lost acknowledgements retain at-least-once identity/recovery semantics, never exactly-once delivery.
 

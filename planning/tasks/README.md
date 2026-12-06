@@ -45,7 +45,7 @@ The [Task Board](BOARD.md) is the operational projection.
 | 561 | [TASK-00238](00238-TASK.md) | Skip unused baseline setup in contract inventory qualification | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/336 |
 | 562 | [TASK-00239](00239-TASK.md) | Prevent overlapping managed-policy applies from leaving a mixed policy | — (standalone bug) | ready-for-agent | — | — |
 | 563 | [TASK-00240](00240-TASK.md) | Keep already-matching managed permissions unchanged | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/338 |
-| 564 | [TASK-00241](00241-TASK.md) | Recheck human credential delivery claims before sending mail | — (standalone bug) | ready-for-agent | — | — |
+| 564 | [TASK-00241](00241-TASK.md) | Recheck human credential delivery claims before sending mail | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/339 |
 | 565 | [TASK-00242](00242-TASK.md) | Release the build lock after a confirmed quality-check failure | — (standalone bug) | ready-for-agent | — | — |
 | 566 | [TASK-00243](00243-TASK.md) | Handle CRLF changelog headings during release certification | — (standalone bug) | ready-for-agent | — | — |
 | 567 | [TASK-00244](00244-TASK.md) | Verify the complete credential grant before recording delivery | — (standalone bug) | ready-for-agent | — | — |
