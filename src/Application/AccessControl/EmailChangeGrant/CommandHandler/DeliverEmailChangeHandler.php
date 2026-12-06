@@ -221,6 +221,16 @@ final readonly class DeliverEmailChangeHandler implements CommandHandler
                 $command->getEmailChangeDeliveryId()
             );
             $latest = $this->emailChangeGrantRepository->getLatestByUserId($command->getUserId());
+            foreach ([$current, $latest] as $reread) {
+                if (
+                    $reread !== null
+                    && $reread->getDelivery()->getId()->equals($claimed->getDelivery()->getId())
+                    && !$reread->getId()->equals($claimed->getId())
+                ) {
+                    throw new LogicException('The credential repository returned another grant for the same delivery.');
+                }
+            }
+
             if (
                 !$this->isCurrent($current, $latest, $command)
                 || $current->getRevision() !== $claimed->getRevision()

@@ -14,6 +14,7 @@ use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHand
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\Service\PasswordResetDeliveryCipher;
 use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantId;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryClaimToken;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryFailure;
@@ -21,11 +22,13 @@ use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDelive
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Command\CancelEmailChange;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeCredential;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrant;
+use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrantId;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeRequestOrigin;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\DeliverPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetCredential;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrant;
+use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrantId;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
@@ -36,6 +39,8 @@ use Fight\Common\Domain\Value\Internet\EmailAddress;
 use Fight\Test\AccessControl\Application\AccessControl\EmailChangeGrant\Repository\FabricatedEmailChangeGrant;
 use Fight\Test\AccessControl\Application\AccessControl\PasswordResetGrant\Repository\InMemoryPasswordResetGrants;
 use Fight\Test\AccessControl\Application\AccessControl\Timing\Service\FixedClock;
+use Fight\Test\AccessControl\Domain\AccessControl\ActivationGrant\ExtensibleActivationGrant;
+use Fight\Test\AccessControl\Domain\AccessControl\PasswordResetGrant\ExtensiblePasswordResetGrant;
 use Fight\Test\AccessControl\Domain\AccessControl\User\UserFixture;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -350,40 +355,57 @@ final class HumanCredentialContractTest extends TestCase
         $fixture->handler($purpose.'.deliver', $activation, $reset, $email)->handle(CommandMessage::create($command));
     }
 
-    /** @return iterable<string, array{string}> */
-    public static function emailChangeOutcomeLookups(): iterable
+    /** @return iterable<string, array{string, string, bool}> */
+    public static function inconsistentOutcomeLookups(): iterable
     {
-        yield 'delivery lookup' => ['getByDeliveryId'];
-        yield 'latest lookup' => ['getLatestByUserId'];
+        foreach (['getByDeliveryId', 'getLatestByUserId'] as $lookup) {
+            foreach (['activation', 'password_reset', 'email_change'] as $purpose) {
+                yield $purpose.'.id.'.$lookup => [$purpose, $lookup, false];
+            }
+
+            yield 'email_change.reservation.'.$lookup => ['email_change', $lookup, true];
+        }
     }
 
-    #[DataProvider('emailChangeOutcomeLookups')]
-    public function test_same_revision_cannot_describe_another_reservation_at_outcome(string $lookup): void
-    {
-        $fixture = new HumanCredentialContractFixture('email_change');
-        $repository = $this->createStub(EmailChangeGrantRepository::class);
-        $reread = static function (string $method) use ($fixture, $lookup): EmailChangeGrant {
+    #[DataProvider('inconsistentOutcomeLookups')]
+    public function test_inconsistent_outcome_lookup_is_a_repository_fault(
+        string $purpose,
+        string $lookup,
+        bool $reservationMismatch
+    ): void {
+        $fixture = new HumanCredentialContractFixture($purpose);
+        $operation = $purpose.'.deliver';
+        $repository = match ($purpose) {
+            'activation' => $this->createStub(ActivationGrantRepository::class),
+            'password_reset' => $this->createStub(PasswordResetGrantRepository::class),
+            'email_change' => $this->createStub(EmailChangeGrantRepository::class),
+            default => throw new LogicException('Unknown fixture purpose.'),
+        };
+        $reread = static function () use (
+            $fixture,
+            $reservationMismatch
+        ): ActivationGrant|PasswordResetGrant|EmailChangeGrant {
             $grant = $fixture->state->current();
-            self::assertInstanceOf(EmailChangeGrant::class, $grant);
-            if ($method === $lookup && $grant->getDelivery()->getStatus() === CredentialDeliveryStatus::CLAIMED) {
+            if ($grant->getDelivery()->getStatus() !== CredentialDeliveryStatus::CLAIMED) {
+                return $grant;
+            }
+
+            if ($reservationMismatch && $grant instanceof EmailChangeGrant) {
                 return FabricatedEmailChangeGrant::withReservationRevision(
                     $grant,
                     $grant->getEmailChangeReservationRevision() + 1
                 );
             }
 
-            return $grant;
+            return self::withAnotherGrantId($grant);
         };
-        $repository->method('getByDeliveryId')->willReturnCallback(
-            static fn (): EmailChangeGrant => $reread('getByDeliveryId')
-        );
-        $repository->method('getLatestByUserId')->willReturnCallback(
-            static fn (): EmailChangeGrant => $reread('getLatestByUserId')
-        );
+        $otherLookup = $lookup === 'getByDeliveryId' ? 'getLatestByUserId' : 'getByDeliveryId';
+        $repository->method($lookup)->willReturnCallback($reread);
+        $repository->method($otherLookup)->willReturnCallback($fixture->state->current(...));
         $outcomeWrites = 0;
         $repository->method('replace')->willReturnCallback(static function (
-            EmailChangeGrant $before,
-            EmailChangeGrant $after
+            ActivationGrant|PasswordResetGrant|EmailChangeGrant $before,
+            ActivationGrant|PasswordResetGrant|EmailChangeGrant $after
         ) use (
             $fixture,
             &$outcomeWrites
@@ -396,17 +418,22 @@ final class HumanCredentialContractTest extends TestCase
 
             return $fixture->state->replace($before, $after);
         });
+        $handler = match ($purpose) {
+            'activation' => $fixture->handler($operation, activation: $repository),
+            'password_reset' => $fixture->handler($operation, reset: $repository),
+            'email_change' => $fixture->handler($operation, email: $repository),
+        };
+
+        $expectedError = 'The credential repository returned another grant for the same delivery.';
+        if ($reservationMismatch) {
+            $expectedError = 'The credential repository changed claim state without a revision.';
+        }
 
         try {
-            $fixture->handler('email_change.deliver', email: $repository)->handle(
-                CommandMessage::create($fixture->command('email_change.deliver'))
-            );
-            self::fail('The worker accepted mismatched reservation metadata.');
+            $handler->handle(CommandMessage::create($fixture->command($operation)));
+            self::fail('The worker accepted inconsistent grant metadata.');
         } catch (LogicException $logicException) {
-            self::assertSame(
-                'The credential repository changed claim state without a revision.',
-                $logicException->getMessage()
-            );
+            self::assertSame($expectedError, $logicException->getMessage());
         }
 
         self::assertCount(1, $fixture->provider->invocations());
@@ -416,6 +443,36 @@ final class HumanCredentialContractTest extends TestCase
         self::assertSame(CredentialDeliveryStatus::CLAIMED, $delivery->getStatus());
         self::assertCount(1, $fixture->state->eventDispatcher->events());
         self::assertInstanceOf(CommandFailedEvent::class, $fixture->state->eventDispatcher->events()[0]);
+    }
+
+    private static function withAnotherGrantId(
+        ActivationGrant|PasswordResetGrant|EmailChangeGrant $grant
+    ): ActivationGrant|PasswordResetGrant|EmailChangeGrant {
+        return match (true) {
+            $grant instanceof ActivationGrant => ExtensibleActivationGrant::reconstitute(
+                $grant->getOrigin(),
+                ActivationGrantId::generate(),
+                $grant->getUserId(),
+                $grant->getCredentialHash(),
+                $grant->getExpiresAt(),
+                $grant->getDelivery(),
+                $grant->getConsumedAt(),
+                $grant->getRevokedAt(),
+                $grant->getRevision()
+            ),
+            $grant instanceof PasswordResetGrant => ExtensiblePasswordResetGrant::reconstitute(
+                PasswordResetGrantId::generate(),
+                $grant->getUserId(),
+                $grant->getCredentialHash(),
+                $grant->getExpiresAt(),
+                $grant->getDelivery(),
+                $grant->getAuthority(),
+                $grant->getConsumedAt(),
+                $grant->getRevokedAt(),
+                $grant->getRevision()
+            ),
+            default => FabricatedEmailChangeGrant::withGrantId($grant, EmailChangeGrantId::generate()),
+        };
     }
 
     /** @return iterable<string, array{string, string}> */
