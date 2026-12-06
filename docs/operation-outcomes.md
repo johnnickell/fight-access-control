@@ -255,6 +255,40 @@ publication. They do not qualify SQL isolation, real adapter locks or independen
 remain separate requirements; qualify them against the actual shared transaction, including both concurrent winner
 orders, expected-state conflicts, rollback and indeterminate commit outcomes.
 
+#### Apply sequence
+
+Existing flow at `d8e22c996a90ce9fc9ee10c0181b7ef2920835da`. Numbers show runtime order within each path.
+The package delegates the transaction and isolation mechanism to the host. The diagram does not show preview,
+reference fences, unknown commit outcomes, or dispatch failures.
+
+```mermaid
+sequenceDiagram
+    participant Entry as Host entry
+    participant Handler as ReconcileManagedPolicyHandler
+    participant Work as Host ManagedPolicyUnitOfWork
+    participant Store as Repositories
+    participant Events as Event dispatcher
+    Entry->>Handler: 1. Dispatch admitted apply (via command bus)
+    Handler->>Work: 2. commitManagedPolicy(callback)
+    Note over Work,Store: Transaction: reads through commit
+    opt Callback runs
+        Work->>Handler: 3. Invoke callback inside transaction
+        Handler->>Store: 4. Plan from inventory, write policy and enabled audit
+    end
+    alt Contention with known rollback
+        Work-->>Handler: 5a. Throw StateConflict
+        Note over Handler,Events: No ManagedPolicyReconciled event
+    else Confirmed commit
+        Work-->>Handler: 5b. Return committed result
+        Handler->>Events: 6. Publish ManagedPolicyReconciled
+    end
+```
+
+[`ReconcileManagedPolicyHandler::handle()`](../src/Application/AccessControl/ManagedPolicy/CommandHandler/ReconcileManagedPolicyHandler.php)
+traces steps 2–6, including the calls to the planner and audit-writing helpers. The
+[`ManagedPolicyUnitOfWork`](../src/Application/AccessControl/ManagedPolicy/ManagedPolicyUnitOfWork.php)
+contract defines the host transaction and known rollback in steps 2–5.
+
 ### Optional atomic reconciliation audit (Unreleased)
 
 `ReconcileManagedPolicyHandler` accepts an optional last nullable `AuditEvidenceRepository`. Omitted/null intentionally
