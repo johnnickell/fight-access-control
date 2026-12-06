@@ -5,18 +5,19 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00242](00242-TASK.md) — Release the build lock after a confirmed quality-check failure.
+Active Task: [TASK-00243](00243-TASK.md) — Handle CRLF changelog headings during release certification.
 
 ## In Progress
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 566 | [TASK-00243](00243-TASK.md) | Handle CRLF changelog headings during release certification | — (standalone bug) | in-progress | — | — |
 
 ## Ready Frontier
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 565 | [TASK-00242](00242-TASK.md) | Release the build lock after a confirmed quality-check failure | — (standalone bug) | ready-for-agent | — | — |
-| 566 | [TASK-00243](00243-TASK.md) | Handle CRLF changelog headings during release certification | — (standalone bug) | ready-for-agent | — | — |
 | 567 | [TASK-00244](00244-TASK.md) | Verify the complete credential grant before recording delivery | — (standalone bug) | ready-for-agent | — | — |
 | 568 | [TASK-00245](00245-TASK.md) | Remove duplicate steps from the local build setup guide | — (standalone chore) | ready-for-agent | — | — |
 
