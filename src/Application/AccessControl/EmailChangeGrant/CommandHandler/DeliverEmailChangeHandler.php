@@ -115,7 +115,7 @@ final readonly class DeliverEmailChangeHandler implements CommandHandler
                 $command->getEmailChangeDeliveryId()
             );
             $latest = $this->emailChangeGrantRepository->getLatestByUserId($command->getUserId());
-            if (!$this->isCurrent($grant, $latest, $command)) {
+            if (!$this->isCurrent($grant, $latest, $command) || !$grant->isIssued()) {
                 throw new StateConflict(
                     'The email-change delivery work is no longer retryable.'
                 );
@@ -230,7 +230,7 @@ final readonly class DeliverEmailChangeHandler implements CommandHandler
                 );
             }
 
-            if (!$current->getDelivery()->sameStateAs($claimed->getDelivery())) {
+            if (!$claimed->sameStateAs($current) || !$claimed->sameStateAs($latest)) {
                 throw new LogicException('The credential repository changed claim state without a revision.');
             }
 
@@ -337,7 +337,6 @@ final readonly class DeliverEmailChangeHandler implements CommandHandler
             && $latest instanceof EmailChangeGrant
             && $latest->getId()->equals($grant->getId())
             && $latest->getRevision() === $grant->getRevision()
-            && $grant->getUserId()->equals($command->getUserId())
-            && $grant->isIssued();
+            && $grant->getUserId()->equals($command->getUserId());
     }
 }

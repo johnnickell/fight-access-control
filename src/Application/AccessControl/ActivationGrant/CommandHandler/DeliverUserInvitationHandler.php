@@ -110,7 +110,7 @@ final readonly class DeliverUserInvitationHandler implements CommandHandler
                 $command->getActivationDeliveryId()
             );
             $latest = $this->activationGrantRepository->getLatestByUserId($command->getUserId());
-            if (!$this->isCurrent($activationGrant, $latest, $command)) {
+            if (!$this->isCurrent($activationGrant, $latest, $command) || !$activationGrant->isIssued()) {
                 throw new StateConflict(
                     'The activation delivery work is no longer retryable.'
                 );
@@ -225,7 +225,7 @@ final readonly class DeliverUserInvitationHandler implements CommandHandler
                 );
             }
 
-            if (!$current->getDelivery()->sameStateAs($claimed->getDelivery())) {
+            if (!$claimed->sameStateAs($current) || !$claimed->sameStateAs($latest)) {
                 throw new LogicException('The credential repository changed claim state without a revision.');
             }
 
@@ -334,7 +334,6 @@ final readonly class DeliverUserInvitationHandler implements CommandHandler
             && $latest instanceof ActivationGrant
             && $latest->getId()->equals($activationGrant->getId())
             && $latest->getRevision() === $activationGrant->getRevision()
-            && $activationGrant->getUserId()->equals($command->getUserId())
-            && $activationGrant->isIssued();
+            && $activationGrant->getUserId()->equals($command->getUserId());
     }
 }

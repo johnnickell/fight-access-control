@@ -44,6 +44,8 @@ final readonly class HumanCredentialContractFixture
 
     public RecordingCredentialDeliveryProvider $provider;
 
+    public InMemoryAuditEvidenceRepository $audit;
+
     public UserId $actorId;
 
     public function __construct(public string $purpose)
@@ -51,6 +53,7 @@ final readonly class HumanCredentialContractFixture
         $this->actorId = UserId::generate();
         $this->state = new ExpiredCredentialFixture($purpose);
         $this->provider = new RecordingCredentialDeliveryProvider();
+        $this->audit = new InMemoryAuditEvidenceRepository($this->state->unitOfWork);
     }
 
     public function command(string $operation): Command
@@ -106,7 +109,7 @@ final readonly class HumanCredentialContractFixture
         $reset ??= $this->state->passwordResetGrantRepository;
         $email ??= $this->state->emailChangeGrantRepository;
         $users ??= $this->state->userRepository;
-        $audit = new InMemoryAuditEvidenceRepository($this->state->unitOfWork);
+        $audit = $this->audit;
         $clock ??= new FixedClock($this->state->issuedAt->format('Y-m-d\TH:i:s.uP'));
         $unitOfWork = $this->state->unitOfWork;
         $events = $this->state->eventDispatcher;

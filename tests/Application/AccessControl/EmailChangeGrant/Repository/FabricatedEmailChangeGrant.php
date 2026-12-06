@@ -97,7 +97,11 @@ final class FabricatedEmailChangeGrant extends EmailChangeGrant
             $grant->getExpiresAt(),
             $grant->getDelivery(),
             $revision,
-            $grant->getRequestOrigin()
+            $grant->getRequestOrigin(),
+            $grant->getConsumedAt(),
+            $grant->getRevokedAt(),
+            $grant->getExpiredAt(),
+            $grant->getRevision()
         );
     }
 
