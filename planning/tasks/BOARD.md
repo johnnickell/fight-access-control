@@ -16,6 +16,7 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 562 | [TASK-00239](00239-TASK.md) | Prevent overlapping managed-policy applies from leaving a mixed policy | — (standalone bug) | ready-for-agent | — | — |
+| 563 | [TASK-00240](00240-TASK.md) | Keep already-matching managed permissions unchanged | — (standalone bug) | ready-for-agent | — | — |
 
 ## Waiting
 
