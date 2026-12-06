@@ -120,7 +120,7 @@ function validatePanel(string $root, string $version): array
 }
 
 /** Validates the dated release entry and comparison links */
-function validateChangelog(string $root, string $version): array
+function validateChangelog(string $root, string $version, ?string &$releaseHeading): array
 {
     $errors = [];
     $changelog = readMetadata($root, 'CHANGELOG.md', $errors);
@@ -163,22 +163,29 @@ function validateChangelog(string $root, string $version): array
         $errors[] = "CHANGELOG.md: [$version] link must be $target.";
     }
 
+    $releaseHeading = $errors === [] ? $headings[1][0] : null;
+
     return $errors;
 }
 
-/** Returns release metadata errors without writing to the checkout */
-function validate(string $root, string $version): array
+/** Returns release metadata errors and, on success, the normalized heading */
+function validate(string $root, string $version, ?string &$releaseHeading = null): array
 {
+    $releaseHeading = null;
     if (preg_match('~\A'.VERSION_PATTERN.'\z~', $version) !== 1) {
         return ['Version must be X.Y.Z without a v prefix or leading zeroes.'];
     }
 
-    $errors = [...validatePanel($root, $version), ...validateChangelog($root, $version)];
+    $errors = [...validatePanel($root, $version), ...validateChangelog($root, $version, $heading)];
     $path = "docs/release-$version.md";
     $overview = readMetadata($root, $path, $errors);
     $firstLine = preg_split('~[\n\x0b\x0c\x1c-\x1e\x{85}\x{2028}\x{2029}]~u', $overview, 2)[0];
     if ($firstLine !== "# v$version release and integration overview") {
         $errors[] = "$path: overview title must identify v$version.";
+    }
+
+    if ($errors === []) {
+        $releaseHeading = $heading;
     }
 
     return $errors;

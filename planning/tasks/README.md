@@ -47,7 +47,7 @@ The [Task Board](BOARD.md) is the operational projection.
 | 563 | [TASK-00240](00240-TASK.md) | Keep already-matching managed permissions unchanged | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/338 |
 | 564 | [TASK-00241](00241-TASK.md) | Recheck human credential delivery claims before sending mail | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/339 |
 | 565 | [TASK-00242](00242-TASK.md) | Release the build lock after a confirmed quality-check failure | — (standalone bug) | ready-for-agent | — | — |
-| 566 | [TASK-00243](00243-TASK.md) | Handle CRLF changelog headings during release certification | — (standalone bug) | ready-for-agent | — | — |
+| 566 | [TASK-00243](00243-TASK.md) | Handle CRLF changelog headings during release certification | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/342 |
 | 567 | [TASK-00244](00244-TASK.md) | Verify the complete credential grant before recording delivery | — (standalone bug) | ready-for-agent | — | — |
 | 568 | [TASK-00245](00245-TASK.md) | Remove duplicate steps from the local build setup guide | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/341 |
 <!-- generated:task-index:end -->
