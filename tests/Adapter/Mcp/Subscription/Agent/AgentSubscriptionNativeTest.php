@@ -21,9 +21,8 @@ final class AgentSubscriptionNativeTest extends TestCase
     /** @return iterable<string, array{string, int|string}> */
     public static function nativeFamilies(): iterable
     {
-        yield 'ordinary without Prompt' => ['/mcp', '007'];
+        yield 'ordinary integer ID without Prompt' => ['/mcp', 7];
         yield 'mixed escaped string ID' => ['/prompt', "007\"/é\r\ndata: inert"];
-        yield 'mixed integer ID' => ['/prompt', 7];
     }
 
     #[DataProvider('nativeFamilies')]

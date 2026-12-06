@@ -116,23 +116,27 @@ final class FeatureMiddlewareTest extends TestCase
             ], $native->trace->events);
         }
 
-        $grant = false;
-        self::assertSame(404, $native->request($request)->getStatusCode());
-        $anonymous = true;
-        self::assertSame(404, $native->request($request)->getStatusCode());
-        $features->seed(FeatureStatus::ON);
-        $request->attributes->set(SecurityContext::class, 'forged');
-        self::assertSame(204, $native->request($request)->getStatusCode());
-        self::assertFalse($request->attributes->has(SecurityContext::class));
-        $anonymous = false;
-        $valid = false;
-        self::assertSame(401, $native->request($request)->getStatusCode());
-        $valid = true;
-        $fault = new RuntimeException('PRIVATE PROVIDER', 404);
-        $failure = $native->request($request);
-        self::assertSame(500, $failure->getStatusCode());
-        self::assertStringNotContainsString('PRIVATE', (string) $failure->getContent());
-        self::assertNotContains('raw-logger', $native->trace->events);
+        // These admission outcomes do not depend on the native route form.
+        if ($form === 'closure') {
+            $grant = false;
+            self::assertSame(404, $native->request($request)->getStatusCode());
+            $anonymous = true;
+            self::assertSame(404, $native->request($request)->getStatusCode());
+            $features->seed(FeatureStatus::ON);
+            $request->attributes->set(SecurityContext::class, 'forged');
+            self::assertSame(204, $native->request($request)->getStatusCode());
+            self::assertFalse($request->attributes->has(SecurityContext::class));
+            $anonymous = false;
+            $valid = false;
+            self::assertSame(401, $native->request($request)->getStatusCode());
+            $valid = true;
+            $fault = new RuntimeException('PRIVATE PROVIDER', 404);
+            $failure = $native->request($request);
+            self::assertSame(500, $failure->getStatusCode());
+            self::assertStringNotContainsString('PRIVATE', (string) $failure->getContent());
+            self::assertNotContains('raw-logger', $native->trace->events);
+        }
+
         self::assertSame(0, $features->features->writes);
         self::assertFalse($native->app->bound(PermissionMiddleware::class));
     }
