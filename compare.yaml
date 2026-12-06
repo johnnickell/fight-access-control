@@ -1,0 +1,19 @@
+projects:
+  fight-agent-os:
+    repository: github.com/johnnickell/fight-agent-os
+    path: ../fight-agent-os
+  project-symfony:
+    repository: github.com/johnnickell/project-symfony
+    path: ../project-symfony
+  project-slim:
+    repository: github.com/johnnickell/project-slim
+    path: ../project-slim
+  project-codeigniter:
+    repository: github.com/johnnickell/project-codeigniter
+    path: ../project-codeigniter
+  project-laravel:
+    repository: github.com/johnnickell/project-laravel
+    path: ../project-laravel
+  project-yii:
+    repository: github.com/johnnickell/project-yii
+    path: ../project-yii
