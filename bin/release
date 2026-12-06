@@ -33,6 +33,10 @@ run_step() {
     fi
 }
 
+read_certification_heading() {
+    CHANGELOG_HEADING="$(run_release_docs check_release_docs.php --heading "${VERSION}")"
+}
+
 verify_openapi_composition() {
     # Reuse the default-suite contract checks instead of a second, drifting schema assertion set.
     "${DOCKER_BIN}" container run --rm \
@@ -115,9 +119,7 @@ fi
 
 mkdir -p "${EVIDENCE_DIR}"
 
-run_step 'release documentation' "${EVIDENCE_DIR}/release-docs.log" run_release_docs check_release_docs.php "${VERSION}"
-ESCAPED_VERSION="${VERSION//./\\.}"
-CHANGELOG_HEADING="$(grep -E "^## \\[${ESCAPED_VERSION}\\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md)"
+run_step 'release documentation' "${EVIDENCE_DIR}/release-docs.log" read_certification_heading
 run_step 'package quality' "${EVIDENCE_DIR}/build.log" ./bin/build --force
 PHP_IMAGE="${PHP_IMAGE:-$(./bin/runtime image-name php)}"
 source ./bin/.php-runtime
