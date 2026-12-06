@@ -27,13 +27,24 @@ renaming its resources. Worktree ports bind dynamically on loopback; inspect the
 `./bin/runtime docker compose ps`. Compose health is not proof of an application/browser journey. No shared
 ingress, custom DNS, certificate enrollment, database migrations or imported main data is implicit.
 
-From the selected isolated checkout prepare dependencies/runtime with:
+From the selected isolated checkout, run:
+
+```sh
+./bin/build
+```
+
+The build validates planning and reuses a qualifying application result. On a cache miss, it prepares the
+selected runtime and resolves Composer dependencies before running the gate. If the host lacks supported PHP
+(stable 8.5.12 or later on the 8.5 line) and the planning image is not already available, first run
+`./bin/up --build-only` from the canonical main checkout. This prepares the image without starting the main stack.
+
+Use `./bin/build --force` instead of `./bin/build` when you deliberately want a fresh application gate.
+
+For manual runtime or dependency work, use the commands you need from the selected isolated checkout:
 
 ```sh
 ./bin/up --worktree "$PWD"
 ./bin/composer update --no-interaction --prefer-dist --no-progress
-./bin/build
-./bin/build --force                           # Deliberate fresh application gate
 ./bin/exec php --version
 ./bin/runtime inspect
 ```
