@@ -50,6 +50,7 @@ use Throwable;
 #[CoversClass(AuditManagedRoleOutcome::class)]
 #[CoversClass(AuditPermissionOutcome::class)]
 #[CoversClass(ReconcileManagedPolicy::class)]
+#[CoversClass(Permission::class)]
 final class ManagedPolicyAuditTest extends TestCase
 {
     public function test_mixed_batch_records_only_six_authoritative_changed_subjects(): void
@@ -267,11 +268,25 @@ final class ManagedPolicyAuditTest extends TestCase
         self::assertCount(2, $f->events->events());
     }
 
-    public function test_converged_reconcile_items_require_no_actor_and_record_no_mutation(): void
+    /** @return iterable<string, array{bool}> */
+    public static function convergedPermissionChecks(): iterable
+    {
+        yield 'current' => [false];
+        yield 'stale' => [true];
+    }
+
+    #[DataProvider('convergedPermissionChecks')]
+    public function test_converged_reconcile_items_require_no_actor_and_record_no_mutation(bool $stale): void
     {
         $f = new ManagedPolicyAuditFixture();
         $before = $f->beforePermissions[1];
-        $converged = $before->reconcileManaged(PermissionName::fromString('CONVERGED'), $before->getTier(), $f->now);
+        $name = PermissionName::fromString('CONVERGED');
+        $converged = $before->reconcileManaged($name, $before->getTier(), $f->now->modify('-1 hour'));
+        $storedAt = $f->now->modify('-30 minutes');
+        $stored = $stale ? $before->reconcileManaged($name, $before->getTier(), $storedAt) : $converged;
+        $persisted = new InMemoryPermissionRepository($f->unit);
+        $persisted->add($stored);
+
         $permissionRepository = $this->createMock(PermissionRepository::class);
         $permissionRepository->expects(self::exactly(2))->method('getById')->willReturnOnConsecutiveCalls(
             $before,
@@ -279,18 +294,11 @@ final class ManagedPolicyAuditTest extends TestCase
         );
         $permissionRepository->expects(self::once())->method('getByName')->willReturn($converged);
         $permissionRepository->expects(self::once())->method('getManaged')->willReturn([$converged]);
-        $permissionRepository->expects(self::once())->method('replace')->willReturnCallback(
-            static function (Permission $expected, Permission $replacement) use ($converged): bool {
-                self::assertSame($converged, $expected);
-                self::assertSame($converged->getName(), $replacement->getName());
-
-                return true;
-            }
-        );
+        $permissionRepository->expects(self::once())->method('replace')->willReturnCallback($persisted->replace(...));
         $beforeRole = $f->beforeRoles[1];
         $convergedRole = $beforeRole->reconcileManaged($beforeRole->getName(), [], $f->now);
         $roleRepository = $this->createMock(RoleRepository::class);
-        $roleRepository->expects(self::exactly(2))->method('getById')->willReturnOnConsecutiveCalls(
+        $roleRepository->expects(self::exactly($stale ? 1 : 2))->method('getById')->willReturnOnConsecutiveCalls(
             $beforeRole,
             $convergedRole
         );
@@ -300,7 +308,7 @@ final class ManagedPolicyAuditTest extends TestCase
             null
         );
         $roleRepository->expects(self::once())->method('getManaged')->willReturn([$convergedRole]);
-        $roleRepository->expects(self::once())->method('replace')
+        $roleRepository->expects(self::exactly($stale ? 0 : 1))->method('replace')
             ->with($convergedRole, $convergedRole)->willReturn(true);
         $audit = $this->createMock(AuditEvidenceRepository::class);
         $audit->expects(self::never())->method('add');
@@ -313,7 +321,7 @@ final class ManagedPolicyAuditTest extends TestCase
         $policy = new ManagedPolicy([
             new ManagedPermissionDefinition($before->getId(), $converged->getName(), PermissionTier::ADMIN_SAFE)
         ], [new ManagedRoleDefinition($beforeRole->getId(), $beforeRole->getName(), [])]);
-        new ReconcileManagedPolicyHandler(
+        $handler = new ReconcileManagedPolicyHandler(
             $permissionRepository,
             $roleRepository,
             $planner,
@@ -321,8 +329,22 @@ final class ManagedPolicyAuditTest extends TestCase
             $f->events,
             new FixedClock($f->now),
             $audit
-        )->handle(CommandMessage::create(new ReconcileManagedPolicy($policy)));
-        self::assertInstanceOf(ManagedPolicyReconciled::class, $f->events->events()[0]);
+        );
+        $conflict = null;
+        try {
+            $handler->handle(CommandMessage::create(new ReconcileManagedPolicy($policy)));
+        } catch (StateConflict $stateConflict) {
+            $conflict = $stateConflict;
+        }
+
+        self::assertSame($stale ? 'Managed permission changed after preflight.' : null, $conflict?->getMessage());
+        $after = $persisted->getById($before->getId());
+        self::assertSame($stored->getUpdatedAt(), $after?->getUpdatedAt());
+        self::assertSame($stored, $after);
+        self::assertInstanceOf(
+            $stale ? CommandFailedEvent::class : ManagedPolicyReconciled::class,
+            $f->events->events()[0]
+        );
     }
 
     public function test_stale_role_cas_rolls_back_earlier_evidence_without_undoing_the_winner(): void
