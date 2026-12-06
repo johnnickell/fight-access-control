@@ -6,13 +6,15 @@ namespace Fight\Test\AccessControl\Application\AccessControl\User;
 
 use Closure;
 use Fiber;
+use Fight\AccessControl\Application\AccessControl\ManagedPolicy\ManagedPolicyUnitOfWork;
+use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Application\Repository\TransactionalUnitOfWork;
 use Fight\Test\AccessControl\Application\AccessControl\User\Repository\InMemoryAuthorizationReferenceState;
 use RuntimeException;
 use SensitiveParameter;
 use Throwable;
 
-final class InMemoryUnitOfWork implements TransactionalUnitOfWork
+final class InMemoryUnitOfWork implements ManagedPolicyUnitOfWork, TransactionalUnitOfWork
 {
     public int $transactions = 0;
 
@@ -30,6 +32,8 @@ final class InMemoryUnitOfWork implements TransactionalUnitOfWork
 
     private int $rollbackStart = 0;
 
+    private bool $managedPolicyApplyActive = false;
+
     /** @var list<callable(): void> */
     private array $rollbackActions = [];
 
@@ -38,6 +42,22 @@ final class InMemoryUnitOfWork implements TransactionalUnitOfWork
 
     public function __construct(private readonly ?int $failOnTransaction = null)
     {
+    }
+
+    public function commitManagedPolicy(#[SensitiveParameter] callable $operation): mixed
+    {
+        if ($this->managedPolicyApplyActive) {
+            throw new StateConflict('Another managed-policy apply is in progress.');
+        }
+
+        return $this->commitTransactional(function () use ($operation): mixed {
+            $this->managedPolicyApplyActive = true;
+            $this->onCompletion(function (): void {
+                $this->managedPolicyApplyActive = false;
+            });
+
+            return $operation();
+        });
     }
 
     public function commitTransactional(#[SensitiveParameter] callable $operation): mixed

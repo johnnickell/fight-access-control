@@ -20,6 +20,7 @@ use Fight\AccessControl\Application\AccessControl\Feature\Discovery\FeatureRefer
 use Fight\AccessControl\Application\AccessControl\Feature\Discovery\FeatureReferences;
 use Fight\AccessControl\Application\AccessControl\Feature\Discovery\FeatureReferenceScope;
 use Fight\AccessControl\Application\AccessControl\ManagedPolicy\CommandHandler\ReconcileManagedPolicyHandler;
+use Fight\AccessControl\Application\AccessControl\ManagedPolicy\ManagedPolicyUnitOfWork;
 use Fight\AccessControl\Application\AccessControl\ManagedPolicy\Service\ManagedPolicyPlanner;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler as Reset;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\Service\PasswordResetCredentialGenerator;
@@ -170,8 +171,17 @@ final class HandlerFailureContractTest extends TestCase
                 throw new RuntimeException('Synthetic notification failure.');
             }
         });
-        $unitOfWork = $this->createMock(TransactionalUnitOfWork::class);
-        $unitOfWork->expects(self::once())->method('commitTransactional')->willThrowException($primary);
+        $unitOfWork = $this->createMockForIntersectionOfInterfaces([
+            ManagedPolicyUnitOfWork::class,
+            TransactionalUnitOfWork::class
+        ]);
+        $commitMethod = 'commitTransactional';
+        if ($handlerClass === ReconcileManagedPolicyHandler::class) {
+            $commitMethod = 'commitManagedPolicy';
+        }
+
+
+        $unitOfWork->expects(self::once())->method($commitMethod)->willThrowException($primary);
         $handler = $this->handler($handlerClass, $unitOfWork, $eventDispatcher);
         $command = $this->command($handlerClass);
         $original = CommandMessage::create($command);
@@ -285,7 +295,7 @@ final class HandlerFailureContractTest extends TestCase
     /** @param class-string<CommandHandler> $handlerClass */
     private function handler(
         string $handlerClass,
-        TransactionalUnitOfWork $unitOfWork,
+        ManagedPolicyUnitOfWork&TransactionalUnitOfWork $unitOfWork,
         InMemoryEventDispatcher $eventDispatcher
     ): CommandHandler {
         $refreshSessionRepository = $this->createStub(RefreshSessionRepository::class);
