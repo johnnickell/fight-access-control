@@ -205,8 +205,9 @@ replans inside its Unit of Work, checks each subsequently reread identity before
 `PermissionRepository::remove(expectedPermission)` for every removal. Known final false/missing-state outcomes
 throw Common Application `StateConflict`; wrong identities, contradictory ownership and unknown faults remain internal.
 Every `UNCHANGED` Permission/Role also goes through a final `replace(expected, expected)` fence without a write,
-timestamp/revision advance or invented item change. It must still match the desired definition. Role no-op validation
-includes complete membership and current Permission eligibility, not just a prior planning read. Permission adapters
+timestamp/revision advance or invented item change. The same applies to a planned Permission reconciliation if the
+reread already matches the desired name and tier. Role no-op validation includes complete membership and current
+Permission eligibility, not just a prior planning read. Permission adapters
 must implement the complete expected-state comparison and transaction-duration no-op fence too. The policy-level
 `ManagedPolicyReconciled` fact remains the existing post-commit summary, including an all-unchanged/empty policy.
 Every Role, Agent and Feature reference-changing writer, including direct writes and validated no-ops, shares that
