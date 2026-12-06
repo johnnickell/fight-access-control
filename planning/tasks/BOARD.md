@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00236](00236-TASK.md) — Consolidate repeated native HTTP test cases.
+First ready Task: [TASK-00237](00237-TASK.md) — Remove the no-coverage fallback from bin/quality.
 
 ## In Progress
 
@@ -15,7 +15,6 @@ No Tasks are currently in this state.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 559 | [TASK-00236](00236-TASK.md) | Consolidate repeated native HTTP test cases | — (standalone chore) | ready-for-agent | — | — |
 | 560 | [TASK-00237](00237-TASK.md) | Remove the no-coverage fallback from bin/quality | — (standalone chore) | ready-for-agent | — | — |
 | 561 | [TASK-00238](00238-TASK.md) | Skip unused baseline setup in contract inventory qualification | — (standalone chore) | ready-for-agent | — | — |
 
@@ -71,3 +70,4 @@ No Tasks are currently in this state.
 | 556 | [TASK-00233](00233-TASK.md) | Reject duplicate Permission definitions in Feature pages | [TICKET-00061](../tickets/00061-TICKET.md) — Load testing Permissions once per Feature page | done | — | https://github.com/johnnickell/fight-access-control/pull/331 |
 | 557 | [TASK-00234](00234-TASK.md) | Keep token lifetime settings immutable | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/332 |
 | 558 | [TASK-00235](00235-TASK.md) | Remove redundant checks from managed Permission retirement | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/330 |
+| 559 | [TASK-00236](00236-TASK.md) | Consolidate repeated native HTTP test cases | — (standalone chore) | done | — | — |
