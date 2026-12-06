@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fight\AccessControl\Application\AccessControl\ManagedPolicy\CommandHandler;
 
 use DateTimeImmutable;
+use Fight\AccessControl\Application\AccessControl\ManagedPolicy\ManagedPolicyUnitOfWork;
 use Fight\AccessControl\Application\AccessControl\ManagedPolicy\Service\ManagedPolicyPlanner;
 use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditAction;
@@ -28,7 +29,6 @@ use Fight\Common\Application\Error\Exception\InvalidInput;
 use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Application\Messaging\Command\CommandHandler;
 use Fight\Common\Application\Messaging\Event\EventDispatcher;
-use Fight\Common\Application\Repository\TransactionalUnitOfWork;
 use Fight\Common\Domain\Messaging\Command\CommandMessage;
 use Fight\Common\Domain\Messaging\Event\CommandFailedEvent;
 use Throwable;
@@ -48,7 +48,7 @@ final readonly class ReconcileManagedPolicyHandler implements CommandHandler
         private PermissionRepository $permissionRepository,
         private RoleRepository $roleRepository,
         private ManagedPolicyPlanner $managedPolicyPlanner,
-        private TransactionalUnitOfWork $unitOfWork,
+        private ManagedPolicyUnitOfWork $unitOfWork,
         private EventDispatcher $eventDispatcher,
         private Clock $clock,
         private ?AuditEvidenceRepository $auditEvidenceRepository = null
@@ -74,7 +74,7 @@ final readonly class ReconcileManagedPolicyHandler implements CommandHandler
         try {
             $correlation = new AuditCorrelation($commandMessage->id(), null);
             /** @var ManagedPolicyReconciled $event */
-            $event = $this->unitOfWork->commitTransactional(function () use (
+            $event = $this->unitOfWork->commitManagedPolicy(function () use (
                 $command,
                 $correlation
             ): ManagedPolicyReconciled {

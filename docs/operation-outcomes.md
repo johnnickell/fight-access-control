@@ -221,10 +221,74 @@ best-effort constant failure notification cannot replace the primary throwable. 
 introduced. Preserve deterministic plan order, exact managed membership, tiers and reserved Super Admin identity.
 Consumers protect both operation entry points; supplying an actor or a policy never grants administrative authority.
 
-The package's public-handler and controlled reference-writer scenarios exercise unchanged-state eligibility, both
-ordered outcomes, late final-boundary conflicts, rollback, eligible retry and publication faults. They do not qualify
-SQL isolation, real adapter locks or independent processes. Qualify those against the actual shared transaction,
-including both concurrent winner orders, expected-state conflicts, rollback and indeterminate commit outcomes.
+### Concurrent applies
+
+Bind `ReconcileManagedPolicyHandler` to a host `ManagedPolicyUnitOfWork`, not a generic transaction adapter.
+Every apply to the same managed inventory must use this boundary. From the first inventory read through commit,
+including when no managed rows exist, applies must run in order with fresh reads or one must roll back as a
+`StateConflict`. For example, acquire a transaction-scoped lock shared by all applies to that inventory before
+any inventory read and keep it until commit or rollback. A waiting transaction must read the committed winner's
+state, not an earlier snapshot or cached inventory. True serializable isolation is also suitable if it covers
+empty inventory and inserts and the host rolls back and reports known serialization conflicts. Locking only rows
+that already exist, or relying on per-row expected-state checks, does not meet this requirement. A commit with
+unknown outcome is not a known conflict; do not report it as a rollback or automatically retry it.
+
+Qualify the binding in an isolated test database using the actual adapters and two independent database connections
+and transactions to the same store. Enable audit and start with an empty managed inventory. Use two complete
+synthetic policies that share no Permission IDs or names and no Role IDs or names, so a uniqueness violation
+cannot be mistaken for apply coordination.
+
+Pause the first apply after its first managed inventory read and before any writes. Use a synchronization point
+with a deadline to confirm that the second apply reaches the transaction boundary while the first is still held.
+For a serializing adapter, observe the second apply waiting at the guard before its first inventory read, then
+release the first and verify that the second reads the committed inventory. For an adapter that rejects contention,
+observe the second apply reach its read or conflict-detection path before releasing the first, then verify a known
+rollback reported as `StateConflict`. Starting a worker or reaching the deadline without observing overlap is not a pass.
+
+Let both attempts finish, then check the committed inventory and Role memberships: they must match the later
+successfully applied policy or the sole successful policy, never the union. Check that a rejected transaction
+left no managed writes, audit records or `ManagedPolicyReconciled` event, and that successful events were
+dispatched only after confirmed commit. Repeat with the policies swapped, starting again from empty inventory.
+Use the host's actual isolation settings and verify the same guarantee across worker processes in the isolated test store.
+
+Package tests model overlapping applies and separate reference-writer outcomes, including rollback and post-commit
+publication. They do not qualify SQL isolation, real adapter locks or independent processes. Reference/tier fences
+remain separate requirements; qualify them against the actual shared transaction, including both concurrent winner
+orders, expected-state conflicts, rollback and indeterminate commit outcomes.
+
+#### Apply sequence
+
+Existing flow at `d8e22c996a90ce9fc9ee10c0181b7ef2920835da`. Numbers show runtime order within each path.
+The package delegates the transaction and isolation mechanism to the host. The diagram does not show preview,
+reference fences, unknown commit outcomes, or dispatch failures.
+
+```mermaid
+sequenceDiagram
+    participant Entry as Host entry
+    participant Handler as ReconcileManagedPolicyHandler
+    participant Work as Host ManagedPolicyUnitOfWork
+    participant Store as Repositories
+    participant Events as Event dispatcher
+    Entry->>Handler: 1. Dispatch admitted apply (via command bus)
+    Handler->>Work: 2. commitManagedPolicy(callback)
+    Note over Work,Store: Transaction: reads through commit
+    opt Callback runs
+        Work->>Handler: 3. Invoke callback inside transaction
+        Handler->>Store: 4. Plan from inventory, write policy and enabled audit
+    end
+    alt Contention with known rollback
+        Work-->>Handler: 5a. Throw StateConflict
+        Note over Handler,Events: No ManagedPolicyReconciled event
+    else Confirmed commit
+        Work-->>Handler: 5b. Return committed result
+        Handler->>Events: 6. Publish ManagedPolicyReconciled
+    end
+```
+
+[`ReconcileManagedPolicyHandler::handle()`](../src/Application/AccessControl/ManagedPolicy/CommandHandler/ReconcileManagedPolicyHandler.php)
+traces steps 2–6, including the calls to the planner and audit-writing helpers. The
+[`ManagedPolicyUnitOfWork`](../src/Application/AccessControl/ManagedPolicy/ManagedPolicyUnitOfWork.php)
+contract defines the host transaction and known rollback in steps 2–5.
 
 ### Optional atomic reconciliation audit (Unreleased)
 
@@ -244,7 +308,7 @@ $handler = new ReconcileManagedPolicyHandler(
     permissionRepository: $permissionRepository,
     roleRepository: $roleRepository,
     managedPolicyPlanner: $managedPolicyPlanner,
-    unitOfWork: $unitOfWork,
+    unitOfWork: $managedPolicyUnitOfWork,
     eventDispatcher: $eventDispatcher,
     clock: $clock,
     auditEvidenceRepository: $auditEvidenceRepository,
