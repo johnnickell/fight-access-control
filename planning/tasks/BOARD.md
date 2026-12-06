@@ -76,5 +76,5 @@ No Tasks are currently in this state.
 | 562 | [TASK-00239](00239-TASK.md) | Prevent overlapping managed-policy applies from leaving a mixed policy | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/340 |
 | 563 | [TASK-00240](00240-TASK.md) | Keep already-matching managed permissions unchanged | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/338 |
 | 564 | [TASK-00241](00241-TASK.md) | Recheck human credential delivery claims before sending mail | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/339 |
-| 565 | [TASK-00242](00242-TASK.md) | Release the build lock after a confirmed quality-check failure | — (standalone bug) | done | — | — |
+| 565 | [TASK-00242](00242-TASK.md) | Release the build lock after a confirmed quality-check failure | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/343 |
 | 568 | [TASK-00245](00245-TASK.md) | Remove duplicate steps from the local build setup guide | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/341 |
