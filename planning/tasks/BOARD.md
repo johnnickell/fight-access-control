@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-No non-terminal Task exists. Any future release decision requires separate human authorization.
+First ready Task: [TASK-00239](00239-TASK.md) — Prevent overlapping managed-policy applies from leaving a mixed policy.
 
 ## In Progress
 
@@ -13,7 +13,15 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 562 | [TASK-00239](00239-TASK.md) | Prevent overlapping managed-policy applies from leaving a mixed policy | — (standalone bug) | ready-for-agent | — | — |
+| 563 | [TASK-00240](00240-TASK.md) | Keep already-matching managed permissions unchanged | — (standalone bug) | ready-for-agent | — | — |
+| 564 | [TASK-00241](00241-TASK.md) | Recheck human credential delivery claims before sending mail | — (standalone bug) | ready-for-agent | — | — |
+| 565 | [TASK-00242](00242-TASK.md) | Release the build lock after a confirmed quality-check failure | — (standalone bug) | ready-for-agent | — | — |
+| 566 | [TASK-00243](00243-TASK.md) | Handle CRLF changelog headings during release certification | — (standalone bug) | ready-for-agent | — | — |
+| 567 | [TASK-00244](00244-TASK.md) | Verify the complete credential grant before recording delivery | — (standalone bug) | ready-for-agent | — | — |
+| 568 | [TASK-00245](00245-TASK.md) | Remove duplicate steps from the local build setup guide | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
