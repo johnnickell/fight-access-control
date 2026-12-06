@@ -106,8 +106,11 @@ A local worker failure is reported without retrying in Docker.
 The host wrapper atomically creates `var/build.lock.d/` before choosing a worker. This serializes both
 routes within the checkout, even when Docker and the host do not share file locks. PHP owns the hashes;
 the host wrapper runs fresh offline planning validation, then preparation and the single gate on a miss. Symlink targets must resolve within the selected checkout and be
-visible to the worker. The checkout-local `var/build.json` points to the original successful full-gate
-receipt and log under ignored `.runs/build/`. Reuse requires identical
+visible to the worker. The checkout-local `var/build.json` points to the full-gate receipt and log
+under ignored `.runs/build/`. Reuse also requires `var/build.ready.d/`: the host creates it by renaming
+its guard as the final step of a verified passing build. This single rename both confirms the pointer and
+releases the lock. A pointer written before an interruption does not qualify, even after manual unlock.
+A fresh gate clears the previous pointer and completion marker before running. Reuse requires identical
 source, installed dependencies/lockfile, governing instructions and generated artifacts, plus unchanged
 original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
 values are not fingerprinted or queried for cache reuse. The generated docs preview under `site/` and the
@@ -118,8 +121,13 @@ Ordinary planning record Markdown is excluded from application inputs; planning 
 instructions, ADRs, templates and executable planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
 evidence cannot qualify a hit.
 
-The wrapper normally removes the guard when all build writers are known to have stopped. If the guard
-remains after interruption, timeout, or a Docker failure with uncertain effects, another build refuses to
+The wrapper removes the guard when all build writers are known to have stopped, including after an ordinary
+quality-check failure. The container records the quality exit status separately from the Docker client exit
+in the current build's evidence directory. A successful Docker call and a valid completion record confirm that
+the gate stopped. The evidence worker reports the check result separately from its own exit so a confirmed
+failure such as exit 255 cannot be mistaken for a Docker worker transport error. A failed check keeps its
+original exit status and log without writing a reuse pointer.
+If the guard remains after interruption, timeout, or a Docker failure with uncertain effects, another build refuses to
 start and prints an exact `rmdir` command. Use it only after verifying that the previous wrapper, evidence
 worker (including any `fight-build-*` worker container for this checkout), and all preparation and gate
 writers have stopped. If Docker's state cannot be checked, leave the guard in place. There is no automatic
@@ -134,8 +142,8 @@ times out, the wrapper reports it before waiting for the evidence worker, and th
 worker input, allows about two seconds for the host transport group to exit, then sends KILL to that local group
 if it remains and waits about one more second for confirmation. The diagnostic names the group, its host PHP
 or container transport (with container ID when known), and the retained guard. Local transport exit does
-not prove the container stopped or that the Docker daemon made no changes. On a normal image-worker exit,
-the wrapper checks the named worker in Docker before removing the guard. It does not retry or clean up
+not prove the container stopped or that the Docker daemon made no changes. After an admitted image worker
+exits normally, the wrapper checks the named worker in Docker before releasing the guard. It does not retry or clean up
 Docker resources after a timeout.
 An unavailable Git snapshot is not an empty tracked list. It prevents reuse, but does not stop the full gate.
 Without a pre-gate fingerprint the result is not reusable. A failed gate keeps its exit without a final snapshot.
