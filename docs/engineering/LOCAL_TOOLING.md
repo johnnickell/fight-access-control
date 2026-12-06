@@ -107,8 +107,11 @@ Ordinary planning record Markdown is excluded from application inputs; planning 
 instructions, ADRs, templates and executable planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
 evidence cannot qualify a hit.
 
-The wrapper normally removes the guard when all build writers are known to have stopped. If the guard
-remains after interruption, timeout, or a Docker failure with uncertain effects, another build refuses to
+The wrapper removes the guard when all build writers are known to have stopped, including after an ordinary
+quality-check failure. The container records the quality exit status separately from the Docker client exit
+in the current build's evidence directory. A successful Docker call and a valid completion record confirm that
+the gate stopped. A failed check keeps its original exit status and log without writing a reuse pointer.
+If the guard remains after interruption, timeout, or a Docker failure with uncertain effects, another build refuses to
 start and prints an exact `rmdir` command. Use it only after verifying that the previous wrapper, evidence
 worker (including any `fight-build-*` worker container for this checkout), and all preparation and gate
 writers have stopped. If Docker's state cannot be checked, leave the guard in place. There is no automatic

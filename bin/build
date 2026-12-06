@@ -211,18 +211,29 @@ log=${reply#GATE }
 [[ "$reply" == 'GATE '* && "$log" =~ ^\.runs/build/[0-9TZ-]+[a-f0-9]+/build\.log$ ]] || incomplete 'Unexpected gate protocol state'
 command_from_config gate
 (( ${#command[@]} )) || incomplete 'No configured gate'
+completion=${log%/*}/gate.exit
 phase_stopped=no
 set +e
-"${command[@]}" 7>&- 8<&- 2>&1 | tee -- "$log" 7>&- 8<&-
+"${command[@]}" "$completion" 7>&- 8<&- 2>&1 | tee -- "$log" 7>&- 8<&-
 results=("${PIPESTATUS[@]}")
 set -e
-# A successful foreground gate confirms completion; a failing Docker client can leave writers.
-if (( results[0] == 0 )); then phase_stopped=yes; fi
+gate_status=${results[0]}
+if (( gate_status == 0 )); then
+    # Only the in-container shell can confirm completion, after waiting for quality to finish.
+    if [[ -f "$completion" && ! -L "$completion" ]] && IFS= read -r reported < "$completion" &&
+        [[ "$reported" =~ ^(0|[1-9][0-9]{0,2})$ ]] && (( reported <= 255 )); then
+        gate_status=$reported
+        phase_stopped=yes
+    else
+        gate_status=1
+        printf 'Build incomplete: Missing or invalid quality gate completion status\n' >&2
+    fi
+fi
 tracked=null
-if (( results[0] == 0 && results[1] == 0 )); then
+if (( gate_status == 0 && results[1] == 0 )); then
     tracked=$(tracked_inputs)
 fi
-result=$(jq -cn --argjson status "${results[0]}" --argjson tracked "$tracked" \
+result=$(jq -cn --argjson status "$gate_status" --argjson tracked "$tracked" \
     --argjson log_exit "${results[1]}" '{status:$status,tracked:$tracked,log_exit:$log_exit}')
 send "$result"
 receive || finish

@@ -1,4 +1,11 @@
 #!/usr/bin/env sh
 set -eu
 # bin/build validates planning before it selects or executes the application gate.
-./bin/runtime docker compose exec -T php ./bin/quality --planning-checked
+# Report the check status separately so a Docker client failure cannot look like a completed check.
+exec ./bin/runtime docker compose exec -T php sh -c '
+    status=0
+    ./bin/quality --planning-checked || status=$?
+    # A signal-style exit can leave check subprocesses running.
+    if [ "$status" -gt 128 ] && [ "$status" -le 192 ]; then exit "$status"; fi
+    printf "%s\n" "$status" > "$1"
+' sh "$1"
