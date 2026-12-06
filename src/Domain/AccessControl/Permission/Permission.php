@@ -56,6 +56,8 @@ class Permission
 
     /**
      * Reconciles the version-controlled name and tier while retaining stable identity and creation time
+     *
+     * Returns the current Permission unchanged when the name and tier already match.
      */
     public function reconcileManaged(
         PermissionName $name,
@@ -66,6 +68,10 @@ class Permission
             throw new ManagedPermissionException(
                 'A custom permission cannot be claimed by managed policy.'
             );
+        }
+
+        if ($this->name->equals($name) && $this->tier === $tier) {
+            return $this;
         }
 
         return new static($this->id, $name, $tier, true, $this->createdAt, $updatedAt);
