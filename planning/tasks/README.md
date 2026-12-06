@@ -43,4 +43,5 @@ The [Task Board](BOARD.md) is the operational projection.
 | 559 | [TASK-00236](00236-TASK.md) | Consolidate repeated native HTTP test cases | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/334 |
 | 560 | [TASK-00237](00237-TASK.md) | Remove the no-coverage fallback from bin/quality | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/335 |
 | 561 | [TASK-00238](00238-TASK.md) | Skip unused baseline setup in contract inventory qualification | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/336 |
+| 562 | [TASK-00239](00239-TASK.md) | Prevent overlapping managed-policy applies from leaving a mixed policy | — (standalone bug) | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
