@@ -127,7 +127,7 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
                 $command->getPasswordResetDeliveryId()
             );
             $latest = $this->passwordResetGrantRepository->getLatestByUserId($command->getUserId());
-            if (!$this->isCurrent($grant, $latest, $command) || !$grant->isAuthorizedBy($user)) {
+            if (!$this->isCurrent($grant, $latest, $command) || !$grant->isIssued() || !$grant->isAuthorizedBy($user)) {
                 throw new StateConflict(
                     'The password-reset delivery work is no longer retryable.'
                 );
@@ -242,9 +242,18 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
                 $command->getPasswordResetDeliveryId()
             );
             $latest = $this->passwordResetGrantRepository->getLatestByUserId($command->getUserId());
+            foreach ([$current, $latest] as $reread) {
+                if (
+                    $reread !== null
+                    && $reread->getDelivery()->getId()->equals($claimed->getDelivery()->getId())
+                    && !$reread->getId()->equals($claimed->getId())
+                ) {
+                    throw new LogicException('The credential repository returned another grant for the same delivery.');
+                }
+            }
+
             if (
                 !$this->isCurrent($current, $latest, $command)
-                || !$current->isAuthorizedBy($user)
                 || $current->getRevision() !== $claimed->getRevision()
             ) {
                 throw new StateConflict(
@@ -252,8 +261,12 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
                 );
             }
 
-            if (!$current->getDelivery()->sameStateAs($claimed->getDelivery())) {
+            if (!$claimed->sameStateAs($current) || !$claimed->sameStateAs($latest)) {
                 throw new LogicException('The credential repository changed claim state without a revision.');
+            }
+
+            if (!$current->isAuthorizedBy($user)) {
+                throw new StateConflict('The password-reset delivery outcome is stale.');
             }
 
             $occurredAt = $this->clock->now();
@@ -359,7 +372,6 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
             && $latest instanceof PasswordResetGrant
             && $latest->getId()->equals($grant->getId())
             && $latest->getRevision() === $grant->getRevision()
-            && $grant->getUserId()->equals($command->getUserId())
-            && $grant->isIssued();
+            && $grant->getUserId()->equals($command->getUserId());
     }
 }

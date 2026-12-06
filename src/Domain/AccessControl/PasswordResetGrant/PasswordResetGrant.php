@@ -87,6 +87,22 @@ class PasswordResetGrant
     }
 
     /**
+     * Returns whether every persisted grant field matches
+     */
+    final public function sameStateAs(self $other): bool
+    {
+        return $this->id->equals($other->id)
+            && $this->userId->equals($other->userId)
+            && hash_equals($this->credentialHash, $other->credentialHash)
+            && $this->expiresAt == $other->expiresAt
+            && $this->authority->equals($other->authority)
+            && $this->consumedAt == $other->consumedAt
+            && $this->revokedAt == $other->revokedAt
+            && $this->revision === $other->revision
+            && $this->delivery->sameStateAs($other->delivery);
+    }
+
+    /**
      * Returns the aggregate-generation identifier
      */
     public function getId(): PasswordResetGrantId
