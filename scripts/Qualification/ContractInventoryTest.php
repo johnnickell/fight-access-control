@@ -61,8 +61,6 @@ final class ContractInventoryTest extends TestCase
         $this->put('planning/tasks/00115-TASK.md', "ticket: TICKET-00037\n");
         $this->put('planning/tasks/00128-TASK.md', "ticket: TICKET-00038\n");
         $this->config();
-        $this->baseline = $this->invoke(['--refresh']);
-        $this->put('previous.json', file_get_contents($this->fixture.'/inventory.json'));
     }
 
     protected function tearDown(): void
@@ -87,6 +85,7 @@ final class ContractInventoryTest extends TestCase
 
     public function testDiscoversContractsAndProducesDeterministicPendingReport(): void
     {
+        $baseline = $this->invoke(['--refresh']);
         $kinds = [
             'Stmt_Class', 'Stmt_Interface', 'Stmt_Trait', 'Stmt_Enum', 'Stmt_EnumCase', 'Stmt_Property',
             'Stmt_ClassConst', 'Stmt_ClassMethod', 'Stmt_Function', 'Param', 'Expr_Closure', 'Expr_ArrowFunction',
@@ -94,29 +93,32 @@ final class ContractInventoryTest extends TestCase
             'Expr_PropertyFetch', 'Expr_New'
         ];
         foreach ($kinds as $kind) {
-            self::assertGreaterThan(0, $this->baseline['summary']['kinds'][$kind]);
+            self::assertGreaterThan(0, $baseline['summary']['kinds'][$kind]);
         }
 
-        $contracts = json_encode(array_column($this->baseline['boundaries'], 'contract'), JSON_THROW_ON_ERROR);
+        $contracts = json_encode(array_column($baseline['boundaries'], 'contract'), JSON_THROW_ON_ERROR);
         self::assertStringContainsString('@return list<T>', $contracts);
         self::assertStringContainsString('Fixture\\\\Port', $contracts);
-        $ids = array_column($this->baseline['boundaries'], 'id');
+        $ids = array_column($baseline['boundaries'], 'id');
         foreach (['fromArray', 'toArray'] as $method) {
             self::assertContains('type:Fixture\\Item::'.$method.'()', $ids);
         }
 
-        foreach ($this->baseline['boundaries'] as $row) {
+        foreach ($baseline['boundaries'] as $row) {
             self::assertSame('pending', $row['judgments']['TASK-00115']['status']);
         }
 
-        self::assertTrue($this->baseline['discovery_complete']);
-        self::assertFalse($this->baseline['semantic_audit_complete']);
-        self::assertSame($this->baseline, $this->invoke());
+        self::assertTrue($baseline['discovery_complete']);
+        self::assertFalse($baseline['semantic_audit_complete']);
+        self::assertSame($baseline, $this->invoke());
     }
 
     #[DataProvider('drifts')]
     public function testReportsStructuralDrift(string $mutation, array $expected): void
     {
+        $this->invoke(['--refresh']);
+        $this->put('previous.json', file_get_contents($this->fixture.'/inventory.json'));
+
         match ($mutation) {
             'metadata' => $this->put('openapi/bootstrap.php', '<?php declare(strict_types=1);'),
             'addition' => $this->put('src/Item.php', self::SOURCE."\nfunction added(): void {}"),
@@ -149,6 +151,7 @@ final class ContractInventoryTest extends TestCase
     #[DataProvider('failures')]
     public function testReplacesSuccessReportOnIncompleteDiscovery(string $mutation, string $message): void
     {
+        $baseline = $this->invoke(['--refresh']);
         $arguments = [];
         switch ($mutation) {
             case 'unowned':
@@ -203,7 +206,7 @@ final class ContractInventoryTest extends TestCase
                 break;
             case 'incomplete previous':
             case 'truncated previous':
-                $previous = $this->baseline;
+                $previous = $baseline;
                 if ($mutation === 'incomplete previous') {
                     $previous['discovery_complete'] = false;
                 } else {
@@ -254,8 +257,11 @@ final class ContractInventoryTest extends TestCase
 
     public function testPartialLockDriftsAndExplicitRefreshPreservesPendingSemantics(): void
     {
+        // Start with a successful report so the drift check proves it is replaced.
+        $this->invoke(['--refresh']);
         $this->put('etc/contract-inventory.json', '{"schema":1,"owners":{}}');
-        $this->invoke([], 1, 'drift');
+        $drift = $this->invoke([], 1, 'drift');
+        self::assertFalse($drift['structural_match']);
         $this->put('src/Item.php', '<?php enum Shared { case SAME; public function SAME(): void {} }');
         $report = $this->invoke(['--refresh']);
         self::assertTrue($report['structural_match']);
@@ -285,6 +291,7 @@ final class ContractInventoryTest extends TestCase
     #[DataProvider('invalidJudgments')]
     public function testRejectsInvalidJudgments(string $mutation, string $message): void
     {
+        $this->baseline = $this->invoke(['--refresh']);
         $entry = $this->judgment();
         switch ($mutation) {
             case 'stale':
@@ -371,10 +378,13 @@ final class ContractInventoryTest extends TestCase
 
     public function testLongOptionPrefixesPreserveCliBehavior(): void
     {
+        $baseline = $this->invoke(['--refresh']);
+        $this->put('previous.json', file_get_contents($this->fixture.'/inventory.json'));
+
         $command = [PHP_BINARY, self::ROOT.'/scripts/contract_inventory.php'];
         $output = $this->fixture.'/abbreviated.json';
         $this->put('judgments.json', json_encode([
-            'candidate' => $this->baseline['candidate'],
+            'candidate' => $baseline['candidate'],
             'records'   => [$this->judgment()]
         ], JSON_THROW_ON_ERROR));
         unlink($this->fixture.'/etc/contract-inventory.json');
