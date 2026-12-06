@@ -41,6 +41,6 @@ The [Task Board](BOARD.md) is the operational projection.
 | 557 | [TASK-00234](00234-TASK.md) | Keep token lifetime settings immutable | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/332 |
 | 558 | [TASK-00235](00235-TASK.md) | Remove redundant checks from managed Permission retirement | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/330 |
 | 559 | [TASK-00236](00236-TASK.md) | Consolidate repeated native HTTP test cases | — (standalone chore) | ready-for-agent | — | — |
-| 560 | [TASK-00237](00237-TASK.md) | Remove the no-coverage fallback from bin/quality | — (standalone chore) | ready-for-agent | — | — |
+| 560 | [TASK-00237](00237-TASK.md) | Remove the no-coverage fallback from bin/quality | — (standalone chore) | done | — | — |
 | 561 | [TASK-00238](00238-TASK.md) | Skip unused baseline setup in contract inventory qualification | — (standalone chore) | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
