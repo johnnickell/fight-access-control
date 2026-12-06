@@ -77,4 +77,4 @@ No Tasks are currently in this state.
 | 559 | [TASK-00236](00236-TASK.md) | Consolidate repeated native HTTP test cases | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/334 |
 | 560 | [TASK-00237](00237-TASK.md) | Remove the no-coverage fallback from bin/quality | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/335 |
 | 561 | [TASK-00238](00238-TASK.md) | Skip unused baseline setup in contract inventory qualification | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/336 |
-| 563 | [TASK-00240](00240-TASK.md) | Keep already-matching managed permissions unchanged | — (standalone bug) | done | — | — |
+| 563 | [TASK-00240](00240-TASK.md) | Keep already-matching managed permissions unchanged | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/338 |
