@@ -20,6 +20,7 @@ No Tasks are currently in this state.
 | 564 | [TASK-00241](00241-TASK.md) | Recheck human credential delivery claims before sending mail | — (standalone bug) | ready-for-agent | — | — |
 | 565 | [TASK-00242](00242-TASK.md) | Release the build lock after a confirmed quality-check failure | — (standalone bug) | ready-for-agent | — | — |
 | 566 | [TASK-00243](00243-TASK.md) | Handle CRLF changelog headings during release certification | — (standalone bug) | ready-for-agent | — | — |
+| 567 | [TASK-00244](00244-TASK.md) | Verify the complete credential grant before recording delivery | — (standalone bug) | ready-for-agent | — | — |
 
 ## Waiting
 
