@@ -232,14 +232,23 @@ empty inventory and inserts and the host rolls back and reports known serializat
 that already exist, or relying on per-row expected-state checks, does not meet this requirement. A commit with
 unknown outcome is not a known conflict; do not report it as a rollback or automatically retry it.
 
-Qualify the binding against a test database using the actual adapters and two independent database connections
-(and transactions) to the same store. With audit enabled, start from an empty managed inventory and submit two
-complete policies with different managed definitions. Hold the first apply open after its first managed inventory
-read and begin the second while the first is still open. Let both finish, then check the committed inventory and
-Role memberships: they must match the later successfully applied policy or the sole successful policy, never the
-union. Check that a rejected transaction left no managed writes, audit records or `ManagedPolicyReconciled` event,
-and that successful events were dispatched only after confirmed commit. Repeat with the policies swapped. Use the
-host's actual isolation settings and verify that the same guarantee applies across worker processes.
+Qualify the binding in an isolated test database using the actual adapters and two independent database connections
+and transactions to the same store. Enable audit and start with an empty managed inventory. Use two complete
+synthetic policies that share no Permission IDs or names and no Role IDs or names, so a uniqueness violation
+cannot be mistaken for apply coordination.
+
+Pause the first apply after its first managed inventory read and before any writes. Use a synchronization point
+with a deadline to confirm that the second apply reaches the transaction boundary while the first is still held.
+For a serializing adapter, observe the second apply waiting at the guard before its first inventory read, then
+release the first and verify that the second reads the committed inventory. For an adapter that rejects contention,
+observe the second apply reach its read or conflict-detection path before releasing the first, then verify a known
+rollback reported as `StateConflict`. Starting a worker or reaching the deadline without observing overlap is not a pass.
+
+Let both attempts finish, then check the committed inventory and Role memberships: they must match the later
+successfully applied policy or the sole successful policy, never the union. Check that a rejected transaction
+left no managed writes, audit records or `ManagedPolicyReconciled` event, and that successful events were
+dispatched only after confirmed commit. Repeat with the policies swapped, starting again from empty inventory.
+Use the host's actual isolation settings and verify the same guarantee across worker processes in the isolated test store.
 
 Package tests model overlapping applies and separate reference-writer outcomes, including rollback and post-commit
 publication. They do not qualify SQL isolation, real adapter locks or independent processes. Reference/tier fences
