@@ -9,6 +9,8 @@ use Throwable;
 
 final class BuildCache
 {
+    private const string READY = '/var/build.ready.d';
+
     public static function run(string $root, array $arguments): int
     {
         $configuration = BuildEvidence::read($root.'/etc/local-tooling.json');
@@ -19,7 +21,7 @@ final class BuildCache
         $cache = $root.'/var/build.json';
         $force = in_array('--force', $arguments, true);
         if ($force) {
-            self::invalidate($cache);
+            self::invalidate($root, $cache);
         }
 
         $evidence = new BuildEvidence($root, $configuration->outputs ?? []);
@@ -47,17 +49,21 @@ final class BuildCache
             }
         }
 
-        self::invalidate($cache);
+        self::invalidate($root, $cache);
         self::notify('MISS '.$reason);
         if (!empty($configuration->build_prepare)) {
             $source = self::fingerprint($evidence, self::receive(), true);
         }
 
-        return self::recordGate($root, $cache, $configuration, $evidence, $planning, $source, $reason);
+        self::recordGate($root, $cache, $configuration, $evidence, $planning, $source, $reason);
+
+        return 0;
     }
 
     private static function reusable(string $root, string $cache, string $source, BuildEvidence $evidence): string
     {
+        $ready = $root.self::READY;
+        BuildEvidence::require(is_dir($ready) && !is_link($ready), 'Host did not complete the original build');
         $pointer = BuildEvidence::read($cache);
         $original = $root.'/'.$pointer->receipt;
         $resolved = realpath($original);
@@ -93,7 +99,7 @@ final class BuildCache
         string $planning,
         ?string $source,
         string $reason
-    ): int {
+    ): void {
         BuildEvidence::require(
             !is_link($root.'/.runs') && !is_link($root.'/.runs/build'),
             'Refusing aliased build evidence'
@@ -148,9 +154,7 @@ final class BuildCache
             ]);
         }
 
-        self::notify('RECEIPT '.$receiptPath);
-
-        return $status;
+        self::notify('RECEIPT '.$status.' '.($cacheable ? 'yes' : 'no'));
     }
 
     private static function notify(string $message): void
@@ -167,9 +171,13 @@ final class BuildCache
         return json_decode($value, flags: JSON_THROW_ON_ERROR);
     }
 
-    private static function invalidate(string $cache): void
+    private static function invalidate(string $root, string $cache): void
     {
-        clearstatcache(true, $cache);
+        clearstatcache(true);
+        $ready = $root.self::READY;
+        if (file_exists($ready) || is_link($ready)) {
+            rmdir($ready);
+        }
         if (file_exists($cache) || is_link($cache)) {
             unlink($cache);
         }
