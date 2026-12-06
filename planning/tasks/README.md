@@ -46,4 +46,5 @@ The [Task Board](BOARD.md) is the operational projection.
 | 562 | [TASK-00239](00239-TASK.md) | Prevent overlapping managed-policy applies from leaving a mixed policy | — (standalone bug) | ready-for-agent | — | — |
 | 563 | [TASK-00240](00240-TASK.md) | Keep already-matching managed permissions unchanged | — (standalone bug) | ready-for-agent | — | — |
 | 564 | [TASK-00241](00241-TASK.md) | Recheck human credential delivery claims before sending mail | — (standalone bug) | ready-for-agent | — | — |
+| 565 | [TASK-00242](00242-TASK.md) | Release the build lock after a confirmed quality-check failure | — (standalone bug) | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
