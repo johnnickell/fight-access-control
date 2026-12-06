@@ -28,7 +28,10 @@ caller-contract changes, not a selected release/version.
 Claims and outcomes still use separate transactions with complete-state CAS. Password reset validates current
 User recovery authority before grant access in both phases. The owned callback results are locally annotated with
 their actual Event/ID/nullable result; native UoW remains mixed, with no replacement wrapper or generic prerequisite.
-At outcome, an unchanged revision must still describe the exact committed claim. Decryption and provider calls
+At outcome, both grant lookups must match the complete committed claim, including grant metadata and delivery state.
+A mismatch at the same revision is an internal repository fault; the worker writes neither an outcome nor audit.
+A different grant ID for the same committed delivery is also a repository fault: a real successor has a new delivery ID.
+Decryption and provider calls
 remain outside transactions: their throwables deliberately become secret-free `UNEXPECTED_PROVIDER` retry outcomes.
 Workers check the same committed claim before decryption and again just before calling the provider. If the
 claim expires during decryption, the worker reports a stale-claim conflict without calling the provider or recording
