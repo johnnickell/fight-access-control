@@ -45,6 +45,7 @@ tracked_inputs() {
 }
 
 guard="$root/var/build.lock.d"
+ready="$root/var/build.ready.d"
 recovery() {
     printf 'Before removing the build guard, verify the prior wrapper, evidence worker (including any worker container), and all preparation/gate writers have stopped. Then run in Bash:\n  rmdir -- %q\n' "$guard" >&2
 }
@@ -63,9 +64,11 @@ fi
 
 pipes=
 worker_container=
+worker_admitted=no
 worker_stopped=yes
 phase_stopped=yes
 interrupted=no
+publish=no
 cleanup() {
     local status=$?
     if [[ -n "$pipes" ]]; then
@@ -74,8 +77,13 @@ cleanup() {
         rmdir -- "$pipes" || :
     fi
     if [[ "$interrupted:$worker_stopped:$phase_stopped" == no:yes:yes ]] &&
-        [[ ! -L "$root/var" && ! -L "$guard" ]] && rmdir -- "$guard"; then
-        exit "$status"
+        [[ ! -L "$root/var" && ! -L "$guard" ]]; then
+        if [[ "$status:$publish" == 0:yes ]]; then
+            # Commit reuse and release the guard in the same final rename.
+            if [[ ! -e "$ready" && ! -L "$ready" ]]; then exec mv -- "$guard" "$ready"; fi
+        elif rmdir -- "$guard"; then
+            exit "$status"
+        fi
     fi
     printf 'Build guard retained or release failed: %s\n' "$guard" >&2
     if [[ -n "$worker_container" ]]; then
@@ -117,13 +125,14 @@ exec 7> "$pipes/request" 8< "$pipes/reply"
 receive() { IFS= read -r reply <&8 || return; }
 send() { printf '%s\n' "$1" >&7; }
 finish() {
-    local worker_status=0
+    local outcome="${1:-1}" worker_status=0
     exec 7>&- 8<&-
     wait "$worker" || worker_status=$?
     confirm_worker_stopped "$worker_status"
     cat "$pipes/worker.err" >&2 || :
     rm -f -- "$pipes/worker.err"
-    exit "$worker_status"
+    if (( worker_status != 0 )); then exit "$worker_status"; fi
+    exit "$outcome"
 }
 worker_group_stopped() {
     local polls="$1"
@@ -137,8 +146,8 @@ confirm_worker_stopped() {
     local status="$1" state
     worker_group_stopped 0 || return 0
     if [[ -n "$worker_container" ]]; then
-        # A client error may precede container admission. Only check normal worker exits.
-        (( status < 125 )) || return 0
+        # The protocol carries the gate result; Docker's exit belongs to the worker transport.
+        [[ "$worker_admitted" == yes ]] && (( status < 125 )) || return 0
         state=$(bounded 5 "$DOCKER_BIN" container ls --all --filter "name=^/$worker_container\$" --format '{{.State}}') || return 0
         [[ -z "$state" || "$state" == exited || "$state" == dead ]] || return 0
     fi
@@ -180,6 +189,7 @@ run_phase() {
 }
 receive || finish
 [[ "$reply" == PLAN ]] || incomplete 'Unexpected planning protocol state'
+worker_admitted=yes
 run_phase "$root/bin/planning-check"
 tracked=$(tracked_inputs)
 send "$tracked"
@@ -195,7 +205,7 @@ case "$reply" in
     'HIT '*)
         [[ "$rechecked" == yes ]] || incomplete 'Cache hit without fresh Git inputs'
         printf 'Planning validated freshly. Application gate reused: %s\n' "${reply#HIT }"
-        finish ;;
+        finish 0 ;;
     'MISS '*) printf 'Build cache miss: %s\n' "${reply#MISS }" ;;
     *) incomplete 'Unexpected cache protocol state' ;;
 esac
@@ -211,21 +221,35 @@ log=${reply#GATE }
 [[ "$reply" == 'GATE '* && "$log" =~ ^\.runs/build/[0-9TZ-]+[a-f0-9]+/build\.log$ ]] || incomplete 'Unexpected gate protocol state'
 command_from_config gate
 (( ${#command[@]} )) || incomplete 'No configured gate'
+completion=${log%/*}/gate.exit
 phase_stopped=no
 set +e
-"${command[@]}" 7>&- 8<&- 2>&1 | tee -- "$log" 7>&- 8<&-
+"${command[@]}" "$completion" 7>&- 8<&- 2>&1 | tee -- "$log" 7>&- 8<&-
 results=("${PIPESTATUS[@]}")
 set -e
-# A successful foreground gate confirms completion; a failing Docker client can leave writers.
-if (( results[0] == 0 )); then phase_stopped=yes; fi
+gate_status=${results[0]}
+if (( gate_status == 0 )); then
+    # Only the in-container shell can confirm completion, after waiting for quality to finish.
+    if [[ -f "$completion" && ! -L "$completion" ]] && IFS= read -r reported < "$completion" &&
+        [[ "$reported" =~ ^(0|[1-9][0-9]{0,2})$ ]] && (( reported <= 255 )); then
+        gate_status=$reported
+        phase_stopped=yes
+    else
+        gate_status=1
+        printf 'Build incomplete: Missing or invalid quality gate completion status\n' >&2
+    fi
+fi
 tracked=null
-if (( results[0] == 0 && results[1] == 0 )); then
+if (( gate_status == 0 && results[1] == 0 )); then
     tracked=$(tracked_inputs)
 fi
-result=$(jq -cn --argjson status "${results[0]}" --argjson tracked "$tracked" \
+result=$(jq -cn --argjson status "$gate_status" --argjson tracked "$tracked" \
     --argjson log_exit "${results[1]}" '{status:$status,tracked:$tracked,log_exit:$log_exit}')
 send "$result"
 receive || finish
-[[ "$reply" == 'RECEIPT '* ]] || incomplete 'Unexpected receipt protocol state'
-printf 'Build receipt: %s\n' "${reply#RECEIPT }"
-finish
+[[ "$reply" =~ ^RECEIPT\ (0|[1-9][0-9]{0,2})\ (yes|no)$ ]] &&
+    (( BASH_REMATCH[1] <= 255 )) || incomplete 'Unexpected receipt protocol state'
+outcome=${BASH_REMATCH[1]}
+publish=${BASH_REMATCH[2]}
+printf 'Build receipt: %s/%s/receipt.json\n' "$root" "${log%/*}"
+finish "$outcome"
