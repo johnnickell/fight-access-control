@@ -38,27 +38,64 @@ archive_write_kind() {
     printf '%s\n' "$kind"
 }
 
+# Match the built-ins used by the two entry points and their scripts/Planning helpers.
 planning_php_probe='
+    if (!function_exists("fwrite")) {
+        exit(1);
+    }
     if (PHP_SAPI !== "cli" || !function_exists("preg_match") || '"$tooling_php_unsupported"') {
         fwrite(STDERR, "[runtime] Rejected PHP version: require stable PHP 8.5.12 or newer on the supported 8.5 build line.\n");
         exit(1);
     }
-    if (!class_exists("RecursiveCallbackFilterIterator", false)
-        || ($argv[1] === "yes" && (!function_exists("proc_open") || !function_exists("proc_close")
-            || !function_exists("stream_get_contents") || !function_exists("fclose")))
-        || ($argv[2] !== "" && !function_exists("file_put_contents"))
-        || ($argv[2] !== "" && $argv[2] !== "views" && (!function_exists("rename") || !function_exists("mkdir")))
-    ) {
-        fwrite(STDERR, "[runtime] PHP CLI lacks required planning capabilities under -n.\n");
-        exit(1);
+    [, $needsGit, $scope, $script] = $argv;
+    $archive = $script === "archive_planning.php";
+    $functions = ["array_pad", "array_slice", "explode", "implode", "str_starts_with"];
+    if ($archive || $needsGit === "yes") {
+        // Record lookup, Markdown reads, relative paths and refusal diagnostics.
+        $functions = [...$functions, "array_fill", "array_filter", "array_key_exists", "array_keys", "array_map",
+            "array_pop", "array_shift", "array_values", "basename", "count", "dirname", "file_get_contents", "glob",
+            "in_array", "is_file", "ltrim", "preg_match_all", "printf", "realpath", "rtrim", "sort", "str_ends_with",
+            "str_replace", "strlen", "substr", "trim", "var_export"];
+    }
+    if ($archive) {
+        $functions = [...$functions, "array_diff_key", "array_intersect", "array_unique", "file_exists", "is_link",
+            "str_contains", "strtolower"];
+    }
+    if ($needsGit === "yes") {
+        // Portfolio validation and projection, including the post-archive write plan.
+        $functions = [...$functions, "array_all", "array_any", "array_diff", "array_fill_keys", "array_flip",
+            "array_intersect_key", "array_push", "class_exists", "fclose", "is_dir", "ksort",
+            "preg_quote", "preg_replace", "preg_replace_callback", "proc_close", "proc_open", "strcmp",
+            "stream_get_contents", "usort"];
+    }
+    if ($scope !== "") {
+        $functions[] = "file_put_contents";
+    }
+    if ($scope !== "" && $archive) {
+        $functions = [...$functions, "mkdir", "rename"];
+    }
+    foreach ($functions as $function) {
+        if (!function_exists($function)) {
+            fwrite(STDERR, "[runtime] PHP CLI lacks required planning capability under -n: $function.\n");
+            exit(1);
+        }
+    }
+    if ($needsGit === "yes") {
+        foreach (["FilesystemIterator", "RecursiveDirectoryIterator", "RecursiveIteratorIterator",
+            "RecursiveCallbackFilterIterator", "SplFileInfo"] as $class) {
+            if (!class_exists($class, false)) {
+                fwrite(STDERR, "[runtime] PHP CLI lacks required planning capability under -n: $class.\n");
+                exit(1);
+            }
+        }
     }
 '
 
 # Check the PHP, Git and caller access of the exact container used for this invocation.
 planning_container_command='
-    root=$PWD probe=$1 needs_git=$2 scope=$3 git_dir=$4 common=$5
-    shift 5
-    php -n -r "$probe" -- "$needs_git" "$scope" || {
+    root=$PWD probe=$1 needs_git=$2 scope=$3 script=$4 git_dir=$5 common=$6
+    shift 6
+    php -n -r "$probe" -- "$needs_git" "$scope" "$script" || {
         echo "[runtime] Refresh the package image with ./bin/up --build-only (main)." >&2
         exit 1
     }
@@ -175,7 +212,7 @@ run_planning() {
 
     local DOCKER_BIN="${DOCKER_BIN:-docker}" GIT_BIN="${GIT_BIN:-git}" ID_BIN="${ID_BIN:-id}"
     local -a writes=() mounts=() move_mounts=() files=() sources=() move_roots=()
-    if php -n -r "$planning_php_probe" -- "$needs_git" "$scope" >/dev/null 2>&1 &&
+    if php -n -r "$planning_php_probe" -- "$needs_git" "$scope" "$script" >/dev/null 2>&1 &&
         { [[ "$needs_git" == no ]] || git --version >/dev/null 2>&1; }; then
         if [[ -n "$scope" ]]; then
             planning_collect_paths php -n -r "$planning_path_probe" -- "scripts/$script" "$@" || return "$?"
@@ -203,7 +240,7 @@ run_planning() {
     user=$uid:$gid
     local -a service=() check=()
     check=(/bin/sh -c "$planning_container_command" planning-runtime "$planning_php_probe" "$needs_git" "$scope"
-        "$service_git_dir" "$service_common")
+        "$script" "$service_git_dir" "$service_common")
     if [[ -n "$project" ]] && container=$(planning_service "$project" "$external" 2>/dev/null); then
         service=("$DOCKER_BIN" exec --user "$user" --env HOME=/tmp --workdir /app "$container")
         if "${service[@]}" "${check[@]}" -- >/dev/null 2>&1; then
