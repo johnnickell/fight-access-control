@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-No non-terminal Task exists. Any future release decision requires separate human authorization.
+First ready Task: [TASK-00246](00246-TASK.md) — Use the first compatible PHP runtime for planning and archive.
 
 ## In Progress
 
@@ -13,7 +13,9 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 569 | [TASK-00246](00246-TASK.md) | Use the first compatible PHP runtime for planning and archive | [TICKET-00064](../tickets/00064-TICKET.md) — Choose the first compatible PHP runtime for planning and archive | ready-for-agent | — | — |
 
 ## Waiting
 

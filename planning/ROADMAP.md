@@ -898,4 +898,5 @@ The EPIC's historical pre-v1.0.0 target is not an authorization to release v1.0.
 | EPIC | Target | Status | Tickets | Tasks |
 | --- | --- | --- | --- | --- |
 | [EPIC-00020](epics/00020-EPIC.md) | unassigned | done | 5 | 11 |
+| [EPIC-00021](epics/00021-EPIC.md) | unassigned | ready-for-agent | 1 | 1 |
 <!-- generated:epic-status:end -->
