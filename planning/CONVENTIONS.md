@@ -158,11 +158,14 @@ main or a linked worktree. This order also applies to `--write` and `--apply`:
    PHP 8.5.12 on the 8.5 line, with Git and PHP process support for planning validation or refresh and archive apply.
 2. **Running PHP service.** Reuse a compatible service only if its checkout label and source bind match this
    checkout, it can read the required Git metadata, and a linked checkout has its Git common directory mounted
-   read-only. Reads can use a read-only source bind. Writes require access to the output paths both on the host
-   and in the service under your user and group IDs.
-3. **Prepared image.** If neither qualifies, run the prepared local package image in a disposable container with
-   networking disabled. The checkout and Git metadata are read-only for reads. Refresh can write the generated
-   views. Archive apply can move records in `planning/` and repair maintained Markdown links in the checkout.
+   read-only. Reads can use a read-only source bind. For a write, the PHP planner identifies the changes before
+   mutation. You need write access to those paths on the host and in the service under your user and group IDs.
+   Unchanged Markdown and views do not need write access, and an ineligible archive reports its original refusal.
+3. **Prepared image.** If neither qualifies, use disposable containers from the prepared local image with
+   networking disabled. The checkout and Git metadata start read-only, including when PHP plans a write. Refresh
+   binds only changed views writable. Archive apply also binds changed link files and the directories needed to
+   move the selected records. Other existing files and subtrees in those directories stay read-only. A move can
+   create new entries in its source and destination directories; avoid concurrent edits during apply.
    Prepare a missing or incompatible image explicitly with `./bin/up --build-only` from main.
 
 The commands stay offline and do not build or pull images, start Compose, or install dependencies. They need

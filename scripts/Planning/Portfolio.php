@@ -10,47 +10,21 @@ final readonly class Portfolio
 {
     private string $planning;
 
-    public function __construct(private string $root)
+    public function __construct(private string $root, private PlanningSnapshot $snapshot = new PlanningSnapshot())
     {
         $this->planning = "$root/planning";
     }
 
     public function run(bool $write): int
     {
-        $errors = [];
-        $live = $this->records(false, $errors);
-        $archived = $this->records(true, $errors);
-        $overlap = array_keys(array_intersect_key($live, $archived));
-        if ($overlap !== []) {
-            sort($overlap, SORT_STRING);
-            $errors[] = 'record is both live and archived: '.implode(', ', $overlap);
-        }
-
-        $all = $archived + $live;
-        $this->validateRecords($all, $errors);
-        $this->validateLinks($errors);
-        if ($this->git('check-ignore', '-q', '.runs/planning-check') === null) {
-            $errors[] = '.runs must be ignored';
-        }
-
-        if ($errors !== []) {
-            echo 'Planning validation failed:', PHP_EOL, '- ', implode("\n- ", $errors), PHP_EOL;
+        $result = $this->project();
+        if ($result['errors'] !== []) {
+            echo 'Planning validation failed:', PHP_EOL, '- ', implode("\n- ", $result['errors']), PHP_EOL;
 
             return 1;
         }
 
-        $closures = $this->completeParents($all);
-        $views = new Views($this->planning, $all)->generate($live);
-        foreach ($closures as $path => $header) {
-            $body = self::splitDocument($views[$path] ?? Files::read($path), $path)[1];
-            $views[$path] = "---\n$header\n---\n$body";
-        }
-
-        $stale = array_filter(
-            $views,
-            static fn (string $text, string $path): bool => Files::read($path) !== $text,
-            ARRAY_FILTER_USE_BOTH
-        );
+        $stale = $result['changes'];
         if ($write) {
             foreach ($stale as $path => $text) {
                 Files::write($path, $text);
@@ -69,10 +43,19 @@ final readonly class Portfolio
             return 1;
         }
 
-        $active = count(array_filter($live, static fn (Record $record): bool => !$record->terminal()));
-        printf("Planning %s: %d records, %d active\n", $write ? 'updated' : 'validated', count($live), $active);
+        printf(
+            "Planning %s: %d records, %d active\n",
+            $write ? 'updated' : 'validated',
+            $result['total'],
+            $result['active']
+        );
 
         return 0;
+    }
+
+    public function writeChanges(): array
+    {
+        return $this->project()['changes'];
     }
 
     private static function splitDocument(string $text, string $path): array
@@ -85,16 +68,56 @@ final readonly class Portfolio
         return $parts;
     }
 
+    private function project(): array
+    {
+        $errors = [];
+        $live = $this->records(false, $errors);
+        $archived = $this->records(true, $errors);
+        $overlap = array_keys(array_intersect_key($live, $archived));
+        if ($overlap !== []) {
+            sort($overlap, SORT_STRING);
+            $errors[] = 'record is both live and archived: '.implode(', ', $overlap);
+        }
+
+        $all = $archived + $live;
+        $this->validateRecords($all, $errors);
+        $this->validateLinks($errors);
+        if ($this->git('check-ignore', '-q', '.runs/planning-check') === null) {
+            $errors[] = '.runs must be ignored';
+        }
+
+        if ($errors !== []) {
+            return ['errors' => $errors, 'changes' => []];
+        }
+
+        $closures = $this->completeParents($all);
+        $views = new Views($this->planning, $all, $this->snapshot)->generate($live);
+        foreach ($closures as $path => $header) {
+            $body = self::splitDocument($views[$path] ?? $this->snapshot->read($path), $path)[1];
+            $views[$path] = "---\n$header\n---\n$body";
+        }
+
+        return [
+            'errors'  => [],
+            'changes' => array_filter(
+                $views,
+                fn (string $text, string $path): bool => $this->snapshot->read($path) !== $text,
+                ARRAY_FILTER_USE_BOTH
+            ),
+            'total'   => count($live),
+            'active'  => count(array_filter($live, static fn (Record $record): bool => !$record->terminal()))
+        ];
+    }
+
     private function records(bool $archived, array &$errors): array
     {
         $records = [];
         foreach (Record::KINDS as $directory => $prefix) {
-            $base = "$this->planning/$directory";
-            $paths = $archived ? Files::markdown("$base/archive", "-$prefix.md") : (glob("$base/*-$prefix.md") ?: []);
+            $paths = $this->snapshot->records("$this->planning/$directory", "-$prefix.md", $archived);
             foreach ($paths as $path) {
                 $label = Files::relative($this->root, $path);
                 try {
-                    $fields = Files::frontmatter($path);
+                    $fields = Files::parseFrontmatter($this->snapshot->read($path));
                 } catch (RuntimeException $exception) {
                     $errors[] = "$label: ".$exception->getMessage();
                     continue;
@@ -197,17 +220,17 @@ final readonly class Portfolio
 
     private function validateLinks(array &$errors): void
     {
-        foreach (Files::markdown($this->planning) as $path) {
+        foreach ($this->snapshot->markdown($this->planning) as $path) {
             if (str_starts_with(basename($path), '_')) {
                 continue;
             }
 
-            preg_match_all('~!?\[[^\]]*\]\(([^\s)]+)~', Files::read($path), $links);
+            preg_match_all('~!?\[[^\]]*\]\(([^\s)]+)~', $this->snapshot->read($path), $links);
             foreach ($links[1] as $link) {
                 $target = explode('#', $link, 2)[0];
                 if (
                     str_ends_with($target, '.md') && preg_match('~^(?:https?:|/)~', $target) !== 1
-                    && !is_file(Files::resolve(dirname($path).'/'.$target))
+                    && !$this->snapshot->isFile(Files::resolve(dirname($path).'/'.$target))
                 ) {
                     $errors[] = Files::relative($this->root, $path).": broken link $link";
                 }
@@ -239,7 +262,7 @@ final readonly class Portfolio
                 $wontfix = static fn (Record $child): bool => $child->fields['status'] === 'wontfix';
                 $allWontfix = array_all($children, $wontfix);
                 $status = $allWontfix ? 'wontfix' : 'done';
-                $header = self::splitDocument(Files::read($record->path), $record->path)[0];
+                $header = self::splitDocument($this->snapshot->read($record->path), $record->path)[0];
                 $closures[$record->path] = preg_replace('/^status:[^\n]*$/m', "status: $status", $header, 1);
                 $record->fields['status'] = $status;
             }

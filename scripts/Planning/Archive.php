@@ -15,7 +15,7 @@ final readonly class Archive
         $this->planning = "$root/planning";
     }
 
-    public function run(string $kind, array $identifiers, bool $apply): int
+    public function run(string $kind, array $identifiers, bool $apply, bool $pathsOnly = false): int
     {
         try {
             if ($kind === 'wayfinder') {
@@ -34,9 +34,24 @@ final readonly class Archive
                 }
             }
         } catch (RuntimeException $runtimeException) {
+            if ($pathsOnly) {
+                return 0; // Dispatch as read-only to report the original refusal.
+            }
+
             fwrite(STDERR, 'Archive refused: '.$runtimeException->getMessage().PHP_EOL);
 
             return 2;
+        }
+
+        if ($pathsOnly) {
+            if ($apply) {
+                $links = $this->linkChanges($moves);
+                $snapshot = new PlanningSnapshot($moves, $links);
+                $views = new Portfolio($this->root, $snapshot)->writeChanges();
+                WritePaths::emit($this->root, $links + $views, $moves);
+            }
+
+            return 0;
         }
 
         $action = $apply ? 'Archive' : 'Would archive';
@@ -52,6 +67,7 @@ final readonly class Archive
             return 0;
         }
 
+        $links = $this->linkChanges($moves);
         foreach ($moves as $source => $destination) {
             Files::mkdir(dirname($destination));
             if (!@rename($source, $destination)) {
@@ -59,7 +75,10 @@ final readonly class Archive
             }
         }
 
-        $this->rewriteLinks($moves);
+        foreach ($links as $path => $text) {
+            Files::write($path, $text);
+        }
+
         $portfolio = new Portfolio($this->root);
         $status = $portfolio->run(true);
 
@@ -210,20 +229,20 @@ final readonly class Archive
         return $moves;
     }
 
-    private function rewriteLinks(array $moves): void
+    private function linkChanges(array $moves): array
     {
-        $sources = array_flip($moves);
+        $changes = [];
         $excluded = array_map(
             fn (string $directory): string => "$this->root/$directory",
             ['.git', '.runs', 'vendor', 'var', 'graphify-out']
         );
-        foreach (Files::markdown($this->root, '.md', $excluded) as $destination) {
-            if (is_link($destination)) {
+        foreach (Files::markdown($this->root, '.md', $excluded) as $source) {
+            if (is_link($source)) {
                 continue;
             }
 
-            $source = $sources[$destination] ?? $destination;
-            $text = Files::read($destination);
+            $destination = $moves[$source] ?? $source;
+            $text = Files::read($source);
             $replaceLink = static function (array $match) use ($source, $destination, $moves): string {
                 $parts = explode('#', $match[2], 2);
                 $path = $parts[0];
@@ -243,8 +262,12 @@ final readonly class Archive
             };
             $rewritten = preg_replace_callback('~(!?\[[^\]]*\]\()([^\s)]+)(\))~', $replaceLink, $text);
             if ($rewritten !== $text) {
-                Files::write($destination, $rewritten);
+                $changes[$destination] = $rewritten;
             }
         }
+
+        ksort($changes, SORT_STRING);
+
+        return $changes;
     }
 }

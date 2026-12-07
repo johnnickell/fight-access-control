@@ -88,7 +88,7 @@ if ($error !== null) {
 }
 
 try {
-    exit(new Archive(dirname(__DIR__))->run($kind, $positional, $apply));
+    exit(new Archive(dirname(__DIR__))->run($kind, $positional, $apply, $planningPaths ?? false));
 } catch (RuntimeException $runtimeException) {
     fwrite(STDERR, 'Archive failed: '.$runtimeException->getMessage().PHP_EOL);
     exit(1);
