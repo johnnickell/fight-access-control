@@ -228,7 +228,7 @@ planning_bind() {
 
 # Rename needs a shared writable mount. Cover unrelated existing entries inside it with read-only binds.
 planning_mask_unrelated() {
-    local entry path allowed descend
+    local image_root="$2" entry path allowed descend
     for entry in "$1"/*; do
         [[ ! -L "$entry" ]] || continue # Never follow a checkout symlink while building mounts.
         allowed=no descend=no
@@ -237,9 +237,9 @@ planning_mask_unrelated() {
             if [[ "$path" == "$entry/"* ]]; then descend=yes; fi
         done
         if [[ -d "$entry" && ( "$allowed" == yes || "$descend" == yes ) ]]; then
-            planning_mask_unrelated "$entry"
+            planning_mask_unrelated "$entry" "$image_root"
         elif [[ "$allowed" == no ]]; then
-            planning_bind "$ROOT_DIR/$entry" "/app/$entry" ,readonly
+            planning_bind "$ROOT_DIR/$entry" "$image_root/$entry" ,readonly
         fi
     done
 }
@@ -283,22 +283,22 @@ run_planning() {
     uid=$("$ID_BIN" -u) && gid=$("$ID_BIN" -g) || return
     user=$uid:$gid
     local service_mode
-    local -a service=() check=()
+    local -a service=() check=() service_check=()
     check=(/bin/sh -c "$(declare -f planning_mode planning_needs_git planning_archive_eligibility \
         planning_report_refusal planning_operation_mode planning_git_access)"$'\n'"$planning_container_command"
-        planning-runtime "$planning_mode_probe" "$planning_php_probe" "$planning_path_probe"
-        "$script" "$service_git_dir" "$service_common")
+        planning-runtime "$planning_mode_probe" "$planning_php_probe" "$planning_path_probe" "$script")
     if [[ -n "$project" ]] && container=$(planning_service "$project" "$external" 2>/dev/null); then
         service=("$DOCKER_BIN" exec --user "$user" --env HOME=/tmp --workdir /app "$container")
-        if service_mode=$("${service[@]}" "${check[@]}" check -- "$@" 2>/dev/null); then
+        service_check=("${service[@]}" "${check[@]}" "$service_git_dir" "$service_common")
+        if service_mode=$("${service_check[@]}" check -- "$@" 2>/dev/null); then
             if [[ "$service_mode" == refusal ]]; then
-                exec "${service[@]}" "${check[@]}" run-refusal -- "$@"
+                exec "${service_check[@]}" run-refusal -- "$@"
             fi
             if [[ "$service_mode" == write ]]; then
                 planning_collect_paths "${service[@]}" php -n -r "$planning_path_probe" -- "scripts/$script" "$@" || return "$?"
             fi
             if [[ ! ${writes[0]+present} ]] ||
-                "${service[@]}" "${check[@]}" check "${writes[@]}" -- "$@" >/dev/null 2>&1; then
+                "${service_check[@]}" check "${writes[@]}" -- "$@" >/dev/null 2>&1; then
                 exec "${service[@]}" php -n "scripts/$script" "$@"
             fi
         fi
@@ -311,19 +311,25 @@ run_planning() {
         echo 'Prepare it with ./bin/up --build-only (main), or install stable PHP 8.5.12 or newer on the 8.5 line and Git.' >&2
         return 1
     fi
-    planning_bind "$ROOT_DIR" /app ,readonly
-    if [[ -n "$external" ]]; then planning_bind "$common" "$common" ,readonly; fi
+    local image_root=/app image_git_dir=/app/.git image_common=/app/.git
+    if [[ -n "$external" ]]; then
+        # A relative .git locator is resolved from the checkout, not the common directory.
+        image_root=$ROOT_DIR image_git_dir=$git_dir image_common=$common
+        planning_bind "$common" "$common" ,readonly
+    fi
+    planning_bind "$ROOT_DIR" "$image_root" ,readonly
     # An empty Compose project label keeps these disposable invocations out of Compose ownership.
     local -a one_off=("$DOCKER_BIN" container run --rm --pull=never --network=none --read-only
         --label com.docker.compose.project= --cap-drop ALL --security-opt no-new-privileges
-        --workdir /app --user "$user" --env HOME=/tmp --entrypoint /bin/sh)
+        --workdir "$image_root" --user "$user" --env HOME=/tmp --entrypoint /bin/sh)
+    local -a image_check=("$image" "${check[@]:1}" "$image_git_dir" "$image_common")
     # Resolve an unknown parser result or an apply that might refuse, on read-only mounts.
     if [[ -z "$mode" || "$mode:$script" == write:archive_planning.php ]]; then
-        mode=$("${one_off[@]}" "${mounts[@]}" "$image" "${check[@]:1}" check -- "$@") || return "$?"
+        mode=$("${one_off[@]}" "${mounts[@]}" "${image_check[@]}" check -- "$@") || return "$?"
     fi
     if [[ "$mode" == write ]]; then
         writes=() move_mounts=() files=() sources=()
-        planning_collect_paths "${one_off[@]}" "${mounts[@]}" "$image" "${check[@]:1}" paths -- "$@" || return "$?"
+        planning_collect_paths "${one_off[@]}" "${mounts[@]}" "${image_check[@]}" paths -- "$@" || return "$?"
     fi
     shopt -s dotglob nullglob
     for path in ${move_mounts[@]+"${move_mounts[@]}"}; do
@@ -333,8 +339,8 @@ run_planning() {
         done
         if [[ "$covered" == no ]]; then
             move_roots+=("$path")
-            planning_bind "$ROOT_DIR/$path" "/app/$path"
-            planning_mask_unrelated "$path"
+            planning_bind "$ROOT_DIR/$path" "$image_root/$path"
+            planning_mask_unrelated "$path" "$image_root"
         fi
     done
     for path in ${files[@]+"${files[@]}"}; do
@@ -342,7 +348,7 @@ run_planning() {
         for parent in ${move_roots[@]+"${move_roots[@]}"}; do
             if [[ "$path" == "$parent/"* ]]; then covered=yes; break; fi
         done
-        if [[ "$covered" == no ]]; then planning_bind "$ROOT_DIR/$path" "/app/$path"; fi
+        if [[ "$covered" == no ]]; then planning_bind "$ROOT_DIR/$path" "$image_root/$path"; fi
     done
-    exec "${one_off[@]}" "${mounts[@]}" "$image" "${check[@]:1}" "run-$mode" ${writes[@]+"${writes[@]}"} -- "$@"
+    exec "${one_off[@]}" "${mounts[@]}" "${image_check[@]}" "run-$mode" ${writes[@]+"${writes[@]}"} -- "$@"
 }
