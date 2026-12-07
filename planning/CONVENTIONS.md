@@ -151,15 +151,23 @@ parent for this exception.
 
 ## Offline planning toolchain
 
-Plain `./bin/planning-check` uses local `php -n` when stable PHP 8.5.12 or later on the 8.5 line is available.
-It runs the same read-only validator with your user permissions, not a Docker read-only mount. A validation
-failure is reported directly and does not trigger a Docker retry.
+`./bin/planning-check` and `./bin/archive-planning` use the first runtime that can run the requested mode in
+main or a linked worktree. This order also applies to `--write` and `--apply`:
 
-If local PHP is missing or unsupported, validation uses the prepared package PHP image.
-`./bin/planning-check --write`, other argument-bearing planning calls, and `./bin/archive-planning` still use the
-image. Prepare the image with `./bin/up --build-only` in main. The Docker path starts one container,
-checks the same PHP version policy, and mounts the checkout read-only for validation and archive dry runs.
-Neither path pulls images, starts Compose, uses the network, or needs Python, Composer or `vendor/`.
+1. **Host PHP.** Use local `php -n` with your user permissions before contacting Docker. The minimum is stable
+   PHP 8.5.12 on the 8.5 line, with Git and PHP process support for planning validation or refresh and archive apply.
+2. **Running PHP service.** Reuse a compatible service only if its checkout label and source bind match this
+   checkout, it can read the required Git metadata, and a linked checkout has its Git common directory mounted
+   read-only. Reads can use a read-only source bind. Writes require access to the output paths both on the host
+   and in the service under your user and group IDs.
+3. **Prepared image.** If neither qualifies, run the prepared local package image in a disposable container with
+   networking disabled. The checkout and Git metadata are read-only for reads. Refresh can write the generated
+   views. Archive apply can move records in `planning/` and repair maintained Markdown links in the checkout.
+   Prepare a missing or incompatible image explicitly with `./bin/up --build-only` from main.
+
+The commands stay offline and do not build or pull images, start Compose, or install dependencies. They need
+neither Composer nor `vendor/`. Validation, preview, help and rejected arguments do not write. Once a command
+starts, its result is returned directly; a failure does not trigger another runtime.
 
 In a prepared PHP environment, use `php -n scripts/planning_portfolio.php [--write]` or
 `php -n scripts/archive_planning.php` with the same archive arguments listed below. These commands use Git and

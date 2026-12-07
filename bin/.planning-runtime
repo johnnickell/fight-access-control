@@ -7,8 +7,8 @@ host_tooling_php_available() {
 }
 
 # Mirror archive CLI admission, not record eligibility. Help and malformed calls stay read-only.
-archive_requests_write() {
-    local write_flag="$1" apply=false options=true identifiers_ended=false positionals=0 arg
+archive_write_kind() {
+    local write_flag="$1" apply=false options=true identifiers_ended=false positionals=0 arg kind=
     local negative_number='^-([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$'
     shift
     for arg in "$@"; do
@@ -29,67 +29,213 @@ archive_requests_write() {
         fi
         if $identifiers_ended; then return 1; fi
         if (( positionals == 0 )); then
-            case "$arg" in tasks|tickets|epics|wayfinder) ;; *) return 1 ;; esac
+            case "$arg" in tasks|tickets|epics|wayfinder) kind=$arg ;; *) return 1 ;; esac
         fi
         positionals=$((positionals + 1))
     done
-    $apply && (( positionals > 1 ))
+    $apply && (( positionals > 1 )) || return 1
+    [[ "$kind" != wayfinder ]] || (( positionals == 2 )) || return 1
+    printf '%s\n' "$kind"
+}
+
+planning_php_probe='
+    if (PHP_SAPI !== "cli" || !function_exists("preg_match") || '"$tooling_php_unsupported"') {
+        fwrite(STDERR, "[runtime] Rejected PHP version: require stable PHP 8.5.12 or newer on the supported 8.5 build line.\n");
+        exit(1);
+    }
+    if (!class_exists("RecursiveCallbackFilterIterator", false)
+        || ($argv[1] === "yes" && !function_exists("proc_open"))
+        || ($argv[2] !== "" && !function_exists("file_put_contents"))
+        || ($argv[2] !== "" && $argv[2] !== "views" && (!function_exists("rename") || !function_exists("mkdir")))
+    ) {
+        fwrite(STDERR, "[runtime] PHP CLI lacks required planning capabilities under -n.\n");
+        exit(1);
+    }
+'
+
+# The one-shot checks admission and dispatches in the same container. A service probe gets no script to run.
+planning_container_command='
+    root=$PWD probe=$1 needs_git=$2 scope=$3 git_dir=$4 common=$5
+    shift 5
+    php -n -r "$probe" -- "$needs_git" "$scope" || {
+        echo "[runtime] Refresh the package image with ./bin/up --build-only (main)." >&2
+        exit 1
+    }
+    if [ "$needs_git" = yes ]; then
+        actual=$(git -c "safe.directory=$root" rev-parse --path-format=absolute \
+            --show-toplevel --absolute-git-dir --git-common-dir) || exit 1
+        if [ "$actual" != "$(printf "%s\n%s\n%s" "$root" "$git_dir" "$common")" ]; then
+            echo "[runtime] Git metadata does not match the selected checkout; check its Git mounts." >&2
+            exit 1
+        fi
+        git -c "safe.directory=$root" check-ignore -q -- .runs/planning-check || [ "$?" -eq 1 ] || exit 1
+    fi
+    while [ "$1" != -- ]; do
+        if [ ! -w "$1" ] || { [ -d "$1" ] && [ ! -x "$1" ]; }; then
+            printf "[runtime] Caller needs write access to %s.\n" "$1" >&2
+            exit 1
+        fi
+        shift
+    done
+    shift
+    if [ "$#" -gt 0 ]; then exec php -n "$@"; fi
+'
+
+planning_write_paths() {
+    if [[ "$1" == views ]]; then
+        printf '%s\0' planning/{ROADMAP.md,tasks/BOARD.md,tasks/README.md,tickets/README.md,epics/README.md}
+        local path
+        for path in planning/{tickets/*-TICKET,epics/*-EPIC}.md; do
+            if [[ -e "$path" ]]; then printf '%s\0' "$path"; fi
+        done
+    else
+        # Archive may repair links in any maintained Markdown file. Git, scratch and dependencies are excluded.
+        find . \( -path ./.git -o -path ./.runs -o -path ./vendor -o -path ./var -o -path ./graphify-out \) \
+            -prune -o -type f -name '*.md' -print0 || return 1
+        local directory
+        case "$1" in
+            tasks) set -- planning/tasks ;;
+            tickets) set -- planning/{tasks,tickets} ;;
+            epics) set -- planning/{tasks,tickets,epics} ;;
+            wayfinder) set -- planning/wayfinder/{,tickets,research} ;;
+        esac
+        for directory in "$@"; do
+            directory=${directory%/}
+            # A new archive directory needs a writable ancestor; an existing one needs write access itself.
+            local destination="$directory/archive"
+            if [[ "$directory" == planning/wayfinder ]]; then destination+=/maps; fi
+            if [[ -d "$directory" ]]; then
+                printf '%s\0' "$directory"
+                while [[ ! -e "$destination" && ! -L "$destination" ]]; do destination=${destination%/*}; done
+                printf '%s\0' "$destination"
+            fi
+        done
+    fi
+    # The caller must see the terminator even when find runs in a process substitution.
+    printf '\0'
+}
+
+planning_service() {
+    local project="$1" common="$2" scope="$3" ids id info
+    ids=$("$DOCKER_BIN" ps -q --no-trunc --filter "label=com.docker.compose.project=$project" \
+        --filter label=com.docker.compose.service=php --filter "label=io.fight.checkout=$ROOT_DIR" 2>/dev/null) || return 1
+    # Do not guess which container owns an ambiguous checkout.
+    [[ "$ids" =~ ^[0-9a-f]{64}$ ]] || return 1
+    id=$ids
+    info=$("$DOCKER_BIN" container inspect "$id" 2>/dev/null) || return 1
+    jq -er --arg id "$id" --arg root "$ROOT_DIR" --arg project "$project" --arg common "$common" --arg scope "$scope" '
+        .[0] | select(.Id == $id and .State.Status == "running" and
+            .Config.Labels["io.fight.checkout"] == $root and
+            .Config.Labels["com.docker.compose.project"] == $project and
+            .Config.Labels["com.docker.compose.service"] == "php" and
+            (.Config.Labels["com.docker.compose.oneoff"] // "False" | ascii_downcase) == "false" and
+            (.Mounts | length) == (if $common == "" then 1 else 2 end) and
+            any(.Mounts[]; .Type == "bind" and .Source == $root and .Destination == "/app" and
+                ($scope == "" or .RW == true)) and
+            ($common == "" or any(.Mounts[]; .Type == "bind" and .Source == $common and
+                .Destination == $common and .RW == false))) | .Id
+    ' <<< "$info"
+}
+
+planning_bind() {
+    local source="${1//\"/\"\"}" target="${2//\"/\"\"}"
+    mounts+=(--mount "type=bind,\"source=$source\",\"target=$target\"${3:-}")
 }
 
 run_planning() {
-    local script="$1" write_flag="$2" access=,readonly arg
+    local script="$1" write_flag="$2" scope= needs_git=no arg path resolved complete=no
     shift 2
-    if [[ "$script" == planning_portfolio.php && $# -eq 0 ]] && host_tooling_php_available; then
-        exec php -n "scripts/$script"
-    fi
-
     if [[ "$script" == planning_portfolio.php ]]; then
-        # Grant writes only when every argument is a planner write flag or its legacy abbreviation.
-        for arg in "$@"; do
-            case "$arg" in
-                --w|--wr|--wri|--writ|--write) access= ;;
-                *) access=,readonly; break ;;
-            esac
-        done
-    elif archive_requests_write "$write_flag" "$@"; then
-        access=
+        needs_git=yes
+        if (( $# > 0 )); then
+            scope=views
+            for arg in "$@"; do
+                case "$arg" in
+                    --w|--wr|--wri|--writ|--write) ;;
+                    *) scope= needs_git=no; break ;;
+                esac
+            done
+        fi
+    elif scope=$(archive_write_kind "$write_flag" "$@"); then
+        needs_git=yes
     fi
 
-    # Reuse the prepared package image without starting Compose or preparing dependencies.
     local DOCKER_BIN="${DOCKER_BIN:-docker}" GIT_BIN="${GIT_BIN:-git}" ID_BIN="${ID_BIN:-id}"
-    local PHP_IMAGE
-    if ! PHP_IMAGE="$("$DOCKER_BIN" image inspect --format '{{.Id}}' fight-access-control-php)"; then
-        echo 'Planning tooling image unavailable. Prepare it with ./bin/up --build-only (main).' >&2
+    local -a writes=() mounts=()
+    if [[ -n "$scope" ]]; then
+        if [[ -L planning || ! -d planning ]]; then
+            echo '[runtime] Expected a checkout-owned planning directory.' >&2
+            return 1
+        fi
+        while IFS= read -r -d '' path; do
+            if [[ -z "$path" ]]; then complete=yes; break; fi
+            path=${path#./}
+            if ! resolved=$(realpath "$path") || [[ "$resolved" != "$ROOT_DIR/$path" || ! -w "$path" ]] ||
+                [[ -d "$path" && ! -x "$path" ]]; then
+                printf '[runtime] Caller needs write access to a checkout-owned path: %s\n' "$path" >&2
+                return 1
+            fi
+            writes+=("$path")
+        done < <(planning_write_paths "$scope")
+        if [[ "$complete" != yes ]]; then
+            echo '[runtime] Cannot identify the required checkout write paths.' >&2
+            return 1
+        fi
+    fi
+
+    if php -n -r "$planning_php_probe" -- "$needs_git" "$scope" >/dev/null 2>&1 &&
+        { [[ "$needs_git" == no ]] || git --version >/dev/null 2>&1; }; then
+        exec php -n "scripts/$script" "$@"
+    fi
+
+    local top git_dir common external= service_common=/app/.git service_git_dir=/app/.git
+    local project sum user uid gid container image
+    if ! top=$("$GIT_BIN" rev-parse --show-toplevel) || [[ "$top" != "$ROOT_DIR" ]] ||
+        ! git_dir=$("$GIT_BIN" rev-parse --absolute-git-dir) ||
+        ! common=$("$GIT_BIN" rev-parse --path-format=absolute --git-common-dir); then
+        echo '[runtime] Need Git metadata for the selected checkout. Restore it or use compatible host PHP CLI and Git.' >&2
         return 1
     fi
-    # Compose-built images carry a project label. This one-shot is not a Compose resource.
-    local label=com.docker.compose.project=
-
-    local common path workdir target
-    common="$("$GIT_BIN" rev-parse --path-format=absolute --git-common-dir)" || return
-    workdir=/app
-    local -a mounts=()
-    if [[ "$common" != "$ROOT_DIR/"* ]]; then
-        workdir="$ROOT_DIR"
-        path="${common//\"/\"\"}"
-        mounts+=(--mount "type=bind,\"source=$path\",\"target=$path\",readonly")
+    if [[ "$git_dir" != "$ROOT_DIR/.git" || "$common" != "$git_dir" ]]; then
+        external=$common service_common=$common service_git_dir=$git_dir
+        # Match the native worktree project name without preparing its Compose configuration.
+        sum=$(printf '%s\0%s' "${common%/*}" "$ROOT_DIR" | shasum -a 256) || return
+        project=fight-wt-${sum:0:12}
+    else
+        project=$(jq -er '.project' etc/local-tooling.json 2>/dev/null) || project=
     fi
-    path="${ROOT_DIR//\"/\"\"}"
-    target="${workdir//\"/\"\"}"
-    mounts+=(--mount "type=bind,\"source=$path\",\"target=$target\"$access")
-    exec "$DOCKER_BIN" container run --rm --pull=never --network=none --read-only --label "$label" \
-        --cap-drop ALL --security-opt no-new-privileges "${mounts[@]}" --workdir "$workdir" \
-        --user "$("$ID_BIN" -u):$("$ID_BIN" -g)" --env HOME=/tmp --entrypoint php \
-        "$PHP_IMAGE" -n -r '
-            if ('"$tooling_php_unsupported"') {
-                fwrite(STDERR, "[runtime] Rejected PHP version: require stable PHP 8.5.12 or newer on the supported 8.5 build line.\n");
-                fwrite(STDERR, "[runtime] Refresh the package image.\n");
-                exit(1);
-            }
+    uid=$("$ID_BIN" -u) && gid=$("$ID_BIN" -g) || return
+    user=$uid:$gid
+    if [[ -n "$project" ]] && container=$(planning_service "$project" "$external" "$scope" 2>/dev/null) &&
+        "$DOCKER_BIN" exec --user "$user" --env HOME=/tmp --workdir /app "$container" /bin/sh -c \
+            "$planning_container_command" planning-runtime "$planning_php_probe" "$needs_git" "$scope" \
+            "$service_git_dir" "$service_common" ${writes[@]+"${writes[@]}"} -- >/dev/null 2>&1; then
+        exec "$DOCKER_BIN" exec --user "$user" --env HOME=/tmp --workdir /app "$container" \
+            php -n "scripts/$script" "$@"
+    fi
 
-            // Drop the inline entrypoint name so the script sees its usual arguments.
-            array_shift($argv);
-            --$argc;
-            require $argv[0];
-        ' -- "scripts/$script" "$@"
+    # Use only an explicitly prepared local image. The checkout and Git metadata are read-only by default.
+    if ! image=$("$DOCKER_BIN" image inspect --format '{{.Id}}' fight-access-control-php 2>/dev/null) ||
+        [[ ! "$image" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+        echo 'No compatible host PHP CLI or running checkout PHP service. Planning tooling image unavailable.' >&2
+        echo 'Prepare it with ./bin/up --build-only (main), or install stable PHP 8.5.12 or newer on the 8.5 line and Git.' >&2
+        return 1
+    fi
+    planning_bind "$ROOT_DIR" /app ,readonly
+    if [[ -n "$external" ]]; then planning_bind "$common" "$common" ,readonly; fi
+    if [[ -n "$scope" && "$scope" != views ]]; then
+        # Directory access is needed for archive moves; other maintained Markdown is writable file by file.
+        planning_bind "$ROOT_DIR/planning" /app/planning
+    fi
+    for path in ${writes[@]+"${writes[@]}"}; do
+        if [[ "$scope" == views || "$path" != planning/* ]]; then
+            planning_bind "$ROOT_DIR/$path" "/app/$path"
+        fi
+    done
+    # An empty Compose project label keeps this disposable container out of Compose ownership.
+    exec "$DOCKER_BIN" container run --rm --pull=never --network=none --read-only --label com.docker.compose.project= \
+        --cap-drop ALL --security-opt no-new-privileges "${mounts[@]}" --workdir /app \
+        --user "$user" --env HOME=/tmp --entrypoint /bin/sh "$image" -c "$planning_container_command" \
+        planning-runtime "$planning_php_probe" "$needs_git" "$scope" "$service_git_dir" "$service_common" \
+        ${writes[@]+"${writes[@]}"} -- "scripts/$script" "$@"
 }
