@@ -6,7 +6,7 @@ ROOT_DIR="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd -P)"
 cd "$ROOT_DIR"
 if [[ -f scripts/planning_portfolio.php ]]; then
     source ./bin/.planning-runtime
-    run_planning planning_portfolio.php --write "$@"
+    run_planning planning_portfolio.php "$@"
 elif [[ -d planning ]]; then
     echo 'Planning authority exists without scripts/planning_portfolio.php.' >&2
     exit 1

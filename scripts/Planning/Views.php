@@ -11,8 +11,11 @@ final readonly class Views
         | --- | --- | --- | --- | --- | --- | --- |
         MARKDOWN;
 
-    public function __construct(private string $planning, private array $all)
-    {
+    public function __construct(
+        private string $planning,
+        private array $all,
+        private PlanningSnapshot $snapshot = new PlanningSnapshot()
+    ) {
     }
 
     public function generate(array $live): array
@@ -52,7 +55,7 @@ final readonly class Views
             }
 
             $content = $children === [] ? $empty : implode("\n", $rows);
-            $views[$record->path] = self::replaceSection(Files::read($record->path), $heading, $content);
+            $views[$record->path] = self::replaceSection($this->snapshot->read($record->path), $heading, $content);
         }
 
         return $views;
@@ -207,7 +210,7 @@ final readonly class Views
 
         $rows[] = '<!-- generated:epic-status:end -->';
 
-        $roadmap = Files::read("$this->planning/ROADMAP.md");
+        $roadmap = $this->snapshot->read("$this->planning/ROADMAP.md");
 
         return self::replaceSection($roadmap, '## Record Status Projection', implode("\n", $rows));
     }

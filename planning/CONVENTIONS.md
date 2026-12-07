@@ -151,15 +151,36 @@ parent for this exception.
 
 ## Offline planning toolchain
 
-Plain `./bin/planning-check` uses local `php -n` when stable PHP 8.5.12 or later on the 8.5 line is available.
-It runs the same read-only validator with your user permissions, not a Docker read-only mount. A validation
-failure is reported directly and does not trigger a Docker retry.
+`./bin/planning-check` and `./bin/archive-planning` use the first runtime that can run the requested mode in
+main or a linked worktree. This order also applies to `--write` and `--apply`:
 
-If local PHP is missing or unsupported, validation uses the prepared package PHP image.
-`./bin/planning-check --write`, other argument-bearing planning calls, and `./bin/archive-planning` still use the
-image. Prepare the image with `./bin/up --build-only` in main. The Docker path starts one container,
-checks the same PHP version policy, and mounts the checkout read-only for validation and archive dry runs.
-Neither path pulls images, starts Compose, uses the network, or needs Python, Composer or `vendor/`.
+1. **Host PHP.** Use local `php -n` with your user permissions before contacting Docker. The minimum is stable
+   PHP 8.5.12 on the 8.5 line. PHP parses the arguments before checking support for the requested operation.
+   Help, syntax errors and archive refusals decided from arguments alone need no planning file reads, Git or
+   write access. If an apply needs record reads to decide eligibility, PHP checks for those read capabilities
+   first and reports any refusal before requiring Git or a writer. Preview also needs no Git or write access.
+2. **Running PHP service.** Reuse a compatible service only if its checkout label and source bind match this
+   checkout and a linked checkout has its Git common directory mounted read-only. If the linked checkout's Git
+   locator cannot resolve in the service, Git-backed commands try the prepared image instead. Reads can use a
+   read-only source bind. For a write, the PHP planner identifies the changes before mutation. You need write
+   access to those paths on the host and in the service under your user and group IDs. Unchanged Markdown and
+   views do not need write access.
+3. **Prepared image.** If neither qualifies, use disposable containers from the prepared local image with
+   networking disabled. The checkout and Git metadata start read-only, including when PHP plans a write. The
+   image mounts a linked checkout and its Git common directory at their host paths so relative and absolute
+   Git locators both resolve without changing metadata. Refresh binds only changed views writable. Archive
+   apply also binds changed link files and the directories needed to move the selected records. Other existing
+   files and subtrees in those directories stay read-only. A move can create new entries in its source and
+   destination directories; avoid concurrent edits during apply.
+   Prepare a missing or incompatible image explicitly with `./bin/up --build-only` from main.
+
+For planning validation, refresh and eligible archive applies, each runtime must be able to read Git metadata
+in the selected checkout before it starts the command. If Git can read the metadata but finds that `.runs` is
+not ignored, the planning command reports that validation error without falling back to another runtime.
+
+The commands stay offline and do not build or pull images, start Compose, or install dependencies. They need
+neither Composer nor `vendor/`. Validation, preview, help and rejected arguments do not write. Once a command
+starts, its result is returned directly; a failure does not trigger another runtime.
 
 In a prepared PHP environment, use `php -n scripts/planning_portfolio.php [--write]` or
 `php -n scripts/archive_planning.php` with the same archive arguments listed below. These commands use Git and

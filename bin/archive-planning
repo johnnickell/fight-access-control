@@ -4,4 +4,4 @@ set -euo pipefail
 ROOT_DIR="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd -P)"
 cd "$ROOT_DIR"
 source ./bin/.planning-runtime
-run_planning archive_planning.php --apply "$@"
+run_planning archive_planning.php "$@"

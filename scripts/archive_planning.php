@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 use Fight\AccessControl\Tooling\Planning\Archive;
 
-require __DIR__.'/Planning/bootstrap.php';
-require __DIR__.'/Planning/Archive.php';
-
 $usage = <<<'USAGE'
     usage: archive_planning.php [-h] [--apply]
                                {tasks,tickets,epics,wayfinder} identifiers [identifiers ...]
@@ -87,8 +84,37 @@ if ($error !== null) {
     $argumentError($error);
 }
 
+$wayfinderFilename = null;
+if ($kind === 'wayfinder') {
+    if (count($positional) !== 1) {
+        fwrite(STDERR, 'Archive refused: archive wayfinder accepts exactly one map name'.PHP_EOL);
+        exit(2);
+    }
+
+    $name = $positional[0];
+    $wayfinderFilename = str_ends_with($name, '.md') ? $name : "$name.md";
+    if (basename($wayfinderFilename) !== $wayfinderFilename) {
+        fwrite(STDERR, "Archive refused: unknown Wayfinder map: $name".PHP_EOL);
+        exit(2);
+    }
+}
+
+if ($planningModeOnly ?? false) {
+    return $apply ? 'write' : 'read';
+}
+
+require __DIR__.'/Planning/bootstrap.php';
+require __DIR__.'/Planning/Archive.php';
+
 try {
-    exit(new Archive(dirname(__DIR__))->run($kind, $positional, $apply));
+    exit(new Archive(dirname(__DIR__))->run(
+        $kind,
+        $positional,
+        $apply,
+        $wayfinderFilename,
+        $planningPaths ?? false,
+        $planningEligibilityOnly ?? false
+    ));
 } catch (RuntimeException $runtimeException) {
     fwrite(STDERR, 'Archive failed: '.$runtimeException->getMessage().PHP_EOL);
     exit(1);

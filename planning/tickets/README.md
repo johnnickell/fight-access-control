@@ -9,3 +9,4 @@ This generated index is a projection; individual records remain canonical.
 | [TICKET-00061](00061-TICKET.md) | Load testing Permissions once per Feature page | done |
 | [TICKET-00062](00062-TICKET.md) | Keep package builds reusable and recoverable | done |
 | [TICKET-00063](00063-TICKET.md) | Make release certification evidence trustworthy without repeating checks | done |
+| [TICKET-00064](00064-TICKET.md) | Choose the first compatible PHP runtime for planning and archive | done |

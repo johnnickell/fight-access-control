@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Fight\AccessControl\Tooling\Planning\Portfolio;
+use Fight\AccessControl\Tooling\Planning\WritePaths;
 
 $usage = "usage: planning_portfolio.php [-h] [--write]\n";
 $errorPrefix = $usage.'planning_portfolio.php: error: ';
@@ -53,10 +54,24 @@ if ($unknown !== []) {
     exit(2);
 }
 
+if ($planningModeOnly ?? false) {
+    return $writing ? 'write' : 'read';
+}
+
 require __DIR__.'/Planning/bootstrap.php';
 
 try {
-    exit(new Portfolio(dirname(__DIR__))->run($writing));
+    $root = dirname(__DIR__);
+    $portfolio = new Portfolio($root);
+    if ($planningPaths ?? false) {
+        if ($writing) {
+            WritePaths::emit($root, $portfolio->writeChanges());
+        }
+
+        exit(0);
+    }
+
+    exit($portfolio->run($writing));
 } catch (RuntimeException $runtimeException) {
     fwrite(STDERR, "Planning validation failed:\n- ".$runtimeException->getMessage().PHP_EOL);
     exit(1);

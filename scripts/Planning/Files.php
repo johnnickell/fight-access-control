@@ -55,7 +55,11 @@ final class Files
 
     public static function frontmatter(string $path, bool $strict = true): array
     {
-        $text = self::read($path);
+        return self::parseFrontmatter(self::read($path), $strict);
+    }
+
+    public static function parseFrontmatter(string $text, bool $strict = true): array
+    {
         if (!str_starts_with($text, "---\n")) {
             if (!$strict) {
                 return [];
