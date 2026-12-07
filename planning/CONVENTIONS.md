@@ -155,7 +155,9 @@ parent for this exception.
 main or a linked worktree. This order also applies to `--write` and `--apply`:
 
 1. **Host PHP.** Use local `php -n` with your user permissions before contacting Docker. The minimum is stable
-   PHP 8.5.12 on the 8.5 line, with Git and PHP process support for planning validation or refresh and archive apply.
+   PHP 8.5.12 on the 8.5 line. PHP parses the arguments before checking support for the requested operation.
+   Help and syntax errors need no planning file reads, Git or write access. Planning validation and refresh
+   and archive apply also need Git and PHP process support.
 2. **Running PHP service.** Reuse a compatible service only if its checkout label and source bind match this
    checkout, it can read the required Git metadata, and a linked checkout has its Git common directory mounted
    read-only. Reads can use a read-only source bind. For a write, the PHP planner identifies the changes before

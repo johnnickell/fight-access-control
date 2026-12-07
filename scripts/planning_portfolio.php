@@ -54,6 +54,10 @@ if ($unknown !== []) {
     exit(2);
 }
 
+if ($planningModeOnly ?? false) {
+    return $writing ? 'write' : 'read';
+}
+
 require __DIR__.'/Planning/bootstrap.php';
 
 try {

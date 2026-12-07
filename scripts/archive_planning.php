@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 use Fight\AccessControl\Tooling\Planning\Archive;
 
-require __DIR__.'/Planning/bootstrap.php';
-require __DIR__.'/Planning/Archive.php';
-
 $usage = <<<'USAGE'
     usage: archive_planning.php [-h] [--apply]
                                {tasks,tickets,epics,wayfinder} identifiers [identifiers ...]
@@ -86,6 +83,13 @@ $error = match (true) {
 if ($error !== null) {
     $argumentError($error);
 }
+
+if ($planningModeOnly ?? false) {
+    return $apply ? 'write' : 'read';
+}
+
+require __DIR__.'/Planning/bootstrap.php';
+require __DIR__.'/Planning/Archive.php';
 
 try {
     exit(new Archive(dirname(__DIR__))->run($kind, $positional, $apply, $planningPaths ?? false));
