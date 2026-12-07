@@ -92,7 +92,13 @@ require __DIR__.'/Planning/bootstrap.php';
 require __DIR__.'/Planning/Archive.php';
 
 try {
-    exit(new Archive(dirname(__DIR__))->run($kind, $positional, $apply, $planningPaths ?? false));
+    exit(new Archive(dirname(__DIR__))->run(
+        $kind,
+        $positional,
+        $apply,
+        $planningPaths ?? false,
+        $planningEligibilityOnly ?? false
+    ));
 } catch (RuntimeException $runtimeException) {
     fwrite(STDERR, 'Archive failed: '.$runtimeException->getMessage().PHP_EOL);
     exit(1);

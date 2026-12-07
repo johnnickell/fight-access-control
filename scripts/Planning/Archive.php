@@ -15,8 +15,13 @@ final readonly class Archive
         $this->planning = "$root/planning";
     }
 
-    public function run(string $kind, array $identifiers, bool $apply, bool $pathsOnly = false): int
-    {
+    public function run(
+        string $kind,
+        array $identifiers,
+        bool $apply,
+        bool $pathsOnly = false,
+        bool $eligibilityOnly = false
+    ): int {
         try {
             if ($kind === 'wayfinder') {
                 $moves = $this->wayfinder($identifiers);
@@ -41,6 +46,10 @@ final readonly class Archive
             fwrite(STDERR, 'Archive refused: '.$runtimeException->getMessage().PHP_EOL);
 
             return 2;
+        }
+
+        if ($eligibilityOnly) {
+            return 3; // The runtime selector may now admit a writer.
         }
 
         if ($pathsOnly) {
