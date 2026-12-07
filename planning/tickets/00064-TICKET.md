@@ -2,7 +2,7 @@
 id: TICKET-00064
 epic: EPIC-00021
 title: Choose the first compatible PHP runtime for planning and archive
-status: ready-for-agent
+status: done
 ---
 
 # Choose the first compatible PHP runtime for planning and archive
@@ -10,8 +10,9 @@ status: ready-for-agent
 ## Problem and Outcome
 
 Contributors should be able to validate or refresh planning views and preview or apply an explicit archive in
-main or in a linked worktree without preparing more runtime than the command needs. Today only plain planning
-validation tries host PHP, and neither command considers a running PHP service before starting a one-off.
+main or in a linked worktree without preparing more runtime than the command needs. Before TASK-00246,
+only plain planning validation tried host PHP, and neither command considered a running PHP service before
+starting a one-off.
 
 ## Use Cases and Contracts
 
@@ -44,14 +45,14 @@ implementation, sibling-repository changes, publication, release and deployment 
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 569 | [TASK-00246](../tasks/00246-TASK.md) | Use the first compatible PHP runtime for planning and archive | ready-for-agent |
+| 569 | [TASK-00246](../tasks/00246-TASK.md) | Use the first compatible PHP runtime for planning and archive | done |
 ## Acceptance Evidence
 
-- [ ] Demonstrate host, exact-checkout service and prepared-image selection in main and linked checkout fixtures.
+- [x] Demonstrate host, exact-checkout service and prepared-image selection in main and linked checkout fixtures.
   Show that an incompatible runtime, another checkout's service or insufficient access is rejected before the
   requested command starts. Show that host PHP can run both commands without Docker.
-- [ ] Verify that validation, archive preview and rejected input do not modify files. In disposable checkouts
+- [x] Verify that validation, archive preview and rejected input do not modify files. In disposable checkouts
   without `vendor/`, verify write-mode parity on equivalent inputs, caller ownership, and isolation from the
   other checkout and shared Git metadata.
-- [ ] Verify offline operation, actionable setup guidance when nothing qualifies, and unchanged exit results
+- [x] Verify offline operation, actionable setup guidance when nothing qualifies, and unchanged exit results
   without a retry after planning or archive failure. Keep the existing package gate intact.
