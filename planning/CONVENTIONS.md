@@ -156,9 +156,9 @@ main or a linked worktree. This order also applies to `--write` and `--apply`:
 
 1. **Host PHP.** Use local `php -n` with your user permissions before contacting Docker. The minimum is stable
    PHP 8.5.12 on the 8.5 line. PHP parses the arguments before checking support for the requested operation.
-   Help and syntax errors need no planning file reads, Git or write access. PHP checks archive eligibility before
-   requiring Git or write capabilities, so an ineligible apply reports its original refusal. Preview also needs
-   no Git or write access.
+   Help, syntax errors and archive refusals decided from arguments alone need no planning file reads, Git or
+   write access. If an apply needs record reads to decide eligibility, PHP checks for those read capabilities
+   first and reports any refusal before requiring Git or a writer. Preview also needs no Git or write access.
 2. **Running PHP service.** Reuse a compatible service only if its checkout label and source bind match this
    checkout and a linked checkout has its Git common directory mounted read-only. Reads can use a read-only
    source bind. For a write, the PHP planner identifies the changes before mutation. You need write access to

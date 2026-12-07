@@ -84,6 +84,21 @@ if ($error !== null) {
     $argumentError($error);
 }
 
+$wayfinderFilename = null;
+if ($kind === 'wayfinder') {
+    if (count($positional) !== 1) {
+        fwrite(STDERR, 'Archive refused: archive wayfinder accepts exactly one map name'.PHP_EOL);
+        exit(2);
+    }
+
+    $name = $positional[0];
+    $wayfinderFilename = str_ends_with($name, '.md') ? $name : "$name.md";
+    if (basename($wayfinderFilename) !== $wayfinderFilename) {
+        fwrite(STDERR, "Archive refused: unknown Wayfinder map: $name".PHP_EOL);
+        exit(2);
+    }
+}
+
 if ($planningModeOnly ?? false) {
     return $apply ? 'write' : 'read';
 }
@@ -96,6 +111,7 @@ try {
         $kind,
         $positional,
         $apply,
+        $wayfinderFilename,
         $planningPaths ?? false,
         $planningEligibilityOnly ?? false
     ));

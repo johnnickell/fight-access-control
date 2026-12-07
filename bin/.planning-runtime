@@ -6,8 +6,8 @@ host_tooling_php_available() {
     php -n -r "exit($tooling_php_unsupported ? 1 : 0);" >/dev/null 2>&1
 }
 
-# The original parser exits 0 for help and 2 for syntax errors. A command that
-# needs the planner returns its mode instead, before loading planning helpers.
+# The PHP entry point exits 0 for help and 2 for errors or refusals decided from
+# arguments alone. A command that needs records returns its mode instead.
 planning_mode_probe='
     if (PHP_SAPI !== "cli" || !function_exists("preg_match") || '"$tooling_php_unsupported"') {
         exit(1);

@@ -19,12 +19,13 @@ final readonly class Archive
         string $kind,
         array $identifiers,
         bool $apply,
+        ?string $wayfinderFilename,
         bool $pathsOnly = false,
         bool $eligibilityOnly = false
     ): int {
         try {
-            if ($kind === 'wayfinder') {
-                $moves = $this->wayfinder($identifiers);
+            if ($wayfinderFilename !== null) {
+                $moves = $this->wayfinder($identifiers[0], $wayfinderFilename);
             } else {
                 $moves = $this->portfolioMoves($kind, $identifiers);
             }
@@ -183,16 +184,10 @@ final readonly class Archive
         return array_filter($records, static fn (Record $child): bool => isset($parents[$child->fields[$field] ?? '']));
     }
 
-    private function wayfinder(array $identifiers): array
+    private function wayfinder(string $name, string $filename): array
     {
-        if (count($identifiers) !== 1) {
-            throw new RuntimeException('archive wayfinder accepts exactly one map name');
-        }
-
-        $name = $identifiers[0];
-        $filename = str_ends_with($name, '.md') ? $name : "$name.md";
         $path = "$this->planning/wayfinder/$filename";
-        if (basename($filename) !== $filename || !is_file($path)) {
+        if (!is_file($path)) {
             throw new RuntimeException("unknown Wayfinder map: $name");
         }
 
