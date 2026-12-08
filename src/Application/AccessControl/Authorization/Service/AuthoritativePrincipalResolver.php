@@ -23,8 +23,6 @@ use UnexpectedValueException;
  * Class AuthoritativePrincipalResolver
  *
  * Resolves request authentication claims against all authoritative principal state.
- *
- * @internal
  */
 final readonly class AuthoritativePrincipalResolver
 {

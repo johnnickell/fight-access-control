@@ -6,12 +6,15 @@ Consumers still own authentication adapters, grants, target relationships, crypt
 
 ## Current request composition
 
-Compose a fresh `CurrentPrincipalProvider` from the trusted `AuthenticationContextProvider` and
-`AuthoritativePrincipalResolver` for each User request. The provider retains only a successfully resolved immutable
-snapshot for that short request. Missing/inactive User, missing/revoked/expired session, wrong session owner and stale
-authentication versions are known refusals. A repository returning another requested identity, an incomplete or
-malformed Role/Permission set, contradictory reserved Role identity or an operational failure is an internal fault,
-not expected authentication rejection. Role-derived Permissions are complete and deduplicated by identity.
+For AccessControl 1.0.0, the supported binding for each User request is a fresh `CurrentPrincipalProvider` with
+both the consumer's trusted `AuthenticationContextProvider` and the package's `AuthoritativePrincipalResolver`.
+Inject the resolver into the provider; calling `resolve()` directly is not part of this supported binding.
+
+The provider retains only a successfully resolved immutable snapshot for that short request. Missing/inactive User,
+missing/revoked/expired session, wrong session owner and stale authentication versions are known refusals.
+A repository returning another requested identity, an incomplete or malformed Role/Permission set, contradictory
+reserved Role identity or an operational failure is an internal fault, not expected authentication rejection.
+Role-derived Permissions are complete and deduplicated by identity.
 
 Compose a fresh `CurrentAgentPrincipalProvider` with the actual `SignedAgentRequest` for each Agent request.
 Authentication verifies the exact credential lookup before cryptography, accepts the valid signature, commits nonce

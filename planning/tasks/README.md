@@ -51,5 +51,5 @@ The [Task Board](BOARD.md) is the operational projection.
 | 567 | [TASK-00244](00244-TASK.md) | Verify the complete credential grant before recording delivery | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/344 |
 | 568 | [TASK-00245](00245-TASK.md) | Remove duplicate steps from the local build setup guide | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/341 |
 | 569 | [TASK-00246](00246-TASK.md) | Use the first compatible PHP runtime for planning and archive | [TICKET-00064](../tickets/00064-TICKET.md) — Choose the first compatible PHP runtime for planning and archive | done | — | https://github.com/johnnickell/fight-access-control/pull/346 |
-| 570 | [TASK-00247](00247-TASK.md) | Mark User principal resolver wiring as supported | — (standalone bug) | ready-for-agent | — | — |
+| 570 | [TASK-00247](00247-TASK.md) | Mark User principal resolver wiring as supported | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/348 |
 <!-- generated:task-index:end -->
