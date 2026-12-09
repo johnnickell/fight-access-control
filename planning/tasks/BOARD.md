@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-No non-terminal Task exists. Any future release decision requires separate human authorization.
+First ready Task: [TASK-00248](00248-TASK.md) — Qualify AccessControl contracts against the shared PHP rules.
 
 ## In Progress
 
@@ -13,7 +13,9 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | [TASK-00248](00248-TASK.md) | Qualify AccessControl contracts against the shared PHP rules | — (standalone chore) | ready-for-agent | — |  |
 
 ## Waiting
 
