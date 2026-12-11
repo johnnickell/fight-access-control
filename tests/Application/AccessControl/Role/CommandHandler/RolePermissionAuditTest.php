@@ -15,10 +15,13 @@ use Fight\AccessControl\Domain\AccessControl\Audit\AuditRolePermissionOutcome;
 use Fight\AccessControl\Domain\AccessControl\Permission\Permission;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionRepository;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionTier;
+use Fight\AccessControl\Domain\AccessControl\Role\Command\GrantPermissionToCustomRole;
 use Fight\AccessControl\Domain\AccessControl\Role\Command\RevokePermissionFromCustomRole;
+use Fight\AccessControl\Domain\AccessControl\Role\Exception\RoleRevisionException;
 use Fight\AccessControl\Domain\AccessControl\Role\Role;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleName;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleRevision;
+use Fight\Common\Application\Error\Exception\PreconditionFailed;
 use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Domain\Messaging\Command\CommandMessage;
 use Fight\Common\Domain\Messaging\Event\CommandFailedEvent;
@@ -119,7 +122,7 @@ final class RolePermissionAuditTest extends TestCase
     }
 
     #[DataProvider('operations')]
-    public function test_repeated_desired_state_does_not_duplicate_evidence(string $operation): void
+    public function test_replaying_an_applied_command_is_stale_and_does_not_duplicate_evidence(string $operation): void
     {
         $fixture = new MembershipContractFixture($operation);
         $audit = new MappedAuditEvidenceRepository($fixture->unitOfWork);
@@ -129,14 +132,17 @@ final class RolePermissionAuditTest extends TestCase
         $after = $fixture->roleRepository->getById($fixture->role->getId());
         $record = $audit->all()[0]->toArray();
 
-        $handler->handle($message);
+        $failure = $this->failure(fn() => $handler->handle($message));
+
+        self::assertInstanceOf(PreconditionFailed::class, $failure);
 
         self::assertSame($after, $fixture->roleRepository->getById($fixture->role->getId()));
         self::assertSame([$record], array_map(
             static fn(AuditEvidence $item): array => $item->toArray(),
             $audit->all()
         ));
-        self::assertCount(1, $fixture->eventDispatcher->events());
+        self::assertCount(2, $fixture->eventDispatcher->events());
+        self::assertInstanceOf(CommandFailedEvent::class, $fixture->eventDispatcher->events()[1]);
     }
 
     #[DataProvider('operations')]
@@ -150,6 +156,35 @@ final class RolePermissionAuditTest extends TestCase
         self::assertSame([], $audit->all());
         self::assertNull($audit->failure());
         self::assertSame([], $fixture->eventDispatcher->events());
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function staleIntents(): iterable
+    {
+        foreach (['grant', 'revoke'] as $operation) {
+            yield "$operation change" => [$operation, false];
+            yield "$operation no-op" => [$operation, true];
+        }
+    }
+
+    #[DataProvider('staleIntents')]
+    public function test_stale_caller_intent_does_not_change_state_or_audit(string $operation, bool $noOp): void
+    {
+        $fixture = new MembershipContractFixture($operation, $noOp);
+        $audit = new MappedAuditEvidenceRepository($fixture->unitOfWork);
+        $current = $fixture->role->renameCustom(
+            RoleName::fromString('ROLE_CURRENT'),
+            new DateTimeImmutable('2030-01-01T12:00:00Z')
+        );
+        $fixture->roleState->roles = [$current];
+
+        $failure = $this->failure(fn() => $fixture->handler(auditEvidenceRepository: $audit)
+            ->handle(CommandMessage::create($fixture->command)));
+
+        self::assertInstanceOf(PreconditionFailed::class, $failure);
+        self::assertSame($current, $fixture->roleRepository->getById($current->getId()));
+        self::assertSame([], $audit->all());
+        $this->assertRejected($fixture);
     }
 
     /** @return iterable<string, array{string, bool}> */
@@ -411,7 +446,7 @@ final class RolePermissionAuditTest extends TestCase
         self::assertSame($protected, $permissions->getById($protected->getId()));
     }
 
-    public function test_each_new_relationship_outcome_has_its_own_identity_even_with_one_message(): void
+    public function test_each_new_relationship_outcome_has_its_own_identity_even_with_shared_message_correlation(): void
     {
         $fixture = new MembershipContractFixture('grant');
         $audit = new MappedAuditEvidenceRepository($fixture->unitOfWork);
@@ -424,13 +459,26 @@ final class RolePermissionAuditTest extends TestCase
             unitOfWork: $fixture->unitOfWork,
             auditEvidenceRepository: $audit
         );
+        $granted = $fixture->roleRepository->getById($fixture->role->getId());
+        self::assertInstanceOf(Role::class, $granted);
         $command = new RevokePermissionFromCustomRole(
             $fixture->command->getActorId(),
             $fixture->role->getId(),
-            $fixture->permission->getId()
+            $fixture->permission->getId(),
+            $granted->getRevision()
         );
         $revokeHandler->handle(CommandMessage::create($command));
-        $fixture->handler(auditEvidenceRepository: $audit)->handle($grant);
+        $revoked = $fixture->roleRepository->getById($fixture->role->getId());
+        self::assertInstanceOf(Role::class, $revoked);
+        $newGrant = new GrantPermissionToCustomRole(
+            $fixture->command->getActorId(),
+            $fixture->role->getId(),
+            $fixture->permission->getId(),
+            $revoked->getRevision()
+        );
+        $fixture->handler(auditEvidenceRepository: $audit)->handle(
+            new CommandMessage($grant->id(), $grant->timestamp(), $newGrant, $grant->meta())
+        );
 
         self::assertCount(3, $audit->all());
         self::assertCount(3, array_unique(array_map(
@@ -440,7 +488,10 @@ final class RolePermissionAuditTest extends TestCase
         self::assertTrue($audit->all()[0]->getCorrelation()->getMessageId()->equals(
             $audit->all()[2]->getCorrelation()->getMessageId()
         ));
-        $this->assertChanged($fixture);
+        $after = $fixture->roleRepository->getById($fixture->role->getId());
+        self::assertInstanceOf(Role::class, $after);
+        self::assertTrue($after->hasPermission($fixture->permission->getId()));
+        self::assertTrue($revoked->getRevision()->next()->equals($after->getRevision()));
     }
 
     #[DataProvider('operations')]
@@ -526,8 +577,12 @@ final class RolePermissionAuditTest extends TestCase
             );
             $fixture->roleState->roles = [$role];
             $handler = $fixture->handler(auditEvidenceRepository: $audit);
+            $command = $fixture->command::fromArray(array_replace($fixture->command->toArray(), [
+                'expected_revision' => $revision->toString()
+            ]));
             if ($sequence === RoleRevision::MAX_SEQUENCE) {
-                $this->failure(fn() => $handler->handle(CommandMessage::create($fixture->command)));
+                $failure = $this->failure(fn() => $handler->handle(CommandMessage::create($command)));
+                self::assertInstanceOf(RoleRevisionException::class, $failure);
                 self::assertSame($role, $fixture->roleRepository->getById($role->getId()));
                 self::assertSame([], $audit->all());
                 $this->assertRejected($fixture);
@@ -535,7 +590,7 @@ final class RolePermissionAuditTest extends TestCase
                 continue;
             }
 
-            $handler->handle(CommandMessage::create($fixture->command));
+            $handler->handle(CommandMessage::create($command));
 
             self::assertSame([
                 'before' => $revision->toString(),
@@ -549,7 +604,9 @@ final class RolePermissionAuditTest extends TestCase
         $role = $fixture->roleRepository->getById($fixture->role->getId());
         self::assertInstanceOf(Role::class, $role);
         self::assertSame($fixture->operation === 'grant', $role->hasPermission($fixture->permission->getId()));
-        self::assertFalse($fixture->role->getRevision()->equals($role->getRevision()));
+        self::assertTrue($fixture->role->getRevision()->next()->equals($role->getRevision()));
+        self::assertSame($fixture->role->getCreatedAt(), $role->getCreatedAt());
+        self::assertEquals(new DateTimeImmutable('2030-01-02T00:00:00Z'), $role->getUpdatedAt());
     }
 
     private function assertRejected(MembershipContractFixture $fixture): void

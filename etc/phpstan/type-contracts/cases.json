@@ -475,13 +475,15 @@
       "kind": "positive",
       "file": "role-membership-positive.php",
       "diagnostics": [
-        {"line": 22, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
-        {"line": 23, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
-        {"line": 24, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
-        {"line": 25, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
-        {"line": 26, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
-        {"line": 27, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
-        {"line": 28, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"}
+        {"line": 32, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
+        {"line": 33, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
+        {"line": 34, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
+        {"line": 35, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
+        {"line": 36, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
+        {"line": 37, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
+        {"line": 38, "identifier": "phpstan.dumpType", "message": "Dumped type: Closure(Fight\\Common\\Domain\\Messaging\\Command\\CommandMessage): void"},
+        {"line": 41, "identifier": "phpstan.dumpType", "message": "Dumped type: Fight\\AccessControl\\Domain\\AccessControl\\Role\\RoleRevision"},
+        {"line": 42, "identifier": "phpstan.dumpType", "message": "Dumped type: Fight\\AccessControl\\Domain\\AccessControl\\Role\\RoleRevision"}
       ]
     },
     {
@@ -489,15 +491,17 @@
       "kind": "negative",
       "file": "role-membership-negative.php",
       "diagnostics": [
-        {"line": 32, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\CreateCustomRoleHandler::handle() (void) is used."},
-        {"line": 33, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\RenameCustomRoleHandler::handle() (void) is used."},
-        {"line": 34, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\RemoveCustomRoleHandler::handle() (void) is used."},
-        {"line": 35, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\GrantPermissionToCustomRoleHandler::handle() (void) is used."},
-        {"line": 36, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\RevokePermissionFromCustomRoleHandler::handle() (void) is used."},
-        {"line": 37, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\User\\CommandHandler\\AssignRoleToUserHandler::handle() (void) is used."},
-        {"line": 38, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\User\\CommandHandler\\RemoveRoleFromUserHandler::handle() (void) is used."},
-        {"line": 39, "identifier": "argument.type", "message": "Parameter #3 $permissionId of class Fight\\AccessControl\\Domain\\AccessControl\\Role\\Command\\GrantPermissionToCustomRole constructor expects Fight\\AccessControl\\Domain\\AccessControl\\Permission\\PermissionId, Fight\\AccessControl\\Domain\\AccessControl\\Role\\RoleId given."},
-        {"line": 40, "identifier": "argument.type", "message": "Parameter #4 $expectedRevision of class Fight\\AccessControl\\Domain\\AccessControl\\Role\\Command\\RenameCustomRole constructor expects Fight\\AccessControl\\Domain\\AccessControl\\Role\\RoleRevision, string given."}
+        {"line": 37, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\CreateCustomRoleHandler::handle() (void) is used."},
+        {"line": 38, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\RenameCustomRoleHandler::handle() (void) is used."},
+        {"line": 39, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\RemoveCustomRoleHandler::handle() (void) is used."},
+        {"line": 40, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\GrantPermissionToCustomRoleHandler::handle() (void) is used."},
+        {"line": 41, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\Role\\CommandHandler\\RevokePermissionFromCustomRoleHandler::handle() (void) is used."},
+        {"line": 42, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\User\\CommandHandler\\AssignRoleToUserHandler::handle() (void) is used."},
+        {"line": 43, "identifier": "method.void", "message": "Result of method Fight\\AccessControl\\Application\\AccessControl\\User\\CommandHandler\\RemoveRoleFromUserHandler::handle() (void) is used."},
+        {"line": 44, "identifier": "argument.type", "message": "Parameter #3 $permissionId of class Fight\\AccessControl\\Domain\\AccessControl\\Role\\Command\\GrantPermissionToCustomRole constructor expects Fight\\AccessControl\\Domain\\AccessControl\\Permission\\PermissionId, Fight\\AccessControl\\Domain\\AccessControl\\Role\\RoleId given."},
+        {"line": 45, "identifier": "argument.type", "message": "Parameter #4 $expectedRevision of class Fight\\AccessControl\\Domain\\AccessControl\\Role\\Command\\RenameCustomRole constructor expects Fight\\AccessControl\\Domain\\AccessControl\\Role\\RoleRevision, string given."},
+        {"line": 46, "identifier": "arguments.count", "message": "Class Fight\\AccessControl\\Domain\\AccessControl\\Role\\Command\\GrantPermissionToCustomRole constructor invoked with 3 parameters, 4 required."},
+        {"line": 47, "identifier": "argument.type", "message": "Parameter #4 $expectedRevision of class Fight\\AccessControl\\Domain\\AccessControl\\Role\\Command\\RevokePermissionFromCustomRole constructor expects Fight\\AccessControl\\Domain\\AccessControl\\Role\\RoleRevision, string given."}
       ]
     },
     {
