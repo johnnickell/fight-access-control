@@ -54,13 +54,13 @@ Every writer still shares transaction-duration identity/name, tier, registration
 [registration admission](user-registration.md). A preliminary read is not final admission. Consumers qualify their
 actual connection, locks, all writers, rollback and both winner orders; package models do not qualify SQL adapters.
 
-## Role Permission caller revision (breaking, Unreleased)
+## Role Permission caller revision (breaking in v0.12.0)
 
 Both Commands now require `RoleRevision $expectedRevision` as the fourth constructor argument after actor, Role
 and Permission IDs. `getExpectedRevision()` returns it; canonical payloads and OpenAPI require the string field
 `expected_revision`. Pass the token the authorized caller confirmed, not a fresh token selected by the server.
 Missing or invalid tokens are rejected. There is no revisionless fallback or automatic stale retry.
-See [exact synchronous outcomes](role-revisions.md#exact-synchronous-role-permission-outcomes-unreleased) for
+See [exact synchronous outcomes](role-revisions.md#exact-synchronous-role-permission-outcomes) for
 returning the revision produced by this request rather than the latest Role revision.
 
 ## Optional Role Permission audit composition

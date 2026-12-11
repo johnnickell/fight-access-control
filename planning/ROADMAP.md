@@ -572,7 +572,13 @@ John subsequently authorized commit, push and a planning-only PR to develop. No 
 implementation, merge, release or consumer adoption are authorized by that request. The published v0.8.0 handoff
 below is unchanged.
 
-## Current release handoff — v0.11.1 published
+## Current release handoff — v0.12.0 prepared
+
+John approved preparing [v0.12.0](../docs/release-0.12.0.md) as the next breaking pre-v1 minor from `develop`.
+The Changelog and overview describe the candidate, not a published version. Independent release Review and QA,
+`main` integration, exact-merge certification, signing and publication are separate stages.
+
+## v0.11.1 published release checkpoint
 
 [v0.11.1](../docs/release-0.11.1.md) was published on 2026-11-28 (UTC) from the certified `main` merge in
 [PR #294](https://github.com/johnnickell/fight-access-control/pull/294). It is a focused `TokenSet` patch, not a
