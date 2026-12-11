@@ -233,19 +233,37 @@ Enabled evidence joins these outcomes atomically; omitted/null storage makes no 
 
 Pre-commit faults roll back staged business/audit state. Lost commit acknowledgement remains indeterminate until
 an authorized authoritative read resolves state. A post-commit publisher/subscriber fault still throws with committed
-state retained; authentication does not inherit Agent issuance's returned-warning exception. Deliberate credential/state refusals remain generic, but unknown faults are not credential refusals.
+state retained; authentication does not inherit Agent issuance's returned-warning exception. Credential and state
+refusals are generic except for the signed-in password-change outcome below. Unknown faults are not credential refusals.
 Each owner emits best-effort `RedactedCommandFailed` with its current
 fully qualified class and method, unchanged allowlisted context and operation-constant text. Notification faults
 cannot replace the primary throwable. Consumers must still sanitize rethrown errors independently.
 
 ## Explicit failure and adapter contracts (Unreleased)
 
-All seven direct calls use Common Application `AuthenticationRequired` for deliberate unusable credentials,
-missing/ineligible identity or grant, expired/consumed authority and established generic password/email refusal.
-No public response may distinguish those cases. Login throttle denial remains the same generic authentication
-refusal, not an account-existence or rate-limit disclosure. Malformed presented credentials are translated only
-at their value parser. Domain transition and hydration faults outside those known boundaries, storage/audit/token/
+Direct calls use Common Application `AuthenticationRequired` for deliberate unusable credentials,
+missing/ineligible identity or grant, expired/consumed authority and generic password/email refusal, except for
+`CurrentPasswordMismatch` below. No public response may distinguish the generic cases. Login throttle denial
+remains the same generic authentication refusal, not an account-existence or rate-limit disclosure.
+Malformed presented credentials are translated only at their value parser. Domain transition and hydration faults outside those known boundaries, storage/audit/token/
 clock/provider faults and native contract failures stay internal; do not classify them by text or integer code.
+
+### Wrong current password after session admission
+
+First admit the current session in the host and pass only that authenticated User's ID to `changePassword()`.
+Catch [`Fight\AccessControl\Domain\AccessControl\User\Exception\CurrentPasswordMismatch`](../src/Domain/AccessControl/User/Exception/CurrentPasswordMismatch.php)
+from that call to return a safe error on the current-password field without signing the User out. Map by type,
+not by exception text. The package returns this refusal only after checking the expected active User's complete
+state under the existing `UserRepository::validateRecoveryAuthority()` fence in the same transaction. This is a
+read-only check against current storage, not another session admission. The adapter must hold the shared per-User
+fence through transaction completion as described in [Recovery composition](operation-outcomes.md#shared-connection-and-all-writers).
+
+Missing, ineligible or stale User authority still gives `AuthenticationRequired`; do not map it to a field error.
+The same applies to authority lost at the password replacement. A rejected attempt does not change the password,
+cancel a reset grant, revoke sessions, or publish `PasswordChanged`. The existing redacted failure notification
+remains unchanged. Storage and transaction faults are not field errors. `resetPassword()` is unchanged.
+
+### Other refusals and conflicts
 
 Activation compare-and-replace loss uses `StateConflict`. Password change/reset and email confirmation retain their
 existing generic refusal for expected authority loss. Refresh's benign bounded race remains `RefreshResult::conflict()`
@@ -268,9 +286,9 @@ retries preserve immutable family correlation and monotonic revision, with at mo
 or exhausted contention during revocation is `StateConflict`. Helpers neither open nested transactions nor audit or
 publish independent success facts; enclosing use cases retain rollback/uncertainty and adopted audit ownership.
 
-Update consumer catches directly from the former Domain refusal exceptions to these Common Application categories;
-there is no facade, alias or legacy failure mode. Domain exceptions remain inward and do not inherit Application
-exceptions. Common `^1.4.1` supplies the consumed categories and password/token/UoW contracts; no generic UoW upgrade
+Use the Common Application categories above for generic refusals; there is no facade, alias or legacy failure mode.
+`CurrentPasswordMismatch` is a public User exception and does not inherit `AuthenticationRequired`. Domain
+exceptions do not inherit Application exceptions. Common `^1.4.1` supplies the consumed categories and password/token/UoW contracts; no generic UoW upgrade
 is needed. Known callback tuples, timestamps, session IDs and refresh-result/refusal unions use matching local
 annotations. Every callback branch agrees, and no external result is narrowed by such an assertion.
 
