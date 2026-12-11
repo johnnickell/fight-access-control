@@ -1,4 +1,4 @@
-# Role and User membership contracts (Unreleased)
+# Role and User membership contracts
 
 The five Role Commands and two User Role-assignment Commands execute through the configured Common Command bus.
 Every handler returns `void`. A queued/accepted dispatch is not evidence of a committed mutation; asynchronous
@@ -56,6 +56,7 @@ actual connection, locks, all writers, rollback and both winner orders; package 
 
 ## Role Permission caller revision (breaking in v0.12.0)
 
+This requirement is part of the [v0.12.0 candidate](release-0.12.0.md), which is not yet published.
 Both Commands now require `RoleRevision $expectedRevision` as the fourth constructor argument after actor, Role
 and Permission IDs. `getExpectedRevision()` returns it; canonical payloads and OpenAPI require the string field
 `expected_revision`. Pass the token the authorized caller confirmed, not a fresh token selected by the server.
@@ -182,4 +183,4 @@ outcomes. Direct Domain calls retain their Domain exceptions. On a failed displa
 reconfirm; never silently substitute a current revision. The two Role Permission Command payloads and their OpenAPI
 schemas require `expected_revision`; success Event shapes are unchanged. Follow
 [ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md): no old-contract aliases, nullable modes or
-compatibility readers. This is an unreleased contract, not a release decision.
+compatibility readers. The required revision is part of the prepared v0.12.0 candidate.
