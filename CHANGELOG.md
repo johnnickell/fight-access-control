@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `GrantPermissionToCustomRole` and `RevokePermissionFromCustomRole` now require `RoleRevision $expectedRevision`
+  as their fourth constructor argument and the canonical `expected_revision` string in serialized input and OpenAPI.
+  Stale revisions fail with `PreconditionFailed` even for an apparent no-op. Handler constructors and success Event
+  shapes are unchanged. See [Role caller revisions](docs/role-revisions.md) for exact synchronous response guidance.
+
 ## [0.11.1] - 2026-11-28
 
 See the [release overview](docs/release-0.11.1.md).

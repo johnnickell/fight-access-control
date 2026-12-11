@@ -75,7 +75,7 @@ final class CustomRoleMembershipHandlerTest extends TestCase
                 self::assertTrue($unitOfWork->transactionCompleted);
             }
         );
-        $grant = new GrantPermissionToCustomRole($this->actorId(), $role->getId(), $permission->getId());
+        $grant = $this->grant($role, $permission->getId());
 
         $this->grantHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher, now: $grantedAt)
             ->handle(CommandMessage::create($grant));
@@ -99,7 +99,7 @@ final class CustomRoleMembershipHandlerTest extends TestCase
                 self::assertTrue($unitOfWork->transactionCompleted);
             }
         );
-        $revoke = new RevokePermissionFromCustomRole($this->actorId(), $role->getId(), $permission->getId());
+        $revoke = $this->revoke($grantedRole, $permission->getId());
 
         $this->revokeHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher, $revokedAt)
             ->handle(CommandMessage::create($revoke));
@@ -123,15 +123,11 @@ final class CustomRoleMembershipHandlerTest extends TestCase
     public function test_membership_no_ops_skip_replacement_and_success_events(): void
     {
         $permission = $this->permission();
+        $withPermission = $this->role([$permission->getId()]);
+        $withoutPermission = $this->role();
         $commands = [
-            [
-                new GrantPermissionToCustomRole($this->actorId(), $this->role()->getId(), $permission->getId()),
-                $this->role([$permission->getId()])
-            ],
-            [
-                new RevokePermissionFromCustomRole($this->actorId(), $this->role()->getId(), $permission->getId()),
-                $this->role()
-            ]
+            [$this->grant($withPermission, $permission->getId()), $withPermission],
+            [$this->revoke($withoutPermission, $permission->getId()), $withoutPermission]
         ];
 
         foreach ($commands as [$command, $role]) {
@@ -233,12 +229,16 @@ final class CustomRoleMembershipHandlerTest extends TestCase
             }
 
             $eventDispatcher = new InMemoryEventDispatcher();
-            $roleId = $role instanceof Role ? $role->getId() : RoleId::generate();
-            if ($commandClass === GrantPermissionToCustomRole::class) {
-                $command = new GrantPermissionToCustomRole($this->actorId(), $roleId, $permission->getId());
+            $roleId = $role?->getId() ?? RoleId::generate();
+            $command = new $commandClass(
+                $this->actorId(),
+                $roleId,
+                $permission->getId(),
+                $role?->getRevision() ?? RoleRevision::initial()
+            );
+            if ($command instanceof GrantPermissionToCustomRole) {
                 $handler = $this->grantHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher);
             } else {
-                $command = new RevokePermissionFromCustomRole($this->actorId(), $roleId, $permission->getId());
                 $handler = $this->revokeHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher);
             }
 
@@ -282,10 +282,10 @@ final class CustomRoleMembershipHandlerTest extends TestCase
             $roleRepository->add($role);
             $eventDispatcher = new InMemoryEventDispatcher();
             if ($commandClass === GrantPermissionToCustomRole::class) {
-                $command = new GrantPermissionToCustomRole($this->actorId(), $role->getId(), $permission->getId());
+                $command = $this->grant($role, $permission->getId());
                 $handler = $this->grantHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher);
             } else {
-                $command = new RevokePermissionFromCustomRole($this->actorId(), $role->getId(), $permission->getId());
+                $command = $this->revoke($role, $permission->getId());
                 $handler = $this->revokeHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher);
             }
 
@@ -323,9 +323,9 @@ final class CustomRoleMembershipHandlerTest extends TestCase
             $permissionRepository->add($permission);
             $roleRepository->add($role);
             if ($commandClass === GrantPermissionToCustomRole::class) {
-                $command = new GrantPermissionToCustomRole($this->actorId(), $role->getId(), $permission->getId());
+                $command = $this->grant($role, $permission->getId());
             } else {
-                $command = new RevokePermissionFromCustomRole($this->actorId(), $role->getId(), $permission->getId());
+                $command = $this->revoke($role, $permission->getId());
             }
 
             $eventDispatcher = new InMemoryEventDispatcher(
@@ -392,7 +392,7 @@ final class CustomRoleMembershipHandlerTest extends TestCase
             );
             $roleRepository->add($role);
             $eventDispatcher = new InMemoryEventDispatcher();
-            $command = new GrantPermissionToCustomRole($this->actorId(), $role->getId(), $permission->getId());
+            $command = $this->grant($role, $permission->getId());
             $failure = $this->captureFailure(
                 $this->grantHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher)->handle(...),
                 $command
@@ -456,7 +456,7 @@ final class CustomRoleMembershipHandlerTest extends TestCase
         $role = $this->role();
         $roleRepository->add($role);
         $eventDispatcher = new InMemoryEventDispatcher();
-        $command = new GrantPermissionToCustomRole($this->actorId(), $role->getId(), $permission->getId());
+        $command = $this->grant($role, $permission->getId());
 
         $failure = $this->captureFailure(
             $this->grantHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher)->handle(...),
@@ -502,7 +502,12 @@ final class CustomRoleMembershipHandlerTest extends TestCase
                 );
                 self::assertTrue($permissionRepository->replace($permission, $protected));
                 $eventDispatcher = new InMemoryEventDispatcher();
-                $command = new GrantPermissionToCustomRole($actorId, $role->getId(), $permission->getId());
+                $command = new GrantPermissionToCustomRole(
+                    $actorId,
+                    $role->getId(),
+                    $permission->getId(),
+                    $role->getRevision()
+                );
                 $failure = $this->captureFailure(
                     $this->grantHandler(
                         $roleRepository,
@@ -527,22 +532,32 @@ final class CustomRoleMembershipHandlerTest extends TestCase
         $role = $this->role([$permissionId]);
         $cases = [
             [
-                new GrantPermissionToCustomRole($this->actorId(), RoleId::generate(), $permissionId),
+                new GrantPermissionToCustomRole(
+                    $this->actorId(),
+                    RoleId::generate(),
+                    $permissionId,
+                    $role->getRevision()
+                ),
                 null,
                 $permission
             ],
             [
-                new GrantPermissionToCustomRole($this->actorId(), $role->getId(), PermissionId::generate()),
+                $this->grant($role, PermissionId::generate()),
                 $role,
                 null
             ],
             [
-                new RevokePermissionFromCustomRole($this->actorId(), RoleId::generate(), $permissionId),
+                new RevokePermissionFromCustomRole(
+                    $this->actorId(),
+                    RoleId::generate(),
+                    $permissionId,
+                    $role->getRevision()
+                ),
                 null,
                 $permission
             ],
             [
-                new RevokePermissionFromCustomRole($this->actorId(), $role->getId(), PermissionId::generate()),
+                $this->revoke($role, PermissionId::generate()),
                 $role,
                 null
             ]
@@ -591,20 +606,26 @@ final class CustomRoleMembershipHandlerTest extends TestCase
         foreach ([true, false] as $wrongRole) {
             $requestedRole = RoleId::generate();
             $requestedPermission = PermissionId::generate();
+            $role = $this->role();
             $roleRepository = $this->createMock(RoleRepository::class);
-            $roleRepository->method('getById')->willReturn($this->role());
+            $roleRepository->method('getById')->willReturn($role);
             $roleRepository->expects(self::never())->method('replace');
             $permissionRepository = $this->createMock(PermissionRepository::class);
             if ($wrongRole) {
                 $permissionRepository->expects(self::never())->method('getById');
             } else {
-                $requestedRole = $this->role()->getId();
+                $requestedRole = $role->getId();
                 $permissionRepository->expects(self::once())->method('getById')->willReturn($this->permission());
             }
 
             $eventDispatcher = new InMemoryEventDispatcher();
             $unitOfWork = new InMemoryUnitOfWork();
-            $command = new GrantPermissionToCustomRole($this->actorId(), $requestedRole, $requestedPermission);
+            $command = new GrantPermissionToCustomRole(
+                $this->actorId(),
+                $requestedRole,
+                $requestedPermission,
+                $role->getRevision()
+            );
             $failure = $this->captureFailure(
                 $this->grantHandler($roleRepository, $permissionRepository, $unitOfWork, $eventDispatcher)->handle(...),
                 $command
@@ -626,8 +647,8 @@ final class CustomRoleMembershipHandlerTest extends TestCase
             new DateTimeImmutable('2026-08-22T00:00:00+00:00')
         );
         $commands = [
-            new GrantPermissionToCustomRole($this->actorId(), $role->getId(), PermissionId::generate()),
-            new RevokePermissionFromCustomRole($this->actorId(), $role->getId(), $permission->getId()),
+            $this->grant($role, PermissionId::generate()),
+            $this->revoke($role, $permission->getId()),
             new RemoveCustomRole($this->actorId(), $role->getId(), $role->getRevision())
         ];
 
@@ -682,8 +703,8 @@ final class CustomRoleMembershipHandlerTest extends TestCase
         $roleWithPermission = $this->role([$permission->getId()]);
         $emptyRole = $this->role();
         $commands = [
-            new GrantPermissionToCustomRole($this->actorId(), $this->role()->getId(), $permission->getId()),
-            new RevokePermissionFromCustomRole($this->actorId(), $roleWithPermission->getId(), $permission->getId()),
+            $this->grant($emptyRole, $permission->getId()),
+            $this->revoke($roleWithPermission, $permission->getId()),
             new RemoveCustomRole($this->actorId(), $emptyRole->getId(), $emptyRole->getRevision())
         ];
 
@@ -795,10 +816,11 @@ final class CustomRoleMembershipHandlerTest extends TestCase
         $permissionRepository = new InMemoryPermissionRepository();
         $permissionRepository->add($permission);
 
+        $role = $this->role();
         $commands = [
-            new GrantPermissionToCustomRole($this->actorId(), RoleId::generate(), $permission->getId()),
-            new RevokePermissionFromCustomRole($this->actorId(), RoleId::generate(), $permission->getId()),
-            new RemoveCustomRole($this->actorId(), RoleId::generate(), RoleRevision::initial())
+            $this->grant($role, $permission->getId()),
+            $this->revoke($role, $permission->getId()),
+            new RemoveCustomRole($this->actorId(), $role->getId(), $role->getRevision())
         ];
 
         foreach ($commands as $command) {
@@ -838,10 +860,11 @@ final class CustomRoleMembershipHandlerTest extends TestCase
         $roleId = RoleId::generate();
         $permissionId = PermissionId::generate();
         $now = new DateTimeImmutable('2026-08-23T12:00:00+00:00');
+        $revision = RoleRevision::initial();
         $messages = [
-            new GrantPermissionToCustomRole($actorId, $roleId, $permissionId),
-            new RevokePermissionFromCustomRole($actorId, $roleId, $permissionId),
-            new RemoveCustomRole($actorId, $roleId, RoleRevision::initial()),
+            new GrantPermissionToCustomRole($actorId, $roleId, $permissionId, $revision),
+            new RevokePermissionFromCustomRole($actorId, $roleId, $permissionId, $revision),
+            new RemoveCustomRole($actorId, $roleId, $revision),
             new CustomRolePermissionGranted($actorId, $roleId, $permissionId, $now),
             new CustomRolePermissionRevoked($actorId, $roleId, $permissionId, $now),
             new CustomRoleRemoved($actorId, $roleId, $now)
@@ -903,6 +926,21 @@ final class CustomRoleMembershipHandlerTest extends TestCase
         $roleRepository->add($role);
 
         return $roleRepository;
+    }
+
+    private function grant(Role $role, PermissionId $permissionId): GrantPermissionToCustomRole
+    {
+        return new GrantPermissionToCustomRole($this->actorId(), $role->getId(), $permissionId, $role->getRevision());
+    }
+
+    private function revoke(Role $role, PermissionId $permissionId): RevokePermissionFromCustomRole
+    {
+        return new RevokePermissionFromCustomRole(
+            $this->actorId(),
+            $role->getId(),
+            $permissionId,
+            $role->getRevision()
+        );
     }
 
     private function grantHandler(

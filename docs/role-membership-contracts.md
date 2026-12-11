@@ -16,8 +16,8 @@ Domain-owned; only the known decision at its owning call is translated. Do not c
 | `CreateCustomRole` | Creates an empty custom Role with fresh incarnation/revision. | Existing ID/name: `StateConflict`; reserved definition: `RuleViolation`. |
 | `RenameCustomRole` | Renames the exact expected Role, or validates an unchanged name without writing. | Missing: `ResourceNotFound`; stale caller revision: `PreconditionFailed`; managed/reserved definition: `RuleViolation`; duplicate name/final CAS loss: `StateConflict`. |
 | `RemoveCustomRole` | Removes the exact expected unreferenced custom Role. | Missing: `ResourceNotFound`; stale caller revision: `PreconditionFailed`; managed Role/known User reference: `RuleViolation`; final state/reference loss: `StateConflict`. |
-| `GrantPermissionToCustomRole` | Adds an authoritative `ADMIN_SAFE` Permission, or validates existing membership. | Missing Role/Permission: `ResourceNotFound`; managed Role/protected Permission: `RuleViolation`; final definition/tier/state loss: `StateConflict`. |
-| `RevokePermissionFromCustomRole` | Removes membership, or validates already-absent membership. | Missing Role/Permission: `ResourceNotFound`; managed Role: `RuleViolation`; final reference/state loss: `StateConflict`. |
+| `GrantPermissionToCustomRole` | Adds an authoritative `ADMIN_SAFE` Permission, or validates existing membership. | Missing Role/Permission: `ResourceNotFound`; stale caller revision: `PreconditionFailed`; managed Role/protected Permission: `RuleViolation`; final definition/tier/state loss: `StateConflict`. |
+| `RevokePermissionFromCustomRole` | Removes membership, or validates already-absent membership. | Missing Role/Permission: `ResourceNotFound`; stale caller revision: `PreconditionFailed`; managed Role: `RuleViolation`; final reference/state loss: `StateConflict`. |
 | `AssignRoleToUser` | Adds the exact authoritative Role, or validates existing assignment. | Missing User/Role: `ResourceNotFound`; final User/reference CAS loss: `StateConflict`. |
 | `RemoveRoleFromUser` | Removes the exact authoritative Role, or validates already-absent assignment. | Missing User/Role: `ResourceNotFound`; final User/reference CAS loss: `StateConflict`. |
 
@@ -37,10 +37,11 @@ messages, causes or traces. This is composition proof, not a new endpoint or MCP
 
 Validate targets and referenced definitions before accepting unchanged intent. Rename checks the caller's exact
 incarnation/revision even for the same name, then `RoleRepository::validateCurrent()` fences complete state through
-transaction completion. Role Permission no-ops retain their Permission reference/tier check and also use that
-complete-state non-writing Role fence. They cannot accept an earlier snapshot after another Role writer wins.
+transaction completion. Role Permission grant and revoke also check the caller's exact revision before either a
+change or a no-op. No-ops retain their Permission reference/tier checks and the same complete-state non-writing
+Role fence. A failed final fence is a state conflict, not a stale caller expectation.
 User membership retains reserved-identity validation, the final non-writing Role-reference check for no-ops and
-complete expected User/replacement CAS for changes. No new caller revision is added to membership Commands.
+complete expected User/replacement CAS for changes. User membership Commands have no caller revision input.
 
 A no-op writes nothing, changes no timestamp or revision and publishes no mutation fact. Real Role changes advance
 one shared Role revision; real User membership changes advance only the User authorization-assignment revision.
@@ -52,6 +53,15 @@ Every writer still shares transaction-duration identity/name, tier, registration
 [Role revision/all-writer contracts](role-revisions.md), [Permission eligibility](permission-tiers.md) and
 [registration admission](user-registration.md). A preliminary read is not final admission. Consumers qualify their
 actual connection, locks, all writers, rollback and both winner orders; package models do not qualify SQL adapters.
+
+## Role Permission caller revision (breaking, Unreleased)
+
+Both Commands now require `RoleRevision $expectedRevision` as the fourth constructor argument after actor, Role
+and Permission IDs. `getExpectedRevision()` returns it; canonical payloads and OpenAPI require the string field
+`expected_revision`. Pass the token the authorized caller confirmed, not a fresh token selected by the server.
+Missing or invalid tokens are rejected. There is no revisionless fallback or automatic stale retry.
+See [exact synchronous outcomes](role-revisions.md#exact-synchronous-role-permission-outcomes-unreleased) for
+returning the revision produced by this request rather than the latest Role revision.
 
 ## Optional Role Permission audit composition
 
@@ -73,7 +83,7 @@ $handler = new GrantPermissionToCustomRoleHandler(
 
 Use the same final argument for revocation. Both Commands still require their existing typed `UserId` actor;
 there is no new nullable actor, ambient identity lookup or fallback identity. Actor attribution supplies no entry
-permission. Current Command/Event payloads and round trips do not change.
+permission. Handler constructors and success Event payloads are unchanged.
 
 After authoritative Role replacement and before commit, the handler explicitly inserts one `ROLE_PERMISSION_GRANTED`
 or `ROLE_PERMISSION_REVOKED` outcome. Its primary subject is the Role; `AuditRolePermissionOutcome` contains the
@@ -169,6 +179,7 @@ Real serialized routing, safe-error composition and persisted behavioral tests s
 Update caller catches directly: Application consumers distinguish `ResourceNotFound`, `PreconditionFailed`,
 `StateConflict` and `RuleViolation`, not the former broad `CustomRoleException`/`UserRoleAssignmentException` handler
 outcomes. Direct Domain calls retain their Domain exceptions. On a failed displayed Role expectation, refresh and
-reconfirm; never silently substitute a current revision. Successful Command payloads, Event payloads and OpenAPI
-shapes are unchanged. Follow [ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md): no old-contract aliases,
-nullable modes or compatibility readers. These are breaking unreleased failure contracts, not a release decision.
+reconfirm; never silently substitute a current revision. The two Role Permission Command payloads and their OpenAPI
+schemas require `expected_revision`; success Event shapes are unchanged. Follow
+[ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md): no old-contract aliases, nullable modes or
+compatibility readers. This is an unreleased contract, not a release decision.

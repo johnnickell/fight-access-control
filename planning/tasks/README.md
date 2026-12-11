@@ -9,6 +9,7 @@ The [Task Board](BOARD.md) is the operational projection.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [TASK-00248](00248-TASK.md) | Qualify AccessControl contracts against the shared PHP rules | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/350 |
+| 2 | [TASK-00250](00250-TASK.md) | Require caller revisions for custom Role Permission changes | — (standalone bug) | in-progress | — | — |
 | 527 | [TASK-00204](00204-TASK.md) | Remove obsolete Rector options | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/291 |
 | 528 | [TASK-00205](00205-TASK.md) | Enforce the TokenSet credential handling contract | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/293 |
 | 529 | [TASK-00206](00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | done | — | https://github.com/johnnickell/fight-access-control/pull/298 |

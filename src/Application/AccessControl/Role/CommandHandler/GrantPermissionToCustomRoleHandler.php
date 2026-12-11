@@ -17,7 +17,9 @@ use Fight\AccessControl\Domain\AccessControl\Permission\PermissionTier;
 use Fight\AccessControl\Domain\AccessControl\Role\Command\GrantPermissionToCustomRole;
 use Fight\AccessControl\Domain\AccessControl\Role\Event\CustomRolePermissionGranted;
 use Fight\AccessControl\Domain\AccessControl\Role\Exception\CustomRoleException;
+use Fight\AccessControl\Domain\AccessControl\Role\Exception\RoleConflictException;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
+use Fight\Common\Application\Error\Exception\PreconditionFailed;
 use Fight\Common\Application\Error\Exception\ResourceNotFound;
 use Fight\Common\Application\Error\Exception\RuleViolation;
 use Fight\Common\Application\Error\Exception\StateConflict;
@@ -98,6 +100,15 @@ final readonly class GrantPermissionToCustomRoleHandler implements CommandHandle
 
                     if ($permission->getTier() !== PermissionTier::ADMIN_SAFE) {
                         throw new RuleViolation('The permission is not eligible for a custom role.');
+                    }
+
+                    try {
+                        $role->assertRevision($command->getExpectedRevision());
+                    } catch (RoleConflictException $roleConflictException) {
+                        throw new PreconditionFailed(
+                            'The expected Role revision is no longer current.',
+                            previous: $roleConflictException
+                        );
                     }
 
                     if (!$this->roleRepository->validateCustomPermissionGrant($permission)) {

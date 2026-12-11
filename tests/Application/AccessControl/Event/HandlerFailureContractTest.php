@@ -281,7 +281,13 @@ final class HandlerFailureContractTest extends TestCase
             ]));
         }
 
-        if (in_array($handlerClass, [Role\RenameCustomRoleHandler::class, Role\RemoveCustomRoleHandler::class], true)) {
+        $roleRevisionHandlers = [
+            Role\GrantPermissionToCustomRoleHandler::class,
+            Role\RemoveCustomRoleHandler::class,
+            Role\RenameCustomRoleHandler::class,
+            Role\RevokePermissionFromCustomRoleHandler::class
+        ];
+        if (in_array($handlerClass, $roleRevisionHandlers, true)) {
             $data['expected_revision'] = $id.':1';
         }
 

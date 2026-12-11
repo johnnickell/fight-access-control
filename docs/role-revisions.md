@@ -1,6 +1,7 @@
 # Role caller revisions
 
-Current-contract capability published in [v0.8.0](release-0.8.0.md), not part of v0.7.0.
+Caller revisions for rename and remove first shipped in [v0.8.0](release-0.8.0.md). The new requirement for
+Permission grant and revoke is Unreleased.
 Role revisions identify state, not authority. Consumers continue to protect
 all HTTP, CLI, worker and direct command-bus entry points, including no-ops, and own actor provenance, target/tenant
 scope, last-admin policy, destructive confirmation, response mapping and safe logs under
@@ -11,41 +12,62 @@ scope, last-admin policy, destructive confirmation, response mapping and safe lo
 Both `GetRoleById` and `ListRoles` return `RoleView` with required `revision` and typed `getRevision(): RoleRevision`.
 Keep that exact value with the Role state displayed for editing or removal confirmation. `RenameCustomRole` now
 requires `(actorId, roleId, name, expectedRevision)`; `RemoveCustomRole` requires
-`(actorId, roleId, expectedRevision)`. Their named `getExpectedRevision()` and canonical `expected_revision` string
-field carry the same value. Parse it with `RoleRevision::fromString()`, never derive it from a later storage read.
+`(actorId, roleId, expectedRevision)`. `GrantPermissionToCustomRole` and `RevokePermissionFromCustomRole` now
+require `(actorId, roleId, permissionId, expectedRevision)`, a breaking change. All four Commands expose the typed
+`getExpectedRevision()` and require the canonical `expected_revision` string. Parse it with
+`RoleRevision::fromString()`, never derive it from a later storage read.
 Missing, non-string and malformed values reject without fallback.
 
 A canonical revision looks like `11111111-1111-4111-8111-111111111111:1`: a lowercase random UUID-v4 incarnation,
 a colon and an unpadded decimal sequence from **1 through 999999999**. Treat it as one opaque, case-sensitive string
 in transports/UI. OpenAPI `Fight.AccessControl.RoleRevision` describes the same grammar and bounds; the Role View,
-rename and removal components reference it. Collection and optional JSend success composition remain unchanged.
-No endpoint, transport status or error envelope is supplied.
+rename, removal, grant and revoke components reference it. Collection and optional JSend success composition
+remain unchanged. The package supplies no endpoint, transport status or error envelope for these commands.
 
 A matching token permits only an otherwise legal operation. Missing Roles, managed/reserved identities, colliding
-names, invalid membership and live references still reject. A stale token, including a stale same-name request,
-raises Common Application `PreconditionFailed` at the Command boundary (Unreleased). Direct Domain revision checks
-retain `RoleConflictException` (a `CustomRoleException`). A lost final expected-state/reference fence raises
-Application `StateConflict`; the preliminary comparison does not replace final atomic admission. See the complete
-[Role and User membership contract](role-membership-contracts.md) for deliberate failures versus internal faults.
-On a failed expectation, refresh the
-current Role, display the new state and obtain fresh intent/confirmation. **Never silently substitute a newer token
-or automatically retry stale intent.** A token is neither a credential nor permission.
+names, invalid membership and live references still reject. A stale token fails with Common Application
+`PreconditionFailed`, even for a same-name rename, an already-held grant or an already-absent revocation. Direct
+Domain revision checks retain `RoleConflictException` (a `CustomRoleException`). A lost final state or reference
+fence raises Application `StateConflict`; the preliminary comparison does not replace final atomic admission. See
+[Role and User membership contracts](role-membership-contracts.md) for deliberate failures versus internal faults.
+On a failed expectation, refresh the Role, display the new state and obtain fresh confirmation. **Never silently
+substitute a newer token or automatically retry stale intent.** A token is neither a credential nor permission.
 
 A valid same-name rename validates/fences the complete current snapshot without writing, changing timestamps or
-revision, or publishing success. Membership desired-state retries retain their existing no-write/no-success behavior
-and required Permission/reference guards, plus non-writing complete Role-state validation through transaction
-completion (Unreleased); they have no new caller-token input. Every real custom rename or
-Permission grant/revoke advances exactly once. Managed creation/reconciliation/removal uses the same incarnation
+revision, or publishing success. A grant or revocation that matches the caller's revision but does not change
+membership also writes nothing and publishes no success. It retains the required Permission checks and non-writing
+complete Role-state fence through transaction completion. Every real custom rename or Permission grant/revoke
+advances exactly once. Managed creation/reconciliation/removal uses the same incarnation
 and revision rules. Unchanged managed definitions retain their state; the existing policy-level reconciliation
 notification semantics are unchanged. Reads and User Role assignments do not advance Role state.
+
+## Exact synchronous Role Permission outcomes (Unreleased)
+
+If an HTTP caller needs this request's exact resulting revision, the host must qualify its actual read projection,
+synchronous Command bus and transaction wiring before using this rule:
+
+1. After admitting the caller for the operation and target, use `GetRoleById` for the exact Role. Use one coherent
+   `RoleView` with the Permission membership and revision from the same state. Require its revision to equal the
+   caller's token. A mismatched or incoherent view cannot establish this request's outcome. Do not substitute a
+   newer token or combine membership and revision from separate reads.
+2. Use that membership to tell whether the grant or revocation would change it. Dispatch the Command with the
+   caller's token, including an apparent no-op: only the handler performs the final checks and fences.
+3. Only after confirmed synchronous success, return the original token for a no-op or `RoleRevision::next()`
+   applied to the original token for a change. Do not read the Role again after dispatch to build the response.
+   A competing writer can advance the Role after this commit without changing this request's result.
+
+Do not report success on a throw, uncertain commit or queue acceptance. Commit acknowledgement or post-commit
+publication can fail even if the mutation persisted. Reconcile separately under current authorization; a later
+read is current state, not this request's exact committed result. The package still supplies a void Command bus
+contract, not an HTTP endpoint, response shape or new result API.
 
 ## Serialized input types (Unreleased)
 
 Role Commands, Events and identity Queries require string identities/names; Event timestamps must be nonempty
-strings rather than values coerced to strings or an implicit current time. Rename/remove still parse the required
-revision through `RoleRevision`, with its existing typed rejection. Canonical serialized fields and valid round trips
-are unchanged. `ListRoles` and `ListPermissions` require integer bounds and a string-field/string-direction ordering
-map when decoded; this does not change the existing Pagination object's bounds/normalization semantics.
+strings rather than values coerced to strings or an implicit current time. Rename, remove, grant and revoke all
+parse the required revision through `RoleRevision`, with its existing typed rejection. `ListRoles` and
+`ListPermissions` require integer bounds and a string-field/string-direction ordering map when decoded; this does
+not change the existing Pagination object's bounds/normalization semantics.
 Role names must match their complete canonical spelling, without a trailing newline.
 
 Typed membership constructors still take `list<PermissionId>`; returned memberships are independent lists, preserving

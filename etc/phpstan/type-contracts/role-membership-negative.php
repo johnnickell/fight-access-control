@@ -9,10 +9,13 @@ use Fight\AccessControl\Application\AccessControl\Role\CommandHandler\RenameCust
 use Fight\AccessControl\Application\AccessControl\Role\CommandHandler\RevokePermissionFromCustomRoleHandler;
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\AssignRoleToUserHandler;
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\RemoveRoleFromUserHandler;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionId;
 use Fight\AccessControl\Domain\AccessControl\Role\Command\GrantPermissionToCustomRole;
 use Fight\AccessControl\Domain\AccessControl\Role\Command\RenameCustomRole;
+use Fight\AccessControl\Domain\AccessControl\Role\Command\RevokePermissionFromCustomRole;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleName;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleRevision;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Domain\Messaging\Command\CommandMessage;
 
@@ -27,7 +30,9 @@ return static function (
     CommandMessage $message,
     UserId $userId,
     RoleId $roleId,
-    RoleName $name
+    RoleName $name,
+    PermissionId $permissionId,
+    RoleRevision $revision
 ): void {
     (static fn (mixed $result): mixed => $result)($create->handle($message));
     (static fn (mixed $result): mixed => $result)($rename->handle($message));
@@ -36,6 +41,8 @@ return static function (
     (static fn (mixed $result): mixed => $result)($revoke->handle($message));
     (static fn (mixed $result): mixed => $result)($assign->handle($message));
     (static fn (mixed $result): mixed => $result)($unassign->handle($message));
-    new GrantPermissionToCustomRole($userId, $roleId, $roleId);
+    new GrantPermissionToCustomRole($userId, $roleId, $roleId, $revision);
     new RenameCustomRole($userId, $roleId, $name, 'current');
+    new GrantPermissionToCustomRole($userId, $roleId, $permissionId);
+    new RevokePermissionFromCustomRole($userId, $roleId, $permissionId, 'current');
 };

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Fight\Test\AccessControl\OpenApi;
 
 use DateTimeImmutable;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionId;
+use Fight\AccessControl\Domain\AccessControl\Role\Command\GrantPermissionToCustomRole;
 use Fight\AccessControl\Domain\AccessControl\Role\Command\RemoveCustomRole;
 use Fight\AccessControl\Domain\AccessControl\Role\Command\RenameCustomRole;
+use Fight\AccessControl\Domain\AccessControl\Role\Command\RevokePermissionFromCustomRole;
 use Fight\AccessControl\Domain\AccessControl\Role\Query\RoleView;
 use Fight\AccessControl\Domain\AccessControl\Role\Role;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
@@ -39,14 +42,30 @@ final class RoleRevisionComponentsTest extends TestCase
             new DateTimeImmutable('2030-01-01Z')
         );
         $messages = [
-            'Role'             => RoleView::fromRole($role),
-            'RenameCustomRole' => new RenameCustomRole(
+            'Role'                           => RoleView::fromRole($role),
+            'GrantPermissionToCustomRole'    => new GrantPermissionToCustomRole(
+                UserId::generate(),
+                $role->getId(),
+                PermissionId::generate(),
+                $role->getRevision()
+            ),
+            'RevokePermissionFromCustomRole' => new RevokePermissionFromCustomRole(
+                UserId::generate(),
+                $role->getId(),
+                PermissionId::generate(),
+                $role->getRevision()
+            ),
+            'RenameCustomRole'               => new RenameCustomRole(
                 UserId::generate(),
                 $role->getId(),
                 RoleName::fromString('ROLE_B'),
                 $role->getRevision()
             ),
-            'RemoveCustomRole' => new RemoveCustomRole(UserId::generate(), $role->getId(), $role->getRevision())
+            'RemoveCustomRole'               => new RemoveCustomRole(
+                UserId::generate(),
+                $role->getId(),
+                $role->getRevision()
+            )
         ];
         foreach ($messages as $name => $message) {
             $schema = $schemas['Fight.AccessControl.'.$name];

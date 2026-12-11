@@ -97,12 +97,14 @@ final readonly class MembershipContractFixture
             'grant' => new RoleCommands\GrantPermissionToCustomRole(
                 $actor,
                 $this->role->getId(),
-                $this->permission->getId()
+                $this->permission->getId(),
+                $this->role->getRevision()
             ),
             'revoke' => new RoleCommands\RevokePermissionFromCustomRole(
                 $actor,
                 $this->role->getId(),
-                $this->permission->getId()
+                $this->permission->getId(),
+                $this->role->getRevision()
             ),
             'assign' => new UserCommands\AssignRoleToUser($actor, $this->user->getId(), $this->role->getId()),
             'unassign' => new UserCommands\RemoveRoleFromUser($actor, $this->user->getId(), $this->role->getId()),
