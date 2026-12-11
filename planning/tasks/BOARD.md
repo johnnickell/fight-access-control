@@ -38,6 +38,7 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [TASK-00248](00248-TASK.md) | Qualify AccessControl contracts against the shared PHP rules | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/350 |
+| 1 | [TASK-00249](00249-TASK.md) | Distinguish a wrong current password from lost authority | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/351 |
 | 527 | [TASK-00204](00204-TASK.md) | Remove obsolete Rector options | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/291 |
 | 528 | [TASK-00205](00205-TASK.md) | Enforce the TokenSet credential handling contract | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/293 |
 | 529 | [TASK-00206](00206-TASK.md) | Keep concurrent refreshes from revoking valid sessions | [TICKET-00059](../tickets/00059-TICKET.md) — Keep session refresh and password reset correct under concurrency | done | — | https://github.com/johnnickell/fight-access-control/pull/298 |

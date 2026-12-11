@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking changes
 
+- `PasswordManagement::changePassword()` now throws `CurrentPasswordMismatch` instead of `AuthenticationRequired`
+  for a wrong current password when the expected User authority is still current. Hosts can map just that type to a
+  [field error without signing the User out](docs/user-authentication.md#wrong-current-password-after-session-admission).
+  Missing, ineligible or lost authority still throws `AuthenticationRequired`.
 - `GrantPermissionToCustomRole` and `RevokePermissionFromCustomRole` now require `RoleRevision $expectedRevision`
   as their fourth constructor argument and the canonical `expected_revision` string in serialized input and OpenAPI.
   Stale revisions fail with `PreconditionFailed` even for an apparent no-op. Handler constructors and success Event
