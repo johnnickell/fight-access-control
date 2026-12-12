@@ -1,7 +1,7 @@
 # v0.12.0 release and integration overview
 
-**Prepared on 2026-12-11 (UTC); not yet published.** This is the next breaking pre-v1 minor from `develop`,
-compared with the published [v0.11.1](release-0.11.1.md) patch. PHP 8.5+ and Fight Common `^1.5.1` are unchanged.
+**Published on 2026-12-12 (UTC).** This is a breaking pre-v1 minor from `develop`, compared with the
+[v0.11.1](release-0.11.1.md) patch. PHP 8.5+ and Fight Common `^1.5.1` are unchanged.
 
 ## Changes that require host review
 
@@ -27,7 +27,12 @@ is included.
 
 ## Evidence and consumer checks
 
-This overview documents prepared content, not release acceptance, certification, signature, registry availability,
-or a consumer installation. Before adoption, verify the host's HTTP error mapping, exact Role response token and
-stale dispatch handling, transaction and storage behavior, browser cookie handling, and emitted OpenAPI schemas
-where composed. Package tests do not qualify a host's database, HTTP routes, Command bus or deployment.
+Independent Review and QA accepted the release candidate. The [release merge](https://github.com/johnnickell/fight-access-control/pull/353)
+was freshly certified at `3802c3c34b94b5eb8ad74fe2140d2e35f65698c6`. The signed tag, [immutable GitHub release](https://github.com/johnnickell/fight-access-control/releases/tag/v0.12.0)
+and its attestation were verified. [Packagist](https://packagist.org/packages/johnnickell/fight-access-control#v0.12.0) source
+and archive references match that commit. The tagged overview preserves the preparation checkpoint; this checkout
+records what was verified after publication.
+
+Consumer installation was not tested. Before adoption, verify the host's HTTP error mapping, exact Role response
+token and stale dispatch handling, transaction and storage behavior, browser cookie handling, and emitted OpenAPI
+schemas where composed. Package tests do not qualify a host's database, HTTP routes, Command bus or deployment.

@@ -16,9 +16,7 @@ Permissions while keeping control of your application's infrastructure.
 <!-- release:start -->
 **Release: [v0.12.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.12.0)**
 
-**Status: prepared (not yet published).**
-
-Wait for publication before installing this version.
+**Status: published.**
 
 Requires **PHP 8.5+** and **Fight Common ^1.5.1** (resolved by Composer).
 ```bash

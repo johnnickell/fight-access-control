@@ -250,7 +250,7 @@ clock/provider faults and native contract failures stay internal; do not classif
 
 ### Wrong current password after session admission
 
-This behavior change is part of the [v0.12.0 candidate](release-0.12.0.md), which is not yet published.
+This behavior change first shipped in [v0.12.0](release-0.12.0.md).
 First admit the current session in the host and pass only that authenticated User's ID to `changePassword()`.
 Catch [`Fight\AccessControl\Domain\AccessControl\User\Exception\CurrentPasswordMismatch`](../src/Domain/AccessControl/User/Exception/CurrentPasswordMismatch.php)
 from that call to return a safe error on the current-password field without signing the User out. Map by type,
