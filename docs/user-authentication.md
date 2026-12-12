@@ -1,4 +1,4 @@
-# Synchronous User authentication (Unreleased)
+# Synchronous User authentication
 
 Secret-bearing operations use direct Application capabilities, not serializable Commands or Queries. This is a
 breaking pre-v1 replacement of `User\Security\AuthenticationService`; that class is removed without an alias,
@@ -239,7 +239,7 @@ Each owner emits best-effort `RedactedCommandFailed` with its current
 fully qualified class and method, unchanged allowlisted context and operation-constant text. Notification faults
 cannot replace the primary throwable. Consumers must still sanitize rethrown errors independently.
 
-## Explicit failure and adapter contracts (Unreleased)
+## Explicit failure and adapter contracts
 
 Direct calls use Common Application `AuthenticationRequired` for deliberate unusable credentials,
 missing/ineligible identity or grant, expired/consumed authority and generic password/email refusal, except for
@@ -250,6 +250,7 @@ clock/provider faults and native contract failures stay internal; do not classif
 
 ### Wrong current password after session admission
 
+This behavior change first shipped in [v0.12.0](release-0.12.0.md).
 First admit the current session in the host and pass only that authenticated User's ID to `changePassword()`.
 Catch [`Fight\AccessControl\Domain\AccessControl\User\Exception\CurrentPasswordMismatch`](../src/Domain/AccessControl/User/Exception/CurrentPasswordMismatch.php)
 from that call to return a safe error on the current-password field without signing the User out. Map by type,
@@ -288,9 +289,10 @@ publish independent success facts; enclosing use cases retain rollback/uncertain
 
 Use the Common Application categories above for generic refusals; there is no facade, alias or legacy failure mode.
 `CurrentPasswordMismatch` is a public User exception and does not inherit `AuthenticationRequired`. Domain
-exceptions do not inherit Application exceptions. Common `^1.4.1` supplies the consumed categories and password/token/UoW contracts; no generic UoW upgrade
-is needed. Known callback tuples, timestamps, session IDs and refresh-result/refusal unions use matching local
-annotations. Every callback branch agrees, and no external result is narrowed by such an assertion.
+exceptions do not inherit Application exceptions. The supported Fight Common constraint is `^1.5.1`; it supplies
+these categories and the password, token and Unit of Work contracts. Known callback tuples, timestamps, session IDs
+and refresh-result/refusal unions use matching local annotations. Every callback branch agrees, and no external
+result is narrowed by such an assertion.
 
 Common's opt-in safe HTTP composition produces generic 401/400/403/404/409/422 responses for the deliberate categories
 and 500 for internal faults. Use its public projection/constants, never dependency messages, codes, causes or traces.

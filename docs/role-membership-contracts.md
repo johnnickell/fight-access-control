@@ -1,4 +1,4 @@
-# Role and User membership contracts (Unreleased)
+# Role and User membership contracts
 
 The five Role Commands and two User Role-assignment Commands execute through the configured Common Command bus.
 Every handler returns `void`. A queued/accepted dispatch is not evidence of a committed mutation; asynchronous
@@ -54,13 +54,14 @@ Every writer still shares transaction-duration identity/name, tier, registration
 [registration admission](user-registration.md). A preliminary read is not final admission. Consumers qualify their
 actual connection, locks, all writers, rollback and both winner orders; package models do not qualify SQL adapters.
 
-## Role Permission caller revision (breaking, Unreleased)
+## Role Permission caller revision (breaking in v0.12.0)
 
+This requirement first shipped in [v0.12.0](release-0.12.0.md).
 Both Commands now require `RoleRevision $expectedRevision` as the fourth constructor argument after actor, Role
 and Permission IDs. `getExpectedRevision()` returns it; canonical payloads and OpenAPI require the string field
 `expected_revision`. Pass the token the authorized caller confirmed, not a fresh token selected by the server.
 Missing or invalid tokens are rejected. There is no revisionless fallback or automatic stale retry.
-See [exact synchronous outcomes](role-revisions.md#exact-synchronous-role-permission-outcomes-unreleased) for
+See [exact synchronous outcomes](role-revisions.md#exact-synchronous-role-permission-outcomes) for
 returning the revision produced by this request rather than the latest Role revision.
 
 ## Optional Role Permission audit composition
@@ -182,4 +183,4 @@ outcomes. Direct Domain calls retain their Domain exceptions. On a failed displa
 reconfirm; never silently substitute a current revision. The two Role Permission Command payloads and their OpenAPI
 schemas require `expected_revision`; success Event shapes are unchanged. Follow
 [ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md): no old-contract aliases, nullable modes or
-compatibility readers. This is an unreleased contract, not a release decision.
+compatibility readers.
