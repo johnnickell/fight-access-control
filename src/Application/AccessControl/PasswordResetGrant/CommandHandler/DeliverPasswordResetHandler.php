@@ -21,9 +21,11 @@ use Fight\AccessControl\Domain\AccessControl\Audit\AuditGrantState;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditSubject;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryClaimToken;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryFailure;
+use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\EncryptedCredentialMaterial;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\Exception\CredentialDeliveryTransitionException;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\DeliverPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Event\PasswordResetDeliveryConfirmed;
+use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetDelivery;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrant;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\User\User;
@@ -125,7 +127,7 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
                 $command->getPasswordResetDeliveryId()
             );
             $latest = $this->passwordResetGrantRepository->getLatestByUserId($command->getUserId());
-            if (!$this->isCurrent($grant, $latest, $command) || !$grant->isAuthorizedBy($user)) {
+            if (!$this->isCurrent($grant, $latest, $command) || !$grant->isIssued() || !$grant->isAuthorizedBy($user)) {
                 throw new StateConflict(
                     'The password-reset delivery work is no longer retryable.'
                 );
@@ -166,29 +168,46 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
         CredentialDeliveryClaimToken $claimToken
     ): CredentialDeliveryAttemptResult {
         $delivery = $claimed->getDelivery();
-        $at = $this->clock->now();
-        try {
-            $material = $delivery->materialForClaim($claimToken, $at);
-        } catch (CredentialDeliveryTransitionException $credentialDeliveryTransitionException) {
-            throw new StateConflict(
-                'The password-reset delivery claim is stale.',
-                previous: $credentialDeliveryTransitionException
-            );
-        }
+        $material = $this->materialForLiveClaim($delivery, $claimToken);
 
         try {
             $credential = $this->passwordResetDeliveryCipher->decrypt($material);
-            $outcome = $this->credentialDeliveryProvider->deliver(new CredentialDeliveryInvocation(
+            $invocation = new CredentialDeliveryInvocation(
                 $claimed->purpose(),
                 $delivery->getId()->toString(),
                 $delivery->getEmail(),
                 $credential,
                 null
-            ));
+            );
+        } catch (Throwable) {
+            return CredentialDeliveryAttemptResult::unexpectedFailure();
+        }
+
+        $this->materialForLiveClaim($delivery, $claimToken);
+        try {
+            $outcome = $this->credentialDeliveryProvider->deliver($invocation);
 
             return CredentialDeliveryAttemptResult::fromOutcome($outcome);
         } catch (Throwable) {
             return CredentialDeliveryAttemptResult::unexpectedFailure();
+        }
+    }
+
+    /**
+     * Rejects a stale claim without classifying clock faults as delivery failures
+     */
+    private function materialForLiveClaim(
+        PasswordResetDelivery $delivery,
+        CredentialDeliveryClaimToken $claimToken
+    ): EncryptedCredentialMaterial {
+        $at = $this->clock->now();
+        try {
+            return $delivery->materialForClaim($claimToken, $at);
+        } catch (CredentialDeliveryTransitionException $credentialDeliveryTransitionException) {
+            throw new StateConflict(
+                'The password-reset delivery claim is stale.',
+                previous: $credentialDeliveryTransitionException
+            );
         }
     }
 
@@ -223,9 +242,18 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
                 $command->getPasswordResetDeliveryId()
             );
             $latest = $this->passwordResetGrantRepository->getLatestByUserId($command->getUserId());
+            foreach ([$current, $latest] as $reread) {
+                if (
+                    $reread !== null
+                    && $reread->getDelivery()->getId()->equals($claimed->getDelivery()->getId())
+                    && !$reread->getId()->equals($claimed->getId())
+                ) {
+                    throw new LogicException('The credential repository returned another grant for the same delivery.');
+                }
+            }
+
             if (
                 !$this->isCurrent($current, $latest, $command)
-                || !$current->isAuthorizedBy($user)
                 || $current->getRevision() !== $claimed->getRevision()
             ) {
                 throw new StateConflict(
@@ -233,8 +261,12 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
                 );
             }
 
-            if (!$current->getDelivery()->sameStateAs($claimed->getDelivery())) {
+            if (!$claimed->sameStateAs($current) || !$claimed->sameStateAs($latest)) {
                 throw new LogicException('The credential repository changed claim state without a revision.');
+            }
+
+            if (!$current->isAuthorizedBy($user)) {
+                throw new StateConflict('The password-reset delivery outcome is stale.');
             }
 
             $occurredAt = $this->clock->now();
@@ -340,7 +372,6 @@ final readonly class DeliverPasswordResetHandler implements CommandHandler
             && $latest instanceof PasswordResetGrant
             && $latest->getId()->equals($grant->getId())
             && $latest->getRevision() === $grant->getRevision()
-            && $grant->getUserId()->equals($command->getUserId())
-            && $grant->isIssued();
+            && $grant->getUserId()->equals($command->getUserId());
     }
 }

@@ -68,6 +68,8 @@ final class SynchronousAuditTest extends TestCase
 {
     use SynchronousAuthenticationFixture;
 
+    private const string ISSUED_REFRESH_CREDENTIAL = 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
+
     public static function outcomes(): iterable
     {
         foreach (
@@ -148,7 +150,7 @@ final class SynchronousAuditTest extends TestCase
 
         foreach (
             ['correct-secret', 'new-password', 'ciphertext:', 'new@example.test',
-            self::REFRESH_CREDENTIAL,
+            self::REFRESH_CREDENTIAL, self::ISSUED_REFRESH_CREDENTIAL,
             self::ACTIVATION_CREDENTIAL, self::RESET_CREDENTIAL, self::EMAIL_CHANGE_CREDENTIAL] as $secret
         ) {
             self::assertStringNotContainsString($secret, serialize($evidence->toArray()));
@@ -424,11 +426,11 @@ final class SynchronousAuditTest extends TestCase
             $unitOfWork,
             $clock,
             new FixedLoginThrottle(true),
-            new FixedRefreshCredentialGenerator($this->refreshCredential()),
+            new FixedRefreshCredentialGenerator(RefreshCredential::fromString(self::ISSUED_REFRESH_CREDENTIAL)),
             $passwords,
             $passwords,
             $tokenIssuer,
-            PasswordHash::fromString(password_hash('dummy', PASSWORD_DEFAULT)),
+            PasswordHash::fromString($passwords->hash('dummy')),
             $events,
             $repository
         );
@@ -452,7 +454,7 @@ final class SynchronousAuditTest extends TestCase
             $clock,
             $passwords,
             $passwords,
-            PasswordHash::fromString(password_hash('dummy', PASSWORD_DEFAULT)),
+            PasswordHash::fromString($passwords->hash('dummy')),
             $events,
             $repository
         );

@@ -33,6 +33,10 @@ run_step() {
     fi
 }
 
+read_certification_heading() {
+    CHANGELOG_HEADING="$(run_release_docs check_release_docs.php --heading "${VERSION}")"
+}
+
 verify_openapi_composition() {
     # Reuse the default-suite contract checks instead of a second, drifting schema assertion set.
     "${DOCKER_BIN}" container run --rm \
@@ -48,31 +52,32 @@ write_certification_record() {
     local version="$2"
     local commit="$3"
     local changelog_heading="$4"
-    local certification_path="${target#"${ROOT_DIR}/"}"
 
-    "${DOCKER_BIN}" container run --rm \
-        -v "${ROOT_DIR}:/app:delegated" \
-        -w /app \
-        --user "$("${ID_BIN}" -u):$("${ID_BIN}" -g)" \
-        "${PHP_IMAGE}" \
-        php -r '
-$record = [
-    "version" => $argv[2],
-    "commit" => $argv[3],
-    "changelog_heading" => $argv[4],
-    "clean_checkout" => true,
-    "checks" => [
-        "release_documentation" => "release-docs.log",
-        "openapi_consumer_composition" => "openapi-composition.log",
-        "planning_integrity" => "planning-check.log",
-        "package_quality" => "build.log",
-    ],
-];
-file_put_contents(
-    $argv[1],
-    json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n"
-);
-' "${certification_path}" "${version}" "${commit}" "${changelog_heading}"
+    jq -es --arg version "${version}" --arg commit "${commit}" --arg heading "${changelog_heading}" '
+        def resolution:
+            if type != "array" then error("missing Composer package list")
+            else map(
+                if all(.name, .version; type == "string" and length > 0) then {name, version}
+                else error("missing Composer package name or version") end
+            ) end;
+        if length != 1 then error("expected one Composer lockfile object") else .[0] end |
+        {
+            version: $version,
+            commit: $commit,
+            changelog_heading: $heading,
+            clean_checkout: true,
+            checks: {
+                release_documentation: "release-docs.log",
+                openapi_consumer_composition: "openapi-composition.log",
+                planning_integrity: "build.log",
+                package_quality: "build.log"
+            },
+            resolved_dependencies: {
+                packages: (.packages | resolution),
+                "packages-dev": (."packages-dev" | resolution)
+            }
+        }
+    ' composer.lock > "${target}.tmp" && mv -- "${target}.tmp" "${target}"
 }
 
 if (( $# != 2 )) || [[ "$1" != 'certify' && "$1" != 'check-docs' ]]; then
@@ -85,11 +90,17 @@ if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 
 cd "${ROOT_DIR}"
+source ./bin/.release-docs
 if [[ "$1" == 'check-docs' ]]; then
-    exec python3 scripts/check_release_docs.py "${VERSION}"
+    run_release_docs check_release_docs.php "${VERSION}"
+    exit
 fi
 
-if [[ -n "$("${GIT_BIN}" status --porcelain --untracked-files=all)" ]]; then
+if ! CHECKOUT_STATUS="$("${GIT_BIN}" status --porcelain --untracked-files=all)"; then
+    echo 'bin/release: cannot verify checkout cleanliness before certification.' >&2
+    exit 3
+fi
+if [[ -n "${CHECKOUT_STATUS}" ]]; then
     echo 'bin/release: certification requires a clean checkout.' >&2
     exit 3
 fi
@@ -108,15 +119,21 @@ fi
 
 mkdir -p "${EVIDENCE_DIR}"
 
-run_step 'release documentation' "${EVIDENCE_DIR}/release-docs.log" python3 scripts/check_release_docs.py "${VERSION}"
-ESCAPED_VERSION="${VERSION//./\\.}"
-CHANGELOG_HEADING="$(grep -E "^## \\[${ESCAPED_VERSION}\\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md)"
-run_step 'planning integrity' "${EVIDENCE_DIR}/planning-check.log" ./bin/planning-check
-run_step 'package quality' "${EVIDENCE_DIR}/build.log" ./bin/build
+run_step 'release documentation' "${EVIDENCE_DIR}/release-docs.log" read_certification_heading
+run_step 'package quality' "${EVIDENCE_DIR}/build.log" ./bin/build --force
 PHP_IMAGE="${PHP_IMAGE:-$(./bin/runtime image-name php)}"
 source ./bin/.php-runtime
 admit_php_runtime
 run_step 'OpenAPI consumer composition' "${EVIDENCE_DIR}/openapi-composition.log" verify_openapi_composition
+
+if ! CHECKOUT_STATUS="$("${GIT_BIN}" status --porcelain --untracked-files=all)"; then
+    echo 'bin/release: cannot verify checkout cleanliness after certification checks.' >&2
+    exit 4
+fi
+if [[ -n "${CHECKOUT_STATUS}" ]]; then
+    echo 'bin/release: checkout became dirty during certification.' >&2
+    exit 4
+fi
 
 if [[ "$("${GIT_BIN}" rev-parse --verify HEAD)" != "${COMMIT}" ]]; then
     echo 'bin/release: HEAD changed during certification.' >&2

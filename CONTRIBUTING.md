@@ -81,8 +81,10 @@ successful site.
 At delivery, ask the authorized repository owner to confirm that Pages uses **GitHub Actions** as its source,
 that the `github-pages` environment allows deployment from `main`, and that the intended readers can access the
 site. After changes reach `main` through the existing authorized merge process, match the successful Actions run
-and Pages deployment to the exact `main` commit and open the URL reported by the deployment. Until then, use the
-[repository docs entry point](docs/index.md). The workflow does not change repository settings or branch policy.
+and Pages deployment to the exact `main` commit and open the URL reported by the deployment. The
+[public consumer docs](https://johnnickell.github.io/fight-access-control/) show the last successful deployment;
+use the [repository docs](docs/index.md) for the current checkout. The workflow does not change repository settings
+or branch policy.
 
 Put integration summaries and entry points in the consumer pages. Put detailed behavior in the guide for the
 owning capability and link to it from the site rather than copying it. Use the [project profile](planning/agents/project-profile.md)
@@ -93,14 +95,10 @@ section or link to its historical snapshot, as appropriate.
 
 ## Quality and review
 
-Use the repository-owned `./bin/*` wrappers. Run focused tests while iterating, then run both:
+Use the repository-owned `./bin/*` wrappers. Run focused tests while iterating, then run `./bin/build`.
 
-```bash
-./bin/planning-check
-./bin/build
-```
-
-`./bin/build` is the canonical local completion gate. Its default PHPUnit/native/OpenAPI workload uses a bounded
+`./bin/build` is the canonical local completion gate and validates planning before running or reusing the
+application checks. Its default PHPUnit/native/OpenAPI workload uses a bounded
 512 MiB PHP memory limit, like PHPStan; all suites, fail-on-skipped and exact statement coverage remain mandatory.
 Documentation-only follow-ups may retain a prior full pass
 only under [Testing's verified evidence-reuse rule](docs/engineering/standards/Testing.md#reusing-a-full-gate-result-after-documentation-only-follow-ups),
@@ -112,7 +110,7 @@ requirement from public visibility or a workflow file. Builders do not monitor C
 For type-contract work, run `./bin/type-contracts` during iteration and follow the
 [fixture guide](docs/type-contracts.md) to register exact positive inference and expected-negative diagnostics.
 `bin/quality` requires these product contracts; qualify changes to the runner separately with
-`./bin/exec python3 scripts/qualify_type_contracts.py`, outside default PHPUnit and production coverage.
+`./bin/exec php scripts/qualify_type_contracts.php`, outside default PHPUnit and production coverage.
 Representative fixtures do not establish whole-library correctness or qualify missing Common dispatch/Event APIs.
 
 Coding style composes Fight Common's published PHPCS ruleset through [phpcs.xml](phpcs.xml), with the

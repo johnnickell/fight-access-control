@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Fight\Test\AccessControl\Application\AccessControl\ManagedPolicy\CommandHandler;
 
 use DateTimeImmutable;
+use Fiber;
 use Fight\AccessControl\Application\AccessControl\ManagedPolicy\CommandHandler\ReconcileManagedPolicyHandler;
 use Fight\AccessControl\Application\AccessControl\ManagedPolicy\QueryHandler\PreviewManagedPolicyHandler;
 use Fight\AccessControl\Application\AccessControl\ManagedPolicy\Service\ManagedPolicyPlanner;
+use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\Agent\Agent;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentCredentialId;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
@@ -95,6 +97,102 @@ final class ReconcileManagedPolicyHandlerTest extends TestCase
         $handler->handle(CommandMessage::create($command));
 
         self::assertTrue($unitOfWork->transactionCompleted);
+    }
+
+    public function test_overlapping_applies_cannot_commit_a_mixed_policy(): void
+    {
+        $unit = new InMemoryUnitOfWork();
+        $permissions = new InMemoryPermissionRepository($unit);
+        $roles = new InMemoryRoleRepository($unit);
+        $audit = new InMemoryAuditEvidenceRepository($unit);
+        $planner = new ManagedPolicyPlanner(
+            $permissions,
+            $roles,
+            new InMemoryUserRepository($unit),
+            new InMemoryAgentRepository($unit)
+        );
+        $winnerEvents = new InMemoryEventDispatcher(static function () use ($unit): void {
+            self::assertTrue($unit->transactionCompleted);
+            self::assertFalse($unit->transactionActive);
+        });
+        $otherEvents = new InMemoryEventDispatcher();
+        $now = new DateTimeImmutable('2026-08-23T12:00:00+00:00');
+        $pausingClock = $this->createStub(Clock::class);
+        $pausingClock->method('now')->willReturnCallback(static function () use ($unit, $now): DateTimeImmutable {
+            $unit->suspendBeforeFirstWrite();
+
+            return $now;
+        });
+        $winner = new ReconcileManagedPolicyHandler(
+            $permissions,
+            $roles,
+            $planner,
+            $unit,
+            $winnerEvents,
+            $pausingClock,
+            $audit
+        );
+        $other = new ReconcileManagedPolicyHandler(
+            $permissions,
+            $roles,
+            $planner,
+            $unit,
+            $otherEvents,
+            new FixedClock($now),
+            $audit
+        );
+        $winnerPermission = $this->permissionId(101);
+        $winnerRole = $this->roleId(201);
+        $otherPermission = $this->permissionId(102);
+        $otherRole = $this->roleId(202);
+        $winnerPolicy = new ManagedPolicy([
+            new ManagedPermissionDefinition(
+                $winnerPermission,
+                PermissionName::fromString('VIEW_REPORTS'),
+                PermissionTier::ADMIN_SAFE
+            )
+        ], [new ManagedRoleDefinition($winnerRole, RoleName::fromString('ROLE_REPORT_VIEWER'), [$winnerPermission])]);
+        $otherPolicy = new ManagedPolicy([
+            new ManagedPermissionDefinition(
+                $otherPermission,
+                PermissionName::fromString('EDIT_REPORTS'),
+                PermissionTier::ADMIN_SAFE
+            )
+        ], [new ManagedRoleDefinition($otherRole, RoleName::fromString('ROLE_REPORT_EDITOR'), [$otherPermission])]);
+        $winnerMessage = CommandMessage::create(new ReconcileManagedPolicy($winnerPolicy, SystemId::generate()));
+        $otherMessage = CommandMessage::create(new ReconcileManagedPolicy($otherPolicy, SystemId::generate()));
+
+        $firstApply = new Fiber(static fn () => $winner->handle($winnerMessage));
+        $firstApply->start();
+        self::assertTrue($firstApply->isSuspended());
+        self::assertSame([], $permissions->getManaged());
+        self::assertSame([], $roles->getManaged());
+        $stateConflict = null;
+        try {
+            $other->handle($otherMessage);
+        } catch (StateConflict $stateConflict) {
+            self::assertSame([], $permissions->getManaged());
+            self::assertSame([], $roles->getManaged());
+            self::assertSame([], $audit->all());
+        } finally {
+            $firstApply->resume();
+        }
+
+        self::assertEquals([$winnerPermission], array_map(
+            static fn (Permission $permission): PermissionId => $permission->getId(),
+            $permissions->getManaged()
+        ));
+        self::assertEquals([$winnerRole], array_map(
+            static fn (Role $role): RoleId => $role->getId(),
+            $roles->getManaged()
+        ));
+        self::assertEquals([$winnerPermission], $roles->getById($winnerRole)?->getPermissionIds());
+        self::assertInstanceOf(StateConflict::class, $stateConflict);
+        self::assertCount(2, $audit->all());
+        self::assertCount(1, $otherEvents->events());
+        self::assertInstanceOf(CommandFailedEvent::class, $otherEvents->events()[0]);
+        self::assertCount(1, $winnerEvents->events());
+        self::assertInstanceOf(ManagedPolicyReconciled::class, $winnerEvents->events()[0]);
     }
 
     public function test_it_applies_the_literal_preview_plan_atomically_and_preserves_custom_state(): void

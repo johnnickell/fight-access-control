@@ -57,7 +57,8 @@ final class InMemoryUserRepository implements UserRepository
         private readonly ?Closure $afterAddWithRoleAssignments = null,
         private readonly ?Closure $beforeReplacePendingRegistration = null,
         private readonly ?Closure $beforeValidateRecoveryAuthority = null,
-        private readonly ?Closure $beforeReplaceLifecycleState = null
+        private readonly ?Closure $beforeReplaceLifecycleState = null,
+        private readonly ?Closure $beforeReplaceAuthenticationAuthorityAndAddRefreshSession = null
     ) {
         $this->state = $state ?? new InMemoryUserRepositoryState();
         $this->authenticationAuthorityFenceOwner = $unitOfWork ?? new stdClass();
@@ -247,6 +248,7 @@ final class InMemoryUserRepository implements UserRepository
         User $replacement,
         RefreshSession $refreshSession
     ): bool {
+        $this->beforeReplaceAuthenticationAuthorityAndAddRefreshSession?->__invoke();
         if (!$this->acquireAuthenticationAuthorityFence($expected)) {
             return false;
         }
@@ -265,8 +267,11 @@ final class InMemoryUserRepository implements UserRepository
 
         $releaseAfterOperation = $this->holdAuthenticationAuthorityFenceThroughCompletion($expected->getId());
         try {
+            if (!$this->refreshSessionRepository->addAsPartOfAuthenticationAuthorityReplacement($refreshSession)) {
+                return false;
+            }
+
             $this->replaceAt($index, $replacement);
-            $this->refreshSessionRepository->addAsPartOfAuthenticationAuthorityReplacement($refreshSession);
         } finally {
             if ($releaseAfterOperation) {
                 $this->releaseAuthenticationAuthorityFence($expected->getId());

@@ -33,6 +33,7 @@ use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
+use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Application\Messaging\Event\EventDispatcher;
 use Fight\Common\Application\Repository\TransactionalUnitOfWork;
 use Fight\Common\Domain\Exception\DomainException;
@@ -66,6 +67,8 @@ final readonly class SessionLifecycle
 
     /**
      * Validates a refresh credential and returns a rotation or bounded-conflict outcome
+     *
+     * @throws StateConflict When both replacements are rejected while the predecessor remains authoritative
      */
     public function refresh(
         #[SensitiveParameter] string $refreshCredential,
@@ -77,7 +80,6 @@ final readonly class SessionLifecycle
                 $refreshCredential,
                 $actorId
             ): RefreshResult|AuthenticationRequired {
-                $authenticatedAt = $this->clock->now();
                 $credential = $this->presentedCredential($refreshCredential);
                 $refreshSession = $this->refreshSessionRepository->getByCredential($credential);
                 if ($refreshSession !== null && !$refreshSession->matchesCredential($credential)) {
@@ -99,32 +101,57 @@ final readonly class SessionLifecycle
                         $refreshSession,
                         $user,
                         $credential,
-                        $authenticatedAt,
                         $actorId
                     );
                 }
 
                 $user = $this->userRepository->getById($refreshSession->getUserId());
+                $authenticatedAt = $this->clock->now();
                 $this->assertAuthoritativeSession($refreshSession, $user, $authenticatedAt);
-                $rotatedCredential = $this->refreshCredentialGenerator->generate();
-                $proposedIdleExpiry = $this->tokenPolicy->refreshIdleExpiresAt(
-                    $authenticatedAt,
-                    $refreshSession->isRemembered()
-                );
-                $absoluteExpiry = $refreshSession->getAbsoluteExpiresAt();
-                $idleExpiry = $proposedIdleExpiry < $absoluteExpiry ? $proposedIdleExpiry : $absoluteExpiry;
-                $rotatedSession = $refreshSession->rotate($rotatedCredential, $authenticatedAt, $idleExpiry);
-                if (!$this->refreshSessionRepository->replace($refreshSession, $rotatedSession)) {
-                    $observedAt = $this->clock->now();
+                $canRetry = true;
+                while (true) {
+                    $rotatedCredential = $this->refreshCredentialGenerator->generate();
+                    $proposedIdleExpiry = $this->tokenPolicy->refreshIdleExpiresAt(
+                        $authenticatedAt,
+                        $refreshSession->isRemembered()
+                    );
+                    $absoluteExpiry = $refreshSession->getAbsoluteExpiresAt();
+                    $idleExpiry = $proposedIdleExpiry < $absoluteExpiry ? $proposedIdleExpiry : $absoluteExpiry;
+                    $rotatedSession = $refreshSession->rotate($rotatedCredential, $authenticatedAt, $idleExpiry);
+                    if ($this->refreshSessionRepository->replace($refreshSession, $rotatedSession)) {
+                        break;
+                    }
+
                     $currentSession = $this->refreshSessionRepository->getById($refreshSession->getId());
                     if ($currentSession !== null) {
                         SessionRevocationService::assertSameFamily($refreshSession, $currentSession);
-                        if (!$currentSession->isRevoked() && !$currentSession->matchesUsedCredential($credential)) {
-                            throw new LogicException('The rotation retry lost the expected credential history.');
-                        }
                     }
 
-                    return $this->resolveUsedCredential($currentSession, $user, $credential, $observedAt, $actorId);
+                    if (
+                        $currentSession === null
+                        || $currentSession->isRevoked()
+                        || $currentSession->matchesUsedCredential($credential)
+                    ) {
+                        return $this->resolveUsedCredential($currentSession, $user, $credential, $actorId);
+                    }
+
+                    if (
+                        $currentSession->getRevision() !== $refreshSession->getRevision()
+                        || !$currentSession->matchesCredential($credential)
+                    ) {
+                        throw new LogicException('The rotation retry lost the expected credential history.');
+                    }
+
+                    $authenticatedAt = $this->clock->now();
+                    if (!$currentSession->isUsableAt($authenticatedAt)) {
+                        throw new AuthenticationRequired('The refresh session is not authoritative.');
+                    }
+
+                    if (!$canRetry) {
+                        throw new StateConflict('The refresh credential replacement was rejected.');
+                    }
+
+                    $canRetry = false;
                 }
 
                 $this->auditEvidenceRepository?->add(AuditEvidence::record(
@@ -244,9 +271,10 @@ final readonly class SessionLifecycle
         ?RefreshSession $refreshSession,
         ?User $user,
         RefreshCredential $credential,
-        DateTimeImmutable $observedAt,
         UserId|AgentId|SystemId|AnonymousId|null $actorId
     ): RefreshResult|AuthenticationRequired {
+        // The observed session can include a rotation that happened after this request started.
+        $observedAt = $this->clock->now();
         $this->assertAuthoritativeSession($refreshSession, $user, $observedAt);
         if (
             $refreshSession->matchesMostRecentlyUsedCredentialWithin(

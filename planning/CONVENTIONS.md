@@ -54,7 +54,7 @@ explicit-only skills; load the owning instructions when invoked.
 | Current acceptance and applicable QA satisfied, including justified N/A | `/skill:land TASK-NNNNN` within publication authority |
 | QA INCOMPLETE or a genuinely missing brief/runtime/tool/decision | Name the concrete missing input and owner; resume the affected stage after recovery |
 | Stale/wrong-subject/contradictory Review or QA evidence, or uncertain findings | Evidence owner reconciles the subject or obtains independent reassessment; do not guess acceptance or manufacture edits |
-| Initial acceptance lacks only explicitly required hosted proof | Authorized land draft-evidence path, then independent review of the proof; otherwise name missing publication authority |
+| Hosted merge checks are pending | Publish the ready PR with the TASK done, report CI pending and complete guarded cleanup |
 | Accepted candidate plus permitted administrative closeout, final delivery proof pending | Land verifies delivery and the provenance bridge; no recursive status commit or new review solely for delivery |
 | Verified open PR delivered | Human review/merge of the actual PR URL; no automatic merge or next TASK |
 
@@ -149,6 +149,47 @@ to an existing Ticket leaves `ticket` empty and declares `kind: bug` or `kind: c
 order, lifecycle, acceptance, verification, blocker, and optional PR metadata. Do not invent a Ticket or EPIC
 parent for this exception.
 
+## Offline planning toolchain
+
+`./bin/planning-check` and `./bin/archive-planning` use the first runtime that can run the requested mode in
+main or a linked worktree. This order also applies to `--write` and `--apply`:
+
+1. **Host PHP.** Use local `php -n` with your user permissions before contacting Docker. The minimum is stable
+   PHP 8.5.12 on the 8.5 line. PHP parses the arguments before checking support for the requested operation.
+   Help, syntax errors and archive refusals decided from arguments alone need no planning file reads, Git or
+   write access. If an apply needs record reads to decide eligibility, PHP checks for those read capabilities
+   first and reports any refusal before requiring Git or a writer. Preview also needs no Git or write access.
+2. **Running PHP service.** Reuse a compatible service only if its checkout label and source bind match this
+   checkout and a linked checkout has its Git common directory mounted read-only. If the linked checkout's Git
+   locator cannot resolve in the service, Git-backed commands try the prepared image instead. Reads can use a
+   read-only source bind. For a write, the PHP planner identifies the changes before mutation. You need write
+   access to those paths on the host and in the service under your user and group IDs. Unchanged Markdown and
+   views do not need write access.
+3. **Prepared image.** If neither qualifies, use disposable containers from the prepared local image with
+   networking disabled. The checkout and Git metadata start read-only, including when PHP plans a write. The
+   image mounts a linked checkout and its Git common directory at their host paths so relative and absolute
+   Git locators both resolve without changing metadata. Refresh binds only changed views writable. Archive
+   apply also binds changed link files and the directories needed to move the selected records. Other existing
+   files and subtrees in those directories stay read-only. A move can create new entries in its source and
+   destination directories; avoid concurrent edits during apply.
+   Prepare a missing or incompatible image explicitly with `./bin/up --build-only` from main.
+
+For planning validation, refresh and eligible archive applies, each runtime must be able to read Git metadata
+in the selected checkout before it starts the command. If Git can read the metadata but finds that `.runs` is
+not ignored, the planning command reports that validation error without falling back to another runtime.
+
+The commands stay offline and do not build or pull images, start Compose, or install dependencies. They need
+neither Composer nor `vendor/`. Validation, preview, help and rejected arguments do not write. Once a command
+starts, its result is returned directly; a failure does not trigger another runtime.
+
+In a prepared PHP environment, use `php -n scripts/planning_portfolio.php [--write]` or
+`php -n scripts/archive_planning.php` with the same archive arguments listed below. These commands use Git and
+local files; they never call Docker. The shared quality gate uses the direct PHP validator.
+
+Run `php -n scripts/qualify_planning_portfolio.php` in a prepared PHP environment to check Board next-action
+precedence against synthetic records without writing planning files. Qualify archive apply only in a disposable
+checkout without local work or a dependency tree; never apply an archive to live work just to test it.
+
 ## Generated planning views
 
 Task frontmatter is canonical. planning/tasks/README.md, planning/tasks/BOARD.md, EPIC/TICKET child lists, and the
@@ -158,7 +199,10 @@ Roadmap record-status projection are deterministic views. After a planning-recor
     ./bin/planning-check
 
 The write form closes eligible parents and regenerates views; the read-only form validates IDs, parents, dependencies and cycles, local links,
-ignored run space, and view freshness. Do not hand-edit generated rows.
+ignored run space, and view freshness. On a stale-view failure, the check lists affected paths and the checked
+working tree's Git HEAD. In pull request CI, that revision can be a test merge commit rather than the branch tip.
+Integrate the intended base locally, regenerate the views, and review the diff before committing. Do not hand-edit
+generated rows or regenerate them in CI.
 
 The Board has the contract used by /ask-matt: surface a current human decision first and the active TASK when one
 exists; otherwise surface the active TASK, first executable ready TASK, first needs-info TASK, first needs-triage
@@ -185,8 +229,9 @@ review the dry run, then use --apply only after the proposed moves are correct:
 
 The tool fails closed unless selected records are terminal: a TICKET also requires terminal child TASKs, an EPIC also
 requires terminal child TICKETs and TASKs, and a Wayfinder map requires closed decisions, an empty frontier, and an
-implementation handoff. It repairs local Markdown links when applying. After an applied archive, regenerate and
-validate planning views before committing the move.
+implementation handoff. When applying, the tool repairs maintained Markdown links. Archive link repair deliberately
+leaves `.runs`, `var`, and `graphify-out` untouched, so links there may still point to old paths. After an applied
+archive, regenerate and validate planning views before committing the move.
 
 ## Delivery hygiene
 

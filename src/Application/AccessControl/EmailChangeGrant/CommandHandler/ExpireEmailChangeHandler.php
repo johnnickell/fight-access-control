@@ -17,7 +17,9 @@ use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrant;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\Event\EmailChangeExpired;
 use Fight\AccessControl\Domain\AccessControl\User\User;
+use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
+use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Application\Messaging\Command\CommandHandler;
 use Fight\Common\Application\Messaging\Event\EventDispatcher;
 use Fight\Common\Application\Repository\TransactionalUnitOfWork;
@@ -69,13 +71,7 @@ final readonly class ExpireEmailChangeHandler implements CommandHandler
                 $command,
                 $commandMessage
             ): ?EmailChangeExpired {
-                $emailChangeGrant = $this->emailChangeGrantRepository->getLatestByUserId($command->getUserId());
-                if (
-                    $emailChangeGrant instanceof EmailChangeGrant
-                    && !$emailChangeGrant->getUserId()->equals($command->getUserId())
-                ) {
-                    throw new LogicException("The credential repository returned another User's generation.");
-                }
+                $emailChangeGrant = $this->getLatestGrant($command->getUserId());
 
                 if (
                     !$emailChangeGrant instanceof EmailChangeGrant
@@ -87,15 +83,28 @@ final readonly class ExpireEmailChangeHandler implements CommandHandler
                 }
 
                 $user = $this->userRepository->getById($command->getUserId());
+                if ($user instanceof User && !$user->getId()->equals($command->getUserId())) {
+                    throw new LogicException('The expired email-change authority has no matching reservation.');
+                }
+
                 if (
                     !$user instanceof User
-                    || !$user->getId()->equals($command->getUserId())
                     || !$emailChangeGrant->matchesReservation(
                         $user->getId(),
                         $user->getPendingEmailChange(),
                         $user->getEmailChangeReservationRevision()
                     )
                 ) {
+                    // Cancellation or replacement may have committed between the grant and User reads.
+                    $currentGrant = $this->getLatestGrant($command->getUserId());
+                    if (
+                        !$currentGrant instanceof EmailChangeGrant
+                        || !$currentGrant->getId()->equals($emailChangeGrant->getId())
+                        || !$currentGrant->isIssued()
+                    ) {
+                        return null;
+                    }
+
                     throw new LogicException('The expired email-change authority has no matching reservation.');
                 }
 
@@ -104,11 +113,11 @@ final readonly class ExpireEmailChangeHandler implements CommandHandler
                 $expiredUser = clone $user;
                 $expiredUser->expireEmailChange($command->getOccurredAt());
                 if (!$this->userRepository->replaceEmailChangeReservation($user, $expiredUser)) {
-                    throw new LogicException('The email-change reservation changed concurrently.');
+                    throw new StateConflict('The email-change reservation changed concurrently.');
                 }
 
                 if (!$this->emailChangeGrantRepository->replace($emailChangeGrant, $expiredGrant)) {
-                    throw new LogicException('Email-change authority changed concurrently.');
+                    throw new StateConflict('Email-change authority changed concurrently.');
                 }
 
                 $this->auditEvidenceRepository?->add(AuditEvidence::record(
@@ -145,5 +154,18 @@ final readonly class ExpireEmailChangeHandler implements CommandHandler
 
             throw $throwable;
         }
+    }
+
+    /**
+     * Returns the latest grant for the requested User
+     */
+    private function getLatestGrant(UserId $userId): ?EmailChangeGrant
+    {
+        $emailChangeGrant = $this->emailChangeGrantRepository->getLatestByUserId($userId);
+        if ($emailChangeGrant instanceof EmailChangeGrant && !$emailChangeGrant->getUserId()->equals($userId)) {
+            throw new LogicException("The credential repository returned another User's generation.");
+        }
+
+        return $emailChangeGrant;
     }
 }

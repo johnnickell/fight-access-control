@@ -1,4 +1,255 @@
-#!/usr/bin/env sh
-set -eu
+#!/usr/bin/env bash
+set -eo pipefail
 cd "$(dirname "$0")/.."
-exec python3 -B scripts/build.py "$@"
+root=$(pwd -P)
+config="$root/etc/local-tooling.json"
+
+incomplete() { printf 'Build incomplete: %s\n' "$*" >&2; exit 1; }
+hold() { incomplete "$@"; }
+source "$root/bin/.host-deadline"
+
+for arg in "$@"; do
+    if [[ "$arg" != --force ]]; then
+        jq -e --arg arg "$arg" '(.build_options // []) | index($arg) != null' "$config" >/dev/null ||
+            incomplete 'Usage: ./bin/build [--force]'
+    fi
+done
+
+# The host wrapper owns checkout admission, Git and Docker calls; PHP owns evidence.
+source "$root/bin/.planning-runtime"
+
+command_from_config() {
+    local rows row
+    rows=$(jq -c --arg key "$1" '(.[$key] // [])[] | @json' "$config")
+    command=()
+    if [[ -n "$rows" ]]; then
+        while IFS= read -r row; do command+=("$(jq -r 'fromjson' <<< "$row")"); done <<< "$rows"
+    fi
+}
+
+tracked_inputs() {
+    local rows row path snapshot paths=(var site etc/docs-site/.venv)
+    if rows=$(jq -c '(.outputs // [])[] | @json' "$config"); then
+        if [[ -n "$rows" ]]; then
+            while IFS= read -r row; do
+                path=$(jq -r 'fromjson' <<< "$row") || { printf 'null\n'; return; }
+                paths+=("$path")
+            done <<< "$rows"
+        fi
+        if snapshot=$(bounded 1800 git ls-files -z -- "${paths[@]}" | jq -Rsc 'split("\u0000")'); then
+            printf '%s\n' "$snapshot"
+            return
+        fi
+    fi
+    printf 'null\n'
+}
+
+guard="$root/var/build.lock.d"
+ready="$root/var/build.ready.d"
+recovery() {
+    printf 'Before removing the build guard, verify the prior wrapper, evidence worker (including any worker container), and all preparation/gate writers have stopped. Then run in Bash:\n  rmdir -- %q\n' "$guard" >&2
+}
+
+umask 077
+[[ ! -L "$root/var" && ! -L "$guard" ]] || incomplete 'Refusing aliased build lock'
+mkdir -p -- "$root/var" || incomplete 'Cannot create build lock parent'
+if ! mkdir -- "$guard"; then
+    [[ ! -L "$root/var" && ! -L "$guard" ]] || incomplete 'Refusing aliased build lock'
+    if [[ -d "$guard" ]]; then
+        recovery
+        incomplete 'Another build owns this checkout lock, or an interrupted build left it behind'
+    fi
+    incomplete 'Cannot acquire checkout build lock'
+fi
+
+pipes=
+worker_container=
+worker_admitted=no
+worker_stopped=yes
+phase_stopped=yes
+interrupted=no
+publish=no
+cleanup() {
+    local status=$?
+    if [[ -n "$pipes" ]]; then
+        if [[ -s "$pipes/worker.err" ]]; then head -c 65536 "$pipes/worker.err" >&2 || :; fi
+        rm -f -- "$pipes/request" "$pipes/reply" "$pipes/worker.err" "$pipes/worker.cid" || :
+        rmdir -- "$pipes" || :
+    fi
+    if [[ "$interrupted:$worker_stopped:$phase_stopped" == no:yes:yes ]] &&
+        [[ ! -L "$root/var" && ! -L "$guard" ]]; then
+        if [[ "$status:$publish" == 0:yes ]]; then
+            # Commit reuse and release the guard in the same final rename.
+            if [[ ! -e "$ready" && ! -L "$ready" ]]; then exec mv -- "$guard" "$ready"; fi
+        elif rmdir -- "$guard"; then
+            exit "$status"
+        fi
+    fi
+    printf 'Build guard retained or release failed: %s\n' "$guard" >&2
+    if [[ -n "$worker_container" ]]; then
+        printf 'Evidence worker container: %s\n' "$worker_container" >&2
+    fi
+    recovery
+    if (( status == 0 )); then exit 1; fi
+    exit "$status"
+}
+trap cleanup EXIT
+trap 'interrupted=yes; exit 130' INT
+trap 'interrupted=yes; exit 143' TERM
+pipes=$(mktemp -d "${TMPDIR:-/tmp}/fight-build.XXXXXXXXXX")
+mkfifo "$pipes/request" "$pipes/reply"
+PHP_IMAGE=
+if host_tooling_php_available; then
+    worker_command=(php)
+else
+    DOCKER_BIN=${DOCKER_BIN:-docker}
+    PHP_IMAGE=$("$DOCKER_BIN" image inspect --format '{{.Id}}' fight-access-control-php) ||
+        incomplete 'Planning tooling image unavailable. Prepare it with ./bin/up --build-only (main).'
+    mount=${root//\"/\"\"}
+    worker_container="fight-build-${pipes##*.}"
+    worker_command=("$DOCKER_BIN" container run -i --rm --pull=never --network=none --read-only --label com.docker.compose.project=
+        --name "$worker_container" --cidfile "$pipes/worker.cid" --cap-drop ALL --security-opt no-new-privileges
+        --mount "type=bind,\"source=$mount\",\"target=$mount\"" --workdir "$root"
+        --user "$(id -u):$(id -g)" --env HOME=/tmp --entrypoint php "$PHP_IMAGE")
+fi
+# Keep the transport in its own host group, with no caller output pipe.
+# Even a transport that cannot be reaped must not delay the caller's EOF.
+worker_stopped=no
+set -m
+"${worker_command[@]}" -n scripts/build_cache.php "$@" < "$pipes/request" > "$pipes/reply" 2> "$pipes/worker.err" &
+worker=$!
+set +m
+exec 7> "$pipes/request" 8< "$pipes/reply"
+
+# The protocol admits only fixed transitions, never worker-supplied commands.
+receive() { IFS= read -r reply <&8 || return; }
+send() { printf '%s\n' "$1" >&7; }
+finish() {
+    local outcome="${1:-1}" worker_status=0
+    exec 7>&- 8<&-
+    wait "$worker" || worker_status=$?
+    confirm_worker_stopped "$worker_status"
+    cat "$pipes/worker.err" >&2 || :
+    rm -f -- "$pipes/worker.err"
+    if (( worker_status != 0 )); then exit "$worker_status"; fi
+    exit "$outcome"
+}
+worker_group_stopped() {
+    local polls="$1"
+    while kill -0 -- "-$worker" 2>/dev/null; do
+        (( polls > 0 )) || return 1
+        polls=$((polls - 1))
+        sleep 0.1
+    done
+}
+confirm_worker_stopped() {
+    local status="$1" state
+    worker_group_stopped 0 || return 0
+    if [[ -n "$worker_container" ]]; then
+        # The protocol carries the gate result; Docker's exit belongs to the worker transport.
+        [[ "$worker_admitted" == yes ]] && (( status < 125 )) || return 0
+        state=$(bounded 5 "$DOCKER_BIN" container ls --all --filter "name=^/$worker_container\$" --format '{{.State}}') || return 0
+        [[ -z "$state" || "$state" == exited || "$state" == dead ]] || return 0
+    fi
+    worker_stopped=yes
+}
+stop_phase_worker() {
+    local outcome='exited after EOF request' transport='host PHP' container='' worker_status=0
+    if [[ -n "$PHP_IMAGE" ]]; then
+        # Read the ID before Docker has a chance to remove its cidfile on exit.
+        if [[ -f "$pipes/worker.cid" ]]; then IFS= read -r container < "$pipes/worker.cid" || :; fi
+        [[ "$container" =~ ^[0-9a-f]{64}$ ]] || container='unknown ID'
+        transport="container $container"
+    fi
+    exec 7>&- 8<&-
+    if ! worker_group_stopped 20; then
+        # Kill only the host transport group; do not proxy TERM to Docker
+        # or infer the container stopped when the client disconnects.
+        kill -KILL -- "-$worker" 2>/dev/null || :
+        outcome='exited after host KILL request'
+        worker_group_stopped 10 || outcome='shutdown not confirmed after host KILL request'
+    else
+        wait "$worker" || worker_status=$?
+        if [[ "$interrupted" == no ]]; then confirm_worker_stopped "$worker_status"; fi
+    fi
+    printf 'Evidence worker group %s: %s (%s).\n' "$worker" "$outcome" "$transport" >&2
+}
+run_phase() {
+    local status=0
+    bounded 1800 "$@" 7>&- 8<&- || status=$?
+    (( status != 0 )) || { phase_stopped=yes; return 0; }
+    if (( status == 124 )); then
+        interrupted=yes
+        printf 'Build incomplete: Command timed out: %s\n' "${*:1:3}" >&2
+    else
+        printf 'Build incomplete: Command failed (exit %s): %s\n' "$status" "${*:1:3}" >&2
+    fi
+    stop_phase_worker
+    exit 1
+}
+receive || finish
+[[ "$reply" == PLAN ]] || incomplete 'Unexpected planning protocol state'
+worker_admitted=yes
+run_phase "$root/bin/planning-check"
+tracked=$(tracked_inputs)
+send "$tracked"
+receive || finish
+rechecked=no
+if [[ "$reply" == RECHECK ]]; then
+    tracked=$(tracked_inputs)
+    send "$tracked"
+    rechecked=yes
+    receive || finish
+fi
+case "$reply" in
+    'HIT '*)
+        [[ "$rechecked" == yes ]] || incomplete 'Cache hit without fresh Git inputs'
+        printf 'Planning validated freshly. Application gate reused: %s\n' "${reply#HIT }"
+        finish 0 ;;
+    'MISS '*) printf 'Build cache miss: %s\n' "${reply#MISS }" ;;
+    *) incomplete 'Unexpected cache protocol state' ;;
+esac
+command_from_config build_prepare
+if (( ${#command[@]} )); then
+    phase_stopped=no
+    run_phase "${command[@]}"
+    tracked=$(tracked_inputs)
+    send "$tracked"
+fi
+receive || finish
+log=${reply#GATE }
+[[ "$reply" == 'GATE '* && "$log" =~ ^\.runs/build/[0-9TZ-]+[a-f0-9]+/build\.log$ ]] || incomplete 'Unexpected gate protocol state'
+command_from_config gate
+(( ${#command[@]} )) || incomplete 'No configured gate'
+completion=${log%/*}/gate.exit
+phase_stopped=no
+set +e
+"${command[@]}" "$completion" 7>&- 8<&- 2>&1 | tee -- "$log" 7>&- 8<&-
+results=("${PIPESTATUS[@]}")
+set -e
+gate_status=${results[0]}
+if (( gate_status == 0 )); then
+    # Only the in-container shell can confirm completion, after waiting for quality to finish.
+    if [[ -f "$completion" && ! -L "$completion" ]] && IFS= read -r reported < "$completion" &&
+        [[ "$reported" =~ ^(0|[1-9][0-9]{0,2})$ ]] && (( reported <= 255 )); then
+        gate_status=$reported
+        phase_stopped=yes
+    else
+        gate_status=1
+        printf 'Build incomplete: Missing or invalid quality gate completion status\n' >&2
+    fi
+fi
+tracked=null
+if (( gate_status == 0 && results[1] == 0 )); then
+    tracked=$(tracked_inputs)
+fi
+result=$(jq -cn --argjson status "$gate_status" --argjson tracked "$tracked" \
+    --argjson log_exit "${results[1]}" '{status:$status,tracked:$tracked,log_exit:$log_exit}')
+send "$result"
+receive || finish
+[[ "$reply" =~ ^RECEIPT\ (0|[1-9][0-9]{0,2})\ (yes|no)$ ]] &&
+    (( BASH_REMATCH[1] <= 255 )) || incomplete 'Unexpected receipt protocol state'
+outcome=${BASH_REMATCH[1]}
+publish=${BASH_REMATCH[2]}
+printf 'Build receipt: %s/%s/receipt.json\n' "$root" "${log%/*}"
+finish "$outcome"

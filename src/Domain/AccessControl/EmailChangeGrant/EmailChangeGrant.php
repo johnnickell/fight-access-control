@@ -80,6 +80,25 @@ class EmailChangeGrant
     }
 
     /**
+     * Returns whether every persisted grant field matches
+     */
+    final public function sameStateAs(self $other): bool
+    {
+        return $this->id->equals($other->id)
+            && $this->userId->equals($other->userId)
+            && hash_equals($this->credentialHash, $other->credentialHash)
+            && $this->expiresAt == $other->expiresAt
+            && $this->emailChangeReservationRevision === $other->emailChangeReservationRevision
+            && $this->requestOrigin->requesterId->equals($other->requestOrigin->requesterId)
+            && $this->requestOrigin->oldMailbox === $other->requestOrigin->oldMailbox
+            && $this->consumedAt == $other->consumedAt
+            && $this->revokedAt == $other->revokedAt
+            && $this->expiredAt == $other->expiredAt
+            && $this->revision === $other->revision
+            && $this->delivery->sameStateAs($other->delivery);
+    }
+
+    /**
      * Returns the aggregate-generation identifier
      */
     public function getId(): EmailChangeGrantId

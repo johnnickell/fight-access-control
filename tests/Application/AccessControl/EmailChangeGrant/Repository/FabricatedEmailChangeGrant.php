@@ -88,6 +88,23 @@ final class FabricatedEmailChangeGrant extends EmailChangeGrant
         );
     }
 
+    public static function withGrantId(EmailChangeGrant $grant, EmailChangeGrantId $id): self
+    {
+        return new self(
+            $id,
+            $grant->getUserId(),
+            $grant->getCredentialHash(),
+            $grant->getExpiresAt(),
+            $grant->getDelivery(),
+            $grant->getEmailChangeReservationRevision(),
+            $grant->getRequestOrigin(),
+            $grant->getConsumedAt(),
+            $grant->getRevokedAt(),
+            $grant->getExpiredAt(),
+            $grant->getRevision()
+        );
+    }
+
     public static function withReservationRevision(EmailChangeGrant $grant, int $revision): self
     {
         return new self(
@@ -97,7 +114,11 @@ final class FabricatedEmailChangeGrant extends EmailChangeGrant
             $grant->getExpiresAt(),
             $grant->getDelivery(),
             $revision,
-            $grant->getRequestOrigin()
+            $grant->getRequestOrigin(),
+            $grant->getConsumedAt(),
+            $grant->getRevokedAt(),
+            $grant->getExpiredAt(),
+            $grant->getRevision()
         );
     }
 

@@ -38,10 +38,11 @@ use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Application\Messaging\Event\EventDispatcher;
 use Fight\Common\Application\Repository\TransactionalUnitOfWork;
 use Fight\Common\Domain\Exception\DomainException;
-use Fight\Common\Domain\Value\Internet\EmailAddress;
 use LogicException;
 use SensitiveParameter;
 use Throwable;
+
+use function Fight\Common\Domain\email;
 
 /**
  * Class UserAuthentication
@@ -88,7 +89,6 @@ final readonly class UserAuthentication
                 $remember,
                 $actorId
             ): array {
-                $authenticatedAt = $this->clock->now();
                 $user = $this->userRepository->getById($userId);
                 $grant = $this->activationGrantRepository->getLatestByUserId($userId);
                 if ($user !== null && !$user->getId()->equals($userId)) {
@@ -105,6 +105,7 @@ final readonly class UserAuthentication
                     throw new AuthenticationRequired('Activation rejected.');
                 }
 
+                $authenticatedAt = $this->clock->now();
                 if (
                     !$user instanceof User
                     || $user->getState() !== UserState::PENDING_ACTIVATION
@@ -137,10 +138,8 @@ final readonly class UserAuthentication
                     $authenticatedAt
                 );
                 $consumedGrant = $grant->consume($authenticatedAt);
-                if (!$this->activationGrantRepository->replace($grant, $consumedGrant)) {
-                    throw new StateConflict('The activation grant changed concurrently.');
-                }
 
+                // Match registration recovery's User-before-grant write order.
                 if (
                     !$this->userRepository->replaceAuthenticationAuthorityAndAddRefreshSession(
                         $user,
@@ -149,6 +148,10 @@ final readonly class UserAuthentication
                     )
                 ) {
                     throw new StateConflict('The invited account changed concurrently.');
+                }
+
+                if (!$this->activationGrantRepository->replace($grant, $consumedGrant)) {
+                    throw new StateConflict('The activation grant changed concurrently.');
                 }
 
                 if ($actorId !== null) {
@@ -204,7 +207,7 @@ final readonly class UserAuthentication
                 $remember
             ): array {
                 try {
-                    $emailAddress = EmailAddress::fromString($email);
+                    $emailAddress = email($email);
                 } catch (DomainException) {
                     throw new AuthenticationRequired('Login rejected.');
                 }

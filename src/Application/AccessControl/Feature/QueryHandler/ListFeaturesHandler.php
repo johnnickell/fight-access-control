@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fight\AccessControl\Application\AccessControl\Feature\QueryHandler;
 
+use Fight\AccessControl\Domain\AccessControl\Feature\Exception\FeatureStateException;
 use Fight\AccessControl\Domain\AccessControl\Feature\FeatureRepository;
 use Fight\AccessControl\Domain\AccessControl\Feature\Query\FeatureView;
 use Fight\AccessControl\Domain\AccessControl\Feature\Query\ListFeatures;
@@ -56,12 +57,33 @@ final readonly class ListFeaturesHandler implements QueryHandler
             throw new DomainException('The Feature page does not match the requested pagination.');
         }
 
+        $features = $page->records()->toArray();
+        $permissionIdsByKey = [];
+        foreach ($features as $feature) {
+            $permissionId = $feature->getPermissionId();
+            $permissionIdsByKey[$permissionId->toString()] ??= $permissionId;
+        }
+
+        $permissionsById = [];
+        if ($permissionIdsByKey !== []) {
+            foreach ($this->permissionRepository->getByIds(array_values($permissionIdsByKey)) as $permission) {
+                $permissionKey = $permission->getId()->toString();
+                if (!isset($permissionIdsByKey[$permissionKey])) {
+                    throw new FeatureStateException('The selected Permission does not match the Feature binding.');
+                }
+
+                if (isset($permissionsById[$permissionKey])) {
+                    throw new FeatureStateException('The Feature page Permission lookup returned a duplicate ID.');
+                }
+
+                $permissionsById[$permissionKey] = $permission;
+            }
+        }
+
         $views = ArrayList::of(FeatureView::class);
-        foreach ($page->records()->toArray() as $feature) {
-            $views->add(FeatureView::fromFeature(
-                $feature,
-                $this->permissionRepository->getById($feature->getPermissionId())
-            ));
+        foreach ($features as $feature) {
+            $permissionKey = $feature->getPermissionId()->toString();
+            $views->add(FeatureView::fromFeature($feature, $permissionsById[$permissionKey] ?? null));
         }
 
         return ResultSet::strict($page->page(), $page->perPage(), $page->totalRecords(), $views);

@@ -16,7 +16,9 @@ use Fight\AccessControl\Domain\AccessControl\Permission\PermissionRepository;
 use Fight\AccessControl\Domain\AccessControl\Role\Command\RevokePermissionFromCustomRole;
 use Fight\AccessControl\Domain\AccessControl\Role\Event\CustomRolePermissionRevoked;
 use Fight\AccessControl\Domain\AccessControl\Role\Exception\CustomRoleException;
+use Fight\AccessControl\Domain\AccessControl\Role\Exception\RoleConflictException;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
+use Fight\Common\Application\Error\Exception\PreconditionFailed;
 use Fight\Common\Application\Error\Exception\ResourceNotFound;
 use Fight\Common\Application\Error\Exception\RuleViolation;
 use Fight\Common\Application\Error\Exception\StateConflict;
@@ -93,6 +95,15 @@ final readonly class RevokePermissionFromCustomRoleHandler implements CommandHan
                         $role->assertCustom();
                     } catch (CustomRoleException $customRoleException) {
                         throw new RuleViolation('The role is not runtime-owned.', previous: $customRoleException);
+                    }
+
+                    try {
+                        $role->assertRevision($command->getExpectedRevision());
+                    } catch (RoleConflictException $roleConflictException) {
+                        throw new PreconditionFailed(
+                            'The expected Role revision is no longer current.',
+                            previous: $roleConflictException
+                        );
                     }
 
                     if (!$role->hasPermission($command->getPermissionId())) {

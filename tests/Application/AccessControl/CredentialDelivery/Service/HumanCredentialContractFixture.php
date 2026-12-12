@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Fight\Test\AccessControl\Application\AccessControl\CredentialDelivery\Service;
 
 use Fight\AccessControl\Application\AccessControl\ActivationGrant\CommandHandler as Activation;
+use Fight\AccessControl\Application\AccessControl\ActivationGrant\Service\InvitationDeliveryCipher;
 use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\CommandHandler as Email;
 use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\Service\EmailChangeAdministrationAuthorization;
+use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\Service\EmailChangeDeliveryCipher;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler as Reset;
+use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\Service\PasswordResetDeliveryCipher;
 use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Command as ActivationCommand;
@@ -41,6 +44,8 @@ final readonly class HumanCredentialContractFixture
 
     public RecordingCredentialDeliveryProvider $provider;
 
+    public InMemoryAuditEvidenceRepository $audit;
+
     public UserId $actorId;
 
     public function __construct(public string $purpose)
@@ -48,6 +53,7 @@ final readonly class HumanCredentialContractFixture
         $this->actorId = UserId::generate();
         $this->state = new ExpiredCredentialFixture($purpose);
         $this->provider = new RecordingCredentialDeliveryProvider();
+        $this->audit = new InMemoryAuditEvidenceRepository($this->state->unitOfWork);
     }
 
     public function command(string $operation): Command
@@ -94,13 +100,16 @@ final readonly class HumanCredentialContractFixture
         ?EmailChangeGrantRepository $email = null,
         ?UserRepository $users = null,
         ?Clock $clock = null,
-        ?EmailChangeAdministrationAuthorization $authorization = null
+        ?EmailChangeAdministrationAuthorization $authorization = null,
+        ?InvitationDeliveryCipher $invitationCipher = null,
+        ?PasswordResetDeliveryCipher $resetCipher = null,
+        ?EmailChangeDeliveryCipher $emailCipher = null
     ): CommandHandler {
         $activation ??= $this->state->activationGrantRepository;
         $reset ??= $this->state->passwordResetGrantRepository;
         $email ??= $this->state->emailChangeGrantRepository;
         $users ??= $this->state->userRepository;
-        $audit = new InMemoryAuditEvidenceRepository($this->state->unitOfWork);
+        $audit = $this->audit;
         $clock ??= new FixedClock($this->state->issuedAt->format('Y-m-d\TH:i:s.uP'));
         $unitOfWork = $this->state->unitOfWork;
         $events = $this->state->eventDispatcher;
@@ -109,7 +118,8 @@ final readonly class HumanCredentialContractFixture
         return match ($operation) {
             'activation.deliver' => new Activation\DeliverUserInvitationHandler(
                 $activation,
-                $unitOfWork, new PrefixInvitationDeliveryCipher(), $this->provider, $clock, $events, $audit
+                $unitOfWork, $invitationCipher ?? new PrefixInvitationDeliveryCipher(), $this->provider,
+                $clock, $events, $audit
             ),
             'activation.expire' => new Activation\ExpireInvitationDeliveryHandler($activation, $unitOfWork, $events),
             'activation.resend' => new Activation\ResendInvitationDeliveryHandler(
@@ -123,7 +133,8 @@ final readonly class HumanCredentialContractFixture
             ),
             'password_reset.deliver' => new Reset\DeliverPasswordResetHandler(
                 $reset,
-                $unitOfWork, new PrefixPasswordResetDeliveryCipher(), $this->provider, $clock, $events, $users, $audit
+                $unitOfWork, $resetCipher ?? new PrefixPasswordResetDeliveryCipher(), $this->provider,
+                $clock, $events, $users, $audit
             ),
             'password_reset.expire' => new Reset\ExpirePasswordResetDeliveryHandler($reset, $unitOfWork, $events),
             'password_reset.request' => new Reset\RequestPasswordResetHandler(
@@ -133,7 +144,8 @@ final readonly class HumanCredentialContractFixture
             ),
             'email_change.deliver' => new Email\DeliverEmailChangeHandler(
                 $email,
-                $unitOfWork, new PrefixEmailChangeDeliveryCipher(), $this->provider, $clock, $events, $audit
+                $unitOfWork, $emailCipher ?? new PrefixEmailChangeDeliveryCipher(), $this->provider,
+                $clock, $events, $audit
             ),
             'email_change.expire' => new Email\ExpireEmailChangeHandler($users, $email, $unitOfWork, $events),
             'email_change.request' => new Email\RequestEmailChangeHandler(

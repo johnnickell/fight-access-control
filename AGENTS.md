@@ -54,6 +54,8 @@ For class placement, dependency selection or collaborator naming, start with the
 [architecture target](docs/engineering/standards/Architecture.md#accesscontrol-placement-and-dependency-rules)
 and [naming rule](docs/engineering/standards/Naming.md#descriptive-collaborators-and-collections).
 The profile distinguishes implemented source from approved follow-ups; approval is not source conformance.
+When implementing or reviewing PHP contracts, use the [package qualification guide](docs/engineering/php-contract-qualification.md)
+for repeatable checks, the registered User command trace and known gaps.
 
 **Build:** one TASK normally owns one PR. Use dependency-ordered SUBTASKs for layer assignments. Features are code-first; bugs start with one failing regression test. Keep domain knowledge with its owner and runtime dependencies behind Domain/Application contracts.
 

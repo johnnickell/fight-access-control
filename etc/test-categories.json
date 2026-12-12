@@ -1197,6 +1197,12 @@
       "reason": "Isolated values, transitions or application behavior with controlled in-memory repositories/security/clock/UoW ports; no real storage, network or process.",
       "methods": {}
     },
+    "Fight\\Test\\AccessControl\\Application\\AccessControl\\RefreshSession\\Repository\\InMemoryRefreshCredentialUniquenessConformanceTest": {
+      "file": "tests/Application/AccessControl/RefreshSession/Repository/InMemoryRefreshCredentialUniquenessConformanceTest.php",
+      "category": "Unit",
+      "reason": "Repository contract behavior with in-memory User and refresh-session repositories and Unit of Work; no real storage.",
+      "methods": {}
+    },
     "Fight\\Test\\AccessControl\\Application\\AccessControl\\RefreshSession\\Repository\\InMemoryRefreshSessionRepositoryTest": {
       "file": "tests/Application/AccessControl/RefreshSession/Repository/InMemoryRefreshSessionRepositoryTest.php",
       "category": "Unit",
@@ -1945,6 +1951,12 @@
       "file": "tests/OpenApi/FeatureComponentsTest.php",
       "category": "Integration",
       "reason": "Executes swagger-php discovery of shipped metadata and generated-schema validation against payloads.",
+      "methods": {}
+    },
+    "Fight\\Test\\AccessControl\\Application\\AccessControl\\User\\Security\\AuthenticationTokenPolicyTest": {
+      "file": "tests/Application/AccessControl/User/Security/AuthenticationTokenPolicyTest.php",
+      "category": "Unit",
+      "reason": "Isolated token policy and date values; no real storage, network or process.",
       "methods": {}
     },
     "Fight\\Test\\AccessControl\\Application\\AccessControl\\User\\Security\\TokenSetTest": {

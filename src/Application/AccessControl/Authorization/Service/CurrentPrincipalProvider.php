@@ -11,7 +11,8 @@ use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrin
  *
  * Resolves and caches the authoritative principal for one request.
  *
- * Consumers must compose a new instance per request and provide only an AuthenticationContextProvider.
+ * For each User request, compose a fresh instance with the consumer's trusted AuthenticationContextProvider
+ * and the package's AuthoritativePrincipalResolver.
  */
 final class CurrentPrincipalProvider
 {

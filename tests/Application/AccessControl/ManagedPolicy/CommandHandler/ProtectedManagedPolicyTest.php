@@ -180,7 +180,12 @@ final class ProtectedManagedPolicyTest extends TestCase
                     new InMemoryEventDispatcher()
                 );
                 $grant->handle(CommandMessage::create(
-                    new GrantPermissionToCustomRole(UserId::generate(), $role->getId(), $permission->getId())
+                    new GrantPermissionToCustomRole(
+                        UserId::generate(),
+                        $role->getId(),
+                        $permission->getId(),
+                        $role->getRevision()
+                    )
                 ));
             }
 
@@ -309,7 +314,12 @@ final class ProtectedManagedPolicyTest extends TestCase
         );
         foreach (
             [
-                [$roleGrant, new GrantPermissionToCustomRole(UserId::generate(), $role->getId(), $permission->getId())],
+                [$roleGrant, new GrantPermissionToCustomRole(
+                    UserId::generate(),
+                    $role->getId(),
+                    $permission->getId(),
+                    $role->getRevision()
+                )],
                 [$agentGrant, new GrantPermissionToAgent(UserId::generate(), $agent->getId(), $permission->getId())]
             ] as [$handler, $command]
         ) {

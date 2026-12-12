@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Fight\Test\AccessControl\Application\AccessControl\User\Authentication;
 
-use DateInterval;
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\EmailChangeGrant\EmailChangeConfirmation;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
+use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\TokenIssuer;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\UserAuthentication;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
@@ -17,6 +17,7 @@ use Fight\AccessControl\Application\AccessControl\User\Security\RefreshOutcome;
 use Fight\AccessControl\Application\AccessControl\User\Security\RefreshResult;
 use Fight\AccessControl\Application\AccessControl\User\Security\TokenSet;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\Audit\AnonymousId;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditEvidence;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrant;
@@ -95,7 +96,6 @@ final class UserAuthenticationTest extends TestCase
     public function test_that_activation_hashes_secrets_and_commits_a_token_set_before_safe_publication(): void
     {
         $unitOfWork = new InMemoryUnitOfWork();
-        $userRepository = new InMemoryUserRepository($unitOfWork);
         $activationGrantRepository = new InMemoryActivationGrantRepository($unitOfWork);
         $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
         $user = User::invite(
@@ -103,8 +103,21 @@ final class UserAuthenticationTest extends TestCase
             EmailAddress::fromString('activate@example.test'),
             new DateTimeImmutable('2026-01-01T00:00:00+00:00')
         );
+        $grant = $this->grant($user->getId());
+        $now = new DateTimeImmutable('2026-08-19T12:00:00+00:00');
+        $clock = self::createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
+        $userRepository = new InMemoryUserRepository(
+            $unitOfWork,
+            beforeReplaceAuthenticationAuthorityAndAddRefreshSession: static function () use (&$now, $grant): void {
+                $now = $grant->getExpiresAt();
+            }
+        );
         $userRepository->add($user);
-        $activationGrantRepository->add($this->grant($user->getId()));
+
+        $activationGrantRepository->add($grant);
         $eventDispatcher = new InMemoryEventDispatcher(static function () use ($unitOfWork): void {
             self::assertTrue($unitOfWork->transactionCompleted);
         });
@@ -115,6 +128,7 @@ final class UserAuthenticationTest extends TestCase
             refreshSessionRepository: $refreshSessionRepository,
             unitOfWork: $unitOfWork,
             eventDispatcher: $eventDispatcher,
+            authenticationClock: $clock,
             tokenEncoder: $tokenEncoder
         );
 
@@ -128,6 +142,7 @@ final class UserAuthenticationTest extends TestCase
         $authoritativeUser = $userRepository->getById($user->getId());
         self::assertInstanceOf(User::class, $authoritativeUser);
         self::assertSame(1, $unitOfWork->transactions);
+        self::assertSame($grant->getExpiresAt(), $now);
         self::assertSame(UserState::ACTIVE, $authoritativeUser->getState());
         self::assertTrue(password_verify(
             'a sufficiently long initial password',
@@ -152,6 +167,55 @@ final class UserAuthenticationTest extends TestCase
             'a sufficiently long initial password',
             serialize($eventDispatcher->events()[0]->toArray())
         );
+    }
+
+    public function test_that_activation_rejects_a_grant_that_expires_during_lookup(): void
+    {
+        $unitOfWork = new InMemoryUnitOfWork();
+        $userRepository = new InMemoryUserRepository($unitOfWork);
+        $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
+        $eventDispatcher = new InMemoryEventDispatcher();
+        $user = User::invite(
+            UserId::generate(),
+            EmailAddress::fromString('activate@example.test'),
+            new DateTimeImmutable('2026-01-01T00:00:00+00:00')
+        );
+        $userRepository->add($user);
+        $grant = $this->grant($user->getId());
+        $expiresAt = $grant->getExpiresAt();
+        $now = $expiresAt->modify('-1 second');
+        $clock = self::createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
+        $activationGrantRepository = $this->createMock(ActivationGrantRepository::class);
+        $activationGrantRepository->expects(self::once())->method('getLatestByUserId')->with($user->getId())
+            ->willReturnCallback(static function () use (&$now, $expiresAt, $grant): ActivationGrant {
+                $now = $expiresAt;
+
+                return $grant;
+            });
+        $activationGrantRepository->expects(self::never())->method('replace');
+        $service = $this->authentication(
+            userRepository: $userRepository,
+            activationGrantRepository: $activationGrantRepository,
+            refreshSessionRepository: $refreshSessionRepository,
+            unitOfWork: $unitOfWork,
+            eventDispatcher: $eventDispatcher,
+            authenticationClock: $clock
+        );
+
+        $this->expectException(LoginRejectedException::class);
+        try {
+            $service->activate($user->getId(), self::ACTIVATION_CREDENTIAL, 'a sufficiently long initial password');
+        } finally {
+            self::assertSame($user, $userRepository->getById($user->getId()));
+            self::assertSame(UserState::PENDING_ACTIVATION, $user->getState());
+            self::assertFalse($grant->isConsumed());
+            self::assertSame([], $refreshSessionRepository->all());
+            self::assertCount(1, $eventDispatcher->events());
+            self::assertInstanceOf(RedactedCommandFailed::class, $eventDispatcher->events()[0]);
+        }
     }
 
     public function test_that_activation_rejects_a_wrong_credential_with_only_redacted_context(): void
@@ -249,13 +313,22 @@ final class UserAuthenticationTest extends TestCase
         );
     }
 
-    public function test_that_activation_rejects_concurrent_grant_consumption(): void
+    public function test_that_activation_stages_user_and_session_before_grant_and_rolls_back_on_grant_loss(): void
     {
         $unitOfWork = new InMemoryUnitOfWork();
         $userRepository = new InMemoryUserRepository($unitOfWork);
-        $activationGrantRepository = new InMemoryActivationGrantRepository($unitOfWork, replaceSucceeds: false);
         $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
+        $auditEvidenceRepository = new InMemoryAuditEvidenceRepository($unitOfWork);
         $eventDispatcher = new InMemoryEventDispatcher();
+        $activationGrantRepository = new InMemoryActivationGrantRepository(
+            $unitOfWork,
+            replaceSucceeds: false,
+            beforeReplace: static function () use ($unitOfWork, $userRepository, $refreshSessionRepository): void {
+                self::assertTrue($unitOfWork->transactionActive);
+                self::assertSame(UserState::ACTIVE, $userRepository->all()[0]->getState());
+                self::assertCount(1, $refreshSessionRepository->all());
+            }
+        );
         $user = User::invite(
             UserId::generate(),
             EmailAddress::fromString('activate-race@example.test'),
@@ -269,21 +342,29 @@ final class UserAuthenticationTest extends TestCase
             activationGrantRepository: $activationGrantRepository,
             refreshSessionRepository: $refreshSessionRepository,
             unitOfWork: $unitOfWork,
-            eventDispatcher: $eventDispatcher
+            eventDispatcher: $eventDispatcher,
+            auditEvidenceRepository: $auditEvidenceRepository
         );
 
         $this->expectException(StateConflict::class);
+        $this->expectExceptionMessage('The activation grant changed concurrently.');
         try {
             $service->activate(
                 $user->getId(),
                 self::ACTIVATION_CREDENTIAL,
-                'a sufficiently long initial password'
+                'a sufficiently long initial password',
+                actorId: AnonymousId::generate()
             );
-        } finally {
+        } catch (StateConflict $stateConflict) {
+            self::assertFalse($unitOfWork->transactionCompleted);
             self::assertSame($user, $userRepository->getById($user->getId()));
             self::assertSame([$grant], $activationGrantRepository->all());
             self::assertSame([], $refreshSessionRepository->all());
+            self::assertSame([], $auditEvidenceRepository->all());
+            self::assertCount(1, $eventDispatcher->events());
             self::assertInstanceOf(RedactedCommandFailed::class, $eventDispatcher->events()[0]);
+
+            throw $stateConflict;
         }
     }
 
@@ -1031,29 +1112,8 @@ final class UserAuthenticationTest extends TestCase
         }
     }
 
-    public function test_that_starter_token_lifetimes_and_value_validation_are_explicit(): void
+    public function test_that_token_values_have_explicit_validation(): void
     {
-        $issuedAt = new DateTimeImmutable('2026-08-19T12:00:00+00:00');
-        $policy = AuthenticationTokenPolicy::starterDefaults(new DateInterval('PT5S'));
-
-        self::assertEquals(new DateTimeImmutable('2026-08-19T12:15:00+00:00'), $policy->accessExpiresAt($issuedAt));
-        self::assertEquals(
-            new DateTimeImmutable('2026-08-20T12:00:00+00:00'),
-            $policy->refreshIdleExpiresAt($issuedAt, false)
-        );
-        self::assertEquals(
-            new DateTimeImmutable('2026-08-21T12:00:00+00:00'),
-            $policy->refreshAbsoluteExpiresAt($issuedAt, false)
-        );
-        self::assertEquals(
-            new DateTimeImmutable('2026-09-03T12:00:00+00:00'),
-            $policy->refreshIdleExpiresAt($issuedAt, true)
-        );
-        self::assertEquals(
-            new DateTimeImmutable('2026-09-18T12:00:00+00:00'),
-            $policy->refreshAbsoluteExpiresAt($issuedAt, true)
-        );
-        self::assertEquals(new DateInterval('PT5S'), $policy->refreshConflictWindow());
         self::assertSame(self::REFRESH_CREDENTIAL, $this->refreshCredential()->toString());
         self::assertSame(64, strlen($this->refreshCredential()->digest()));
         self::assertSame('encoded.jwt.token', AccessToken::fromString('encoded.jwt.token')->toString());

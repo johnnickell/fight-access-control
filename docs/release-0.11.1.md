@@ -1,6 +1,6 @@
 # v0.11.1 release and integration overview
 
-**Prepared on 2026-11-28 (UTC); not yet published.** This patch starts from the published v0.11 line and does not include unrelated `develop` changes.
+**Published on 2026-11-28 (UTC).** This patch starts from the published v0.11 line and does not include unrelated `develop` changes.
 
 ## What changed
 
@@ -10,6 +10,6 @@ There are no required changes to supported getters, the browser or portable resp
 
 ## Evidence and consumer checks
 
-The [original fix](https://github.com/johnnickell/fight-access-control/pull/293) was independently reviewed and tested on `develop`. Release assessment and final-commit certification are separate; this overview does not claim either has happened.
+Independent review and package QA accepted the release candidate. The [release merge](https://github.com/johnnickell/fight-access-control/pull/294) was freshly certified at `2fd910c7d77be645f1f33b45cb2ebc265a89ffa3`. The signed tag, [immutable GitHub release](https://github.com/johnnickell/fight-access-control/releases/tag/v0.11.1) and its attestation were verified. [Packagist](https://packagist.org/packages/johnnickell/fight-access-control#v0.11.1) source and archive references match that commit. Consumer installation was not tested.
 
 Consumers still need to check their real browser cookie delivery and attributes, their explicit portable response path where enabled, and that caches, sessions, queues, serializers and logging systems do not retain or expose credentials. Package tests do not establish these deployment facts.

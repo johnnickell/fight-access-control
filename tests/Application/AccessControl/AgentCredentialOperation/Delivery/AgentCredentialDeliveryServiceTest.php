@@ -261,6 +261,40 @@ final class AgentCredentialDeliveryServiceTest extends TestCase
         }
     }
 
+    /** @return iterable<string, array{int, int}> */
+    public static function claimDeadlineCases(): iterable
+    {
+        yield 'at authorization deadline while material is retained' => [0, 1];
+        yield 'after authorization deadline when retention has ended' => [86398, 2];
+    }
+
+    #[DataProvider('claimDeadlineCases')]
+    public function test_expired_worker_authorization_prevents_claim_changes(int $elapsed, int $claimDelay): void
+    {
+        $env = new DeliveryEnvironment();
+        $env->clock->advance($elapsed);
+        $env->deliveryAuthorization->expiresAt = $env->clock->now()->modify('+1 second');
+        $env->deliveryAuthorization->afterAuthorization = static function () use ($env, $claimDelay): void {
+            $env->clock->advance($claimDelay);
+        };
+        $original = $env->operation();
+        $auditRepository = $env->provisioning->auditEvidenceRepository;
+        $auditCount = count($auditRepository->all());
+
+        $result = $env->service(auditEvidenceRepository: $auditRepository)->deliver(
+            $env->issuance->getKey(),
+            $env->issuance->getDestination(),
+            $env->issuance->getDeliveryId()
+        );
+
+        self::assertSame(AgentDeliveryResult::REJECTED, $result);
+        self::assertSame($original->getStateRevision(), $env->operation()->getStateRevision());
+        self::assertSame($original, $env->operation());
+        self::assertCount($auditCount, $auditRepository->all());
+        self::assertSame(0, $env->decipher->calls);
+        self::assertSame(0, $env->sink->calls);
+    }
+
     /** @return iterable<string, array{string, int}> */
     public static function deadlineStages(): iterable
     {
@@ -412,6 +446,46 @@ final class AgentCredentialDeliveryServiceTest extends TestCase
 
         self::assertSame(AgentDeliveryResult::DELIVERED, $env->deliver());
         self::assertCount(1, $env->provisioning->operationRepository->operations);
+    }
+
+    public function test_first_claim_cannot_extend_retention_at_the_existing_deadline(): void
+    {
+        $env = new DeliveryEnvironment();
+        $env->clock->advance(86400);
+        $env->deliveryAuthorization->expiresAt = $env->clock->now()->modify('+1 hour');
+        $env->decipher->failure = AgentDeliveryFailure::TEMPORARY;
+
+        $sinkChecked = false;
+        $env->sink->afterSupported = static function () use (&$sinkChecked): void {
+            $sinkChecked = true;
+        };
+
+        self::assertSame(AgentDeliveryResult::EXPIRED, $env->deliver(new AgentDeliveryPolicy(retentionSeconds: 90000)));
+        self::assertSame(AgentDeliveryDisposition::EXPIRED, $env->operation()->getDeliveryDisposition());
+        self::assertNull($env->operation()->getMaterial());
+        self::assertEquals(new AgentDeliveryPolicy(), $env->operation()->getDeliveryPolicy());
+        self::assertSame(0, $env->decipher->calls);
+        self::assertFalse($sinkChecked);
+        self::assertSame(0, $env->sink->calls);
+        self::assertSame(0, $env->sink->verifications);
+    }
+
+    public function test_timely_first_claim_pins_retention_for_later_claims(): void
+    {
+        $env = new DeliveryEnvironment();
+        $env->clock->advance(86399);
+        $env->deliveryAuthorization->expiresAt = $env->clock->now()->modify('+1 hour');
+        $env->decipher->failure = AgentDeliveryFailure::TEMPORARY;
+
+        $policy = new AgentDeliveryPolicy(retentionSeconds: 90000);
+
+        self::assertSame(AgentDeliveryResult::RETRYABLE, $env->deliver($policy));
+        self::assertEquals($policy, $env->operation()->getDeliveryPolicy());
+
+        $env->clock->advance(60);
+        $env->decipher->failure = null;
+        self::assertSame(AgentDeliveryResult::DELIVERED, $env->deliver());
+        self::assertEquals($policy, $env->operation()->getDeliveryPolicy());
     }
 
     public function test_competing_claim_and_takeover_cannot_acknowledge_an_old_admission(): void

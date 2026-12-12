@@ -7,6 +7,7 @@ namespace Fight\AccessControl\Application\AccessControl\Authorization\Admission;
 use Fight\AccessControl\Application\AccessControl\Authorization\Service\SecurityContext;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
 use Fight\Common\Application\Error\Exception\PermissionDenied;
+use Fight\Common\Application\Error\Exception\ServerError;
 use LogicException;
 
 /**
@@ -35,7 +36,12 @@ final readonly class PermissionAdmission
             throw new AuthenticationRequired('Request authentication is required.');
         }
 
-        $context = $authority->resolve();
+        try {
+            $context = $authority->resolve();
+        } catch (PermissionDenied $permissionDenied) {
+            throw new ServerError('Request authority resolution failed.', previous: $permissionDenied);
+        }
+
         foreach ($declaration->requirements as $requirement) {
             if (!$context->hasPermission($requirement)) {
                 throw new PermissionDenied('Target permission is required.');

@@ -24,6 +24,7 @@ use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGra
 use Fight\AccessControl\Domain\AccessControl\User\Event\PasswordChanged;
 use Fight\AccessControl\Domain\AccessControl\User\Event\PasswordResetCompleted;
 use Fight\AccessControl\Domain\AccessControl\User\Event\RedactedCommandFailed;
+use Fight\AccessControl\Domain\AccessControl\User\Exception\CurrentPasswordMismatch;
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
@@ -65,6 +66,11 @@ final readonly class PasswordManagement
 
     /**
      * Verifies the authenticated owner before changing their established password
+     *
+     * A wrong password is correctable only when the expected User authority is still current. Missing, ineligible,
+     * stale or lost authority requires authentication instead.
+     *
+     * @throws CurrentPasswordMismatch|AuthenticationRequired When the current password or User authority is rejected
      */
     public function changePassword(
         UserId $authenticatedUserId,
@@ -96,8 +102,16 @@ final readonly class PasswordManagement
                     $currentPassword,
                     $verificationHash->toString()
                 );
-                if (!$isActiveUser || !$credentialsMatch) {
+                if (!$isActiveUser) {
                     throw new AuthenticationRequired('Password change rejected.');
+                }
+
+                if (!$credentialsMatch) {
+                    if (!$this->userRepository->validateRecoveryAuthority($user)) {
+                        throw new AuthenticationRequired('Password change rejected.');
+                    }
+
+                    throw new CurrentPasswordMismatch('The current password is incorrect.');
                 }
 
                 $changedAt = $this->clock->now();
@@ -159,7 +173,6 @@ final readonly class PasswordManagement
                 $plainPassword,
                 $actorId
             ): DateTimeImmutable {
-                $completedAt = $this->clock->now();
                 $user = $this->userRepository->getById($userId);
                 if ($user !== null && !$user->getId()->equals($userId)) {
                     throw new LogicException('The User lookup returned a different identity.');
@@ -186,6 +199,7 @@ final readonly class PasswordManagement
                     throw new AuthenticationRequired('Password reset rejected.');
                 }
 
+                $completedAt = $this->clock->now();
                 if (
                     $user->getState() !== UserState::ACTIVE
                     || !$user->getPasswordHash() instanceof PasswordHash

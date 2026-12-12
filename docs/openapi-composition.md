@@ -34,11 +34,10 @@ composition assertions also run here rather than only during release. No source-
 used. The fixtures use OpenAPI 3.1; generation skips complete-document validation because these component-only
 consumers deliberately define no paths. This is not qualification of a consumer's endpoints or generated clients.
 
-For a release candidate, `./bin/release certify <version>` reuses `tests/OpenApi` for its separate composition log,
-plus planning integrity and the complete package gate. It requires a clean checkout and a matching dated
-`## [<version>] - YYYY-MM-DD` changelog heading, then records the exact `HEAD`
-and command logs under ignored `.runs/`. Certification does not merge, tag, push,
-or publish anything.
+For a release candidate, `./bin/release certify <version>` reuses `tests/OpenApi` for its separate composition log
+and retains planning evidence from the fresh package build. It requires a clean checkout and a matching dated
+`## [<version>] - YYYY-MM-DD` changelog heading. See the [release runbook](releasing.md#check-and-certify) for
+what the certificate records. Certification does not merge, tag, push, or publish anything.
 
 ## Schema sources
 

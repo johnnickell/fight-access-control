@@ -106,7 +106,7 @@ final class SessionRevocationServiceTest extends TestCase
             1,
             false
         );
-        $alreadyRevoked = $this->session($userId)->revoke();
+        $alreadyRevoked = $this->session($userId, str_repeat('b', 64))->revoke();
         $refreshSessionRepository->add($active);
         $refreshSessionRepository->add($expired);
         $refreshSessionRepository->add($alreadyRevoked);
@@ -160,12 +160,12 @@ final class SessionRevocationServiceTest extends TestCase
         };
     }
 
-    private function session(UserId $userId): RefreshSession
+    private function session(UserId $userId, ?string $credential = null): RefreshSession
     {
         return RefreshSession::start(
             RefreshSessionId::generate(),
             $userId,
-            RefreshCredential::fromString(str_repeat('a', 64)),
+            RefreshCredential::fromString($credential ?? str_repeat('a', 64)),
             new DateTimeImmutable('2026-08-19T08:00:00+00:00'),
             new DateTimeImmutable('2026-08-21T08:00:00+00:00'),
             new DateTimeImmutable('2026-08-22T08:00:00+00:00'),

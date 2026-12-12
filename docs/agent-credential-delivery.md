@@ -1,6 +1,6 @@
 # Protected Agent credential delivery (v0.5.0)
 
-[TASK-00051](../planning/tasks/00051-TASK.md) implements one complete protected delivery attempt for an operation
+[TASK-00051](../planning/tasks/archive/00051-TASK.md) implements one complete protected delivery attempt for an operation
 prepared by [provisioning](agent-provisioning-operations.md) or
 [TASK-00048 rotation](agent-rotation-operations.md). It uses [atomic retirement](agent-credential-retirement.md)
 rather than a parallel lifecycle writer. This is package Domain/Application behavior with behavioral in-memory
@@ -86,8 +86,11 @@ persisted outcomes; real storage/locks, crypto, physical process loss, restorati
 ## Three independent transactions
 
 1. **Claim.** Authorize scope before lookup; validate exact operation key, destination, delivery ID and supported
-   canonical version; read the current original Agent credential; obtain current target/slot authorization. Persist
-   a new opaque `AgentDeliveryClaimId`, monotonic attempt fence, bounded lease, pinned policy and state revision.
+   canonical version; read the current original Agent credential; obtain current target/slot authorization. At or
+   after the worker's authorization deadline, reject the claim without changing delivery state. With valid
+   authorization, check the existing retention deadline (the default if no policy is pinned). At or after that
+   deadline, record expiry without key or sink access. A timely first claim can pin a valid override. Persist a new opaque
+   `AgentDeliveryClaimId`, monotonic attempt fence, bounded lease, pinned policy and state revision.
    An active lease or future retry time defers. A claim reserves work and grants **no materialization authority**.
    TASK-00052 may instead confirm a current persisted admission for receipt-only reconciliation, never invocation.
 2. **Admission.** Re-read and reauthorize in a new short transaction. Domain validates the exact claim and expected

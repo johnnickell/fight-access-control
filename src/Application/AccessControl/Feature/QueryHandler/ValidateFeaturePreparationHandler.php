@@ -12,6 +12,7 @@ use Fight\AccessControl\Domain\AccessControl\Feature\Query\FeaturePreparationIss
 use Fight\AccessControl\Domain\AccessControl\Feature\Query\FeaturePreparationProblem;
 use Fight\AccessControl\Domain\AccessControl\Feature\Query\FeaturePreparationResult;
 use Fight\AccessControl\Domain\AccessControl\Feature\Query\ValidateFeaturePreparation;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionId;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionRepository;
 use Fight\Common\Application\Messaging\Query\QueryHandler;
 use Fight\Common\Domain\Exception\DomainException;
@@ -57,6 +58,7 @@ final readonly class ValidateFeaturePreparationHandler implements QueryHandler
         $references = $this->discovery->discover(FeatureReferenceScope::CANDIDATE)
             ->getReferences(FeatureReferenceScope::CANDIDATE);
         $issues = [];
+        $bindingProblemsByPermissionId = [];
 
         foreach ($references->getNames() as $name) {
             try {
@@ -70,14 +72,15 @@ final readonly class ValidateFeaturePreparationHandler implements QueryHandler
                     throw new UnexpectedValueException('Feature lookup returned a different name.');
                 }
 
-                $permission = $this->permissionRepository->getById($feature->getPermissionId());
-                if ($permission === null) {
-                    $issues[] = new FeaturePreparationIssue($name, FeaturePreparationProblem::BROKEN_BINDING);
-                    continue;
+                $permissionId = $feature->getPermissionId();
+                $key = $permissionId->toString();
+                if (!array_key_exists($key, $bindingProblemsByPermissionId)) {
+                    $bindingProblemsByPermissionId[$key] = $this->getPermissionBindingProblem($permissionId);
                 }
 
-                if (!$permission->getId()->equals($feature->getPermissionId())) {
-                    throw new UnexpectedValueException('Permission lookup returned a different identity.');
+                $problem = $bindingProblemsByPermissionId[$key];
+                if ($problem !== null) {
+                    $issues[] = new FeaturePreparationIssue($name, $problem);
                 }
             } catch (FeatureStateException) {
                 // Adapters signal malformed persisted definitions explicitly; outages propagate unchanged.
@@ -86,5 +89,27 @@ final readonly class ValidateFeaturePreparationHandler implements QueryHandler
         }
 
         return new FeaturePreparationResult(...$issues);
+    }
+
+    /**
+     * Returns the problem with the bound Permission, if any
+     */
+    private function getPermissionBindingProblem(PermissionId $permissionId): ?FeaturePreparationProblem
+    {
+        try {
+            $permission = $this->permissionRepository->getById($permissionId);
+        } catch (FeatureStateException) {
+            return FeaturePreparationProblem::INVALID_DEFINITION;
+        }
+
+        if ($permission === null) {
+            return FeaturePreparationProblem::BROKEN_BINDING;
+        }
+
+        if (!$permission->getId()->equals($permissionId)) {
+            throw new UnexpectedValueException('Permission lookup returned a different identity.');
+        }
+
+        return null;
     }
 }

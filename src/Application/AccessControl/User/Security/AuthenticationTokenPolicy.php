@@ -14,19 +14,37 @@ use DateTimeImmutable;
  */
 final readonly class AuthenticationTokenPolicy
 {
+    private DateInterval $accessLifetime;
+
+    private DateInterval $ordinaryIdleLifetime;
+
+    private DateInterval $ordinaryAbsoluteLifetime;
+
+    private DateInterval $rememberedIdleLifetime;
+
+    private DateInterval $rememberedAbsoluteLifetime;
+
+    private DateInterval $refreshConflictWindow;
+
     /**
      * Constructs AuthenticationTokenPolicy
      *
      * Constructs a configured authentication-token policy.
      */
     public function __construct(
-        private DateInterval $accessLifetime,
-        private DateInterval $ordinaryIdleLifetime,
-        private DateInterval $ordinaryAbsoluteLifetime,
-        private DateInterval $rememberedIdleLifetime,
-        private DateInterval $rememberedAbsoluteLifetime,
-        private DateInterval $refreshConflictWindow
+        DateInterval $accessLifetime,
+        DateInterval $ordinaryIdleLifetime,
+        DateInterval $ordinaryAbsoluteLifetime,
+        DateInterval $rememberedIdleLifetime,
+        DateInterval $rememberedAbsoluteLifetime,
+        DateInterval $refreshConflictWindow
     ) {
+        $this->accessLifetime = clone $accessLifetime;
+        $this->ordinaryIdleLifetime = clone $ordinaryIdleLifetime;
+        $this->ordinaryAbsoluteLifetime = clone $ordinaryAbsoluteLifetime;
+        $this->rememberedIdleLifetime = clone $rememberedIdleLifetime;
+        $this->rememberedAbsoluteLifetime = clone $rememberedAbsoluteLifetime;
+        $this->refreshConflictWindow = clone $refreshConflictWindow;
     }
 
     /**
@@ -69,10 +87,10 @@ final readonly class AuthenticationTokenPolicy
     }
 
     /**
-     * Returns the explicitly configured bounded refresh-conflict interval
+     * Returns a copy of the configured bounded refresh-conflict interval
      */
     public function refreshConflictWindow(): DateInterval
     {
-        return $this->refreshConflictWindow;
+        return clone $this->refreshConflictWindow;
     }
 }

@@ -22,6 +22,7 @@ use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGra
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Command\RevokeSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
+use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionId;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionRepository;
 use Fight\AccessControl\Domain\AccessControl\User\RecoveryAuthority;
@@ -257,10 +258,24 @@ final class SynchronousContractTest extends TestCase
     {
         $owner = $this->activeUserFor('owner@example.test');
         $session = $this->session($owner, $this->refreshCredential(), false);
-        $repository = $this->createStub(RefreshSessionRepository::class);
+        $sessionWithoutHistory = RefreshSession::start(
+            $session->getId(),
+            $owner->getId(),
+            RefreshCredential::fromString(str_repeat('c', 64)),
+            $session->getCreatedAt(),
+            $session->getIdleExpiresAt(),
+            $session->getAbsoluteExpiresAt(),
+            $session->getAuthenticationVersion(),
+            false
+        )->rotate(
+            RefreshCredential::fromString(str_repeat('d', 64)),
+            new DateTimeImmutable('2026-08-19T12:00:00Z'),
+            $session->getIdleExpiresAt()
+        );
+        $repository = $this->createMock(RefreshSessionRepository::class);
         $repository->method('getByCredential')->willReturn($session);
-        $repository->method('replace')->willReturn(false);
-        $repository->method('getById')->willReturn($session);
+        $repository->expects(self::once())->method('replace')->willReturn(false);
+        $repository->method('getById')->willReturn($sessionWithoutHistory);
         $users = $this->createStub(UserRepository::class);
         $users->method('getById')->willReturn($owner);
         $this->expectException(LogicException::class);

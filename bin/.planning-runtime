@@ -1,0 +1,354 @@
+#!/usr/bin/env bash
+
+tooling_php_unsupported='!preg_match("/^8\\.5\\.[1-9][0-9]*$/D", PHP_VERSION) || PHP_VERSION_ID < 80512'
+
+host_tooling_php_available() {
+    php -n -r "exit($tooling_php_unsupported ? 1 : 0);" >/dev/null 2>&1
+}
+
+# The PHP entry point exits 0 for help and 2 for errors or refusals decided from
+# arguments alone. A command that needs records returns its mode instead.
+planning_mode_probe='
+    if (PHP_SAPI !== "cli" || !function_exists("preg_match") || '"$tooling_php_unsupported"') {
+        exit(1);
+    }
+    $argv = array_slice($argv, 1);
+    $planningModeOnly = true;
+    echo require $argv[0];
+    exit(3);
+'
+
+planning_mode() {
+    local output status=0
+    output=$(php -n -r "$@" 2>/dev/null) || status=$?
+    case "$status:$output" in
+        0:*|2:*) printf 'arguments\n' ;;
+        3:read|3:write) printf '%s\n' "$output" ;;
+        *) return 1 ;;
+    esac
+}
+
+# Match the built-ins used by the planning helpers for the admitted operation.
+planning_php_probe='
+    if (!function_exists("fwrite")) {
+        exit(1);
+    }
+    [, $needsGit, $mode, $script] = $argv;
+    $archive = $script === "archive_planning.php";
+    $functions = ["explode", "implode", "str_starts_with"];
+    if ($archive || $needsGit === "yes") {
+        // Record lookup, Markdown reads, relative paths and refusal diagnostics.
+        $functions = [...$functions, "array_fill", "array_filter", "array_key_exists", "array_keys", "array_map",
+            "array_pop", "array_shift", "array_values", "basename", "count", "dirname", "file_get_contents", "glob",
+            "in_array", "is_file", "ltrim", "preg_match_all", "printf", "realpath", "rtrim", "sort", "str_ends_with",
+            "str_replace", "strlen", "substr", "trim", "var_export"];
+    }
+    if ($archive) {
+        $functions = [...$functions, "array_diff_key", "array_intersect", "array_unique", "file_exists", "is_link",
+            "str_contains", "strtolower"];
+    }
+    if ($needsGit === "yes") {
+        // Portfolio validation and projection, including the post-archive write plan.
+        $functions = [...$functions, "array_all", "array_any", "array_diff", "array_fill_keys", "array_flip",
+            "array_intersect_key", "array_push", "class_exists", "fclose", "is_dir", "ksort",
+            "preg_quote", "preg_replace", "preg_replace_callback", "proc_close", "proc_open", "strcmp",
+            "stream_get_contents", "usort"];
+    }
+    if ($mode === "write") {
+        $functions[] = "file_put_contents";
+    }
+    if ($mode === "write" && $archive) {
+        $functions = [...$functions, "mkdir", "rename"];
+    }
+    foreach ($functions as $function) {
+        if (!function_exists($function)) {
+            fwrite(STDERR, "[runtime] PHP CLI lacks required planning capability under -n: $function.\n");
+            exit(1);
+        }
+    }
+    if ($needsGit === "yes") {
+        foreach (["FilesystemIterator", "RecursiveDirectoryIterator", "RecursiveIteratorIterator",
+            "RecursiveCallbackFilterIterator", "SplFileInfo"] as $class) {
+            if (!class_exists($class, false)) {
+                fwrite(STDERR, "[runtime] PHP CLI lacks required planning capability under -n: $class.\n");
+                exit(1);
+            }
+        }
+    }
+'
+
+planning_needs_git() {
+    [ "$1" = write ] || { [ "$1" = read ] && [ "$2" = planning_portfolio.php ]; }
+}
+
+planning_archive_eligibility() {
+    php -n -r 'array_shift($argv); $planningEligibilityOnly = true; require $argv[0];' -- \
+        scripts/archive_planning.php "$@"
+}
+
+planning_report_refusal() {
+    local status=0
+    planning_archive_eligibility "$@" || status=$?
+    if [ "$status" -eq 3 ]; then
+        echo 'Archive failed: eligibility changed before dispatch; rerun to review the moves.' >&2
+        return 1
+    fi
+    return "$status"
+}
+
+planning_operation_mode() {
+    local mode=$1 probe=$2 script=$3 status=0 needs_git=no
+    shift 3
+    if [ "$mode:$script" = write:archive_planning.php ]; then
+        php -n -r "$probe" -- no read "$script" || return 1
+        # Eligibility can refuse an apply without relying on Git or any write functions.
+        planning_archive_eligibility "$@" >/dev/null 2>&1 || status=$?
+        case "$status" in
+            2) printf 'refusal\n'; return 0 ;;
+            3) ;;
+            *) echo '[runtime] Cannot check archive eligibility with this PHP CLI.' >&2; return 1 ;;
+        esac
+    fi
+    if planning_needs_git "$mode" "$script"; then needs_git=yes; fi
+    if [ "$mode" != arguments ]; then
+        php -n -r "$probe" -- "$needs_git" "$mode" "$script" || return 1
+    fi
+    printf '%s\n' "$mode"
+}
+
+planning_git_access() {
+    local root=$1 git_dir=${2:-} common=${3:-} expected=$1 actual diagnostic status=0
+    set -- --show-toplevel
+    if [ -n "$git_dir" ]; then
+        set -- "$@" --absolute-git-dir --git-common-dir
+        expected=$(printf '%s\n%s\n%s' "$root" "$git_dir" "$common")
+    fi
+    actual=$(git -c "safe.directory=$root" rev-parse --path-format=absolute "$@") || return 1
+    if [ "$actual" != "$expected" ]; then
+        echo '[runtime] Git metadata does not match the selected checkout; check its Git mounts.' >&2
+        return 1
+    fi
+    diagnostic=$(git -c "safe.directory=$root" check-ignore -q .runs/planning-check 2>&1) || status=$?
+    # Git can also report an unreadable ignore file as a warning with exit 0 or 1.
+    if [ -n "$diagnostic" ]; then printf '%s\n' "$diagnostic" >&2; return 1; fi
+    [ "$status" -eq 0 ] || [ "$status" -eq 1 ]
+}
+
+# Check the PHP, Git and caller access of the exact container used for this invocation.
+planning_container_command='
+    root=$PWD mode_probe=$1 probe=$2 path_probe=$3 script=$4 git_dir=$5 common=$6 action=$7
+    shift 7
+    while [ "$1" != -- ]; do
+        if [ ! -w "$1" ] || { [ -d "$1" ] && [ ! -x "$1" ]; }; then
+            printf "[runtime] Caller needs write access to %s.\n" "$1" >&2
+            exit 1
+        fi
+        shift
+    done
+    shift
+    if [ "$action" = run-refusal ]; then
+        planning_report_refusal "$@"
+        exit $?
+    fi
+    mode=$(planning_mode "$mode_probe" -- "scripts/$script" "$@") || {
+        echo "[runtime] Require stable PHP CLI 8.5.12 or newer on the 8.5 line with the required parser capabilities." >&2
+        echo "[runtime] Refresh the package image with ./bin/up --build-only (main)." >&2
+        exit 1
+    }
+    mode=$(planning_operation_mode "$mode" "$probe" "$script" "$@") || {
+        echo "[runtime] Refresh the package image with ./bin/up --build-only (main)." >&2
+        exit 1
+    }
+    if planning_needs_git "$mode" "$script" && ! planning_git_access "$root" "$git_dir" "$common"; then
+        echo "[runtime] Need readable Git metadata for the selected checkout. Restore it and check its Git mounts." >&2
+        exit 1
+    fi
+    case "$action:$mode" in
+        check:*) printf "%s\n" "$mode" ;;
+        paths:write) exec php -n -r "$path_probe" -- "scripts/$script" "$@" ;;
+        run-"$mode":"$mode") exec php -n "scripts/$script" "$@" ;;
+        *) echo "[runtime] Planning mode changed before dispatch." >&2; exit 1 ;;
+    esac
+'
+
+# Use the real argument parser and planner. The internal PHP launcher changes no public arguments.
+planning_path_probe='array_shift($argv); $planningPaths = true; require $argv[0];'
+
+planning_collect_paths() {
+    local entry path resolved invalid=no
+    while IFS= read -r -d '' entry; do
+        path=${entry:1}
+        case "${entry:0:1}" in
+            '') ;;
+            R) if [[ "$path" != 0 ]]; then return "$path"; fi
+               if [[ "$invalid" == no ]]; then return 0; fi
+               break ;;
+            S) sources+=("$path") ;;
+            M|D|F)
+                if ! resolved=$(realpath "$ROOT_DIR/$path") || [[ "$resolved" != "$ROOT_DIR/$path" || ! -w "$path" ]] ||
+                    [[ -d "$path" && ! -x "$path" ]]; then
+                    printf '[runtime] Caller needs write access to a checkout-owned path: %s\n' "$path" >&2
+                    return 1
+                fi
+                writes+=("$path")
+                if [[ "$entry" == M* ]]; then move_mounts+=("$path"); fi
+                if [[ "$entry" == F* ]]; then files+=("$path"); fi ;;
+            *) printf '%s' "$entry"; invalid=yes ;;
+        esac
+    done < <(status=0; "$@" || status=$?; printf '\0R%s\0' "$status")
+    echo '[runtime] Cannot identify the required checkout write paths.' >&2
+    return 1
+}
+
+planning_service() {
+    local project="$1" common="$2" ids id info
+    ids=$("$DOCKER_BIN" ps -q --no-trunc --filter "label=com.docker.compose.project=$project" \
+        --filter label=com.docker.compose.service=php --filter "label=io.fight.checkout=$ROOT_DIR" 2>/dev/null) || return 1
+    # Do not guess which container owns an ambiguous checkout.
+    [[ "$ids" =~ ^[0-9a-f]{64}$ ]] || return 1
+    id=$ids
+    info=$("$DOCKER_BIN" container inspect "$id" 2>/dev/null) || return 1
+    jq -er --arg id "$id" --arg root "$ROOT_DIR" --arg project "$project" --arg common "$common" '
+        .[0] | select(.Id == $id and .State.Status == "running" and
+            .Config.Labels["io.fight.checkout"] == $root and
+            .Config.Labels["com.docker.compose.project"] == $project and
+            .Config.Labels["com.docker.compose.service"] == "php" and
+            (.Config.Labels["com.docker.compose.oneoff"] // "False" | ascii_downcase) == "false" and
+            (.Mounts | length) == (if $common == "" then 1 else 2 end) and
+            any(.Mounts[]; .Type == "bind" and .Source == $root and .Destination == "/app") and
+            ($common == "" or any(.Mounts[]; .Type == "bind" and .Source == $common and
+                .Destination == $common and .RW == false))) | .Id
+    ' <<< "$info"
+}
+
+planning_bind() {
+    local source="${1//\"/\"\"}" target="${2//\"/\"\"}"
+    mounts+=(--mount "type=bind,\"source=$source\",\"target=$target\"${3:-}")
+}
+
+# Rename needs a shared writable mount. Cover unrelated existing entries inside it with read-only binds.
+planning_mask_unrelated() {
+    local image_root="$2" entry path allowed descend
+    for entry in "$1"/*; do
+        [[ ! -L "$entry" ]] || continue # Never follow a checkout symlink while building mounts.
+        allowed=no descend=no
+        for path in ${writes[@]+"${writes[@]}"} ${sources[@]+"${sources[@]}"}; do
+            if [[ "$path" == "$entry" ]]; then allowed=yes; fi
+            if [[ "$path" == "$entry/"* ]]; then descend=yes; fi
+        done
+        if [[ -d "$entry" && ( "$allowed" == yes || "$descend" == yes ) ]]; then
+            planning_mask_unrelated "$entry" "$image_root"
+        elif [[ "$allowed" == no ]]; then
+            planning_bind "$ROOT_DIR/$entry" "$image_root/$entry" ,readonly
+        fi
+    done
+}
+
+run_planning() {
+    local script="$1" mode= host_mode path parent covered
+    shift
+    mode=$(planning_mode "$planning_mode_probe" -- "scripts/$script" "$@") || mode=
+    if [[ "$mode" == arguments ]]; then exec php -n "scripts/$script" "$@"; fi
+
+    local DOCKER_BIN="${DOCKER_BIN:-docker}" GIT_BIN="${GIT_BIN:-git}" ID_BIN="${ID_BIN:-id}"
+    local -a writes=() mounts=() move_mounts=() files=() sources=() move_roots=()
+    if [[ -n "$mode" ]] && host_mode=$(planning_operation_mode "$mode" "$planning_php_probe" "$script" "$@" 2>/dev/null) &&
+        { ! planning_needs_git "$host_mode" "$script" || planning_git_access "$ROOT_DIR" >/dev/null 2>&1; }; then
+        if [[ "$host_mode" == refusal ]]; then
+            planning_report_refusal "$@"
+            return "$?"
+        fi
+        if [[ "$host_mode" == write ]]; then
+            planning_collect_paths php -n -r "$planning_path_probe" -- "scripts/$script" "$@" || return "$?"
+        fi
+        exec php -n "scripts/$script" "$@"
+    fi
+
+    local top git_dir common external= service_common=/app/.git service_git_dir=/app/.git
+    local project sum user uid gid container image
+    if ! top=$("$GIT_BIN" rev-parse --show-toplevel) || [[ "$top" != "$ROOT_DIR" ]] ||
+        ! git_dir=$("$GIT_BIN" rev-parse --absolute-git-dir) ||
+        ! common=$("$GIT_BIN" rev-parse --path-format=absolute --git-common-dir); then
+        echo '[runtime] Need Git metadata for the selected checkout. Restore it or use compatible host PHP CLI and Git.' >&2
+        return 1
+    fi
+    if [[ "$git_dir" != "$ROOT_DIR/.git" || "$common" != "$git_dir" ]]; then
+        external=$common service_common=$common service_git_dir=$git_dir
+        # Match the native worktree project name without preparing its Compose configuration.
+        sum=$(printf '%s\0%s' "${common%/*}" "$ROOT_DIR" | shasum -a 256) || return
+        project=fight-wt-${sum:0:12}
+    else
+        project=$(jq -er '.project' etc/local-tooling.json 2>/dev/null) || project=
+    fi
+    uid=$("$ID_BIN" -u) && gid=$("$ID_BIN" -g) || return
+    user=$uid:$gid
+    local service_mode
+    local -a service=() check=() service_check=()
+    check=(/bin/sh -c "$(declare -f planning_mode planning_needs_git planning_archive_eligibility \
+        planning_report_refusal planning_operation_mode planning_git_access)"$'\n'"$planning_container_command"
+        planning-runtime "$planning_mode_probe" "$planning_php_probe" "$planning_path_probe" "$script")
+    if [[ -n "$project" ]] && container=$(planning_service "$project" "$external" 2>/dev/null); then
+        service=("$DOCKER_BIN" exec --user "$user" --env HOME=/tmp --workdir /app "$container")
+        service_check=("${service[@]}" "${check[@]}" "$service_git_dir" "$service_common")
+        if service_mode=$("${service_check[@]}" check -- "$@" 2>/dev/null); then
+            if [[ "$service_mode" == refusal ]]; then
+                exec "${service_check[@]}" run-refusal -- "$@"
+            fi
+            if [[ "$service_mode" == write ]]; then
+                planning_collect_paths "${service[@]}" php -n -r "$planning_path_probe" -- "scripts/$script" "$@" || return "$?"
+            fi
+            if [[ ! ${writes[0]+present} ]] ||
+                "${service_check[@]}" check "${writes[@]}" -- "$@" >/dev/null 2>&1; then
+                exec "${service[@]}" php -n "scripts/$script" "$@"
+            fi
+        fi
+    fi
+
+    # Use only an explicitly prepared local image. The checkout and Git metadata are read-only by default.
+    if ! image=$("$DOCKER_BIN" image inspect --format '{{.Id}}' fight-access-control-php 2>/dev/null) ||
+        [[ ! "$image" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+        echo 'No compatible host PHP CLI or running checkout PHP service. Planning tooling image unavailable.' >&2
+        echo 'Prepare it with ./bin/up --build-only (main), or install stable PHP 8.5.12 or newer on the 8.5 line and Git.' >&2
+        return 1
+    fi
+    local image_root=/app image_git_dir=/app/.git image_common=/app/.git
+    if [[ -n "$external" ]]; then
+        # A relative .git locator is resolved from the checkout, not the common directory.
+        image_root=$ROOT_DIR image_git_dir=$git_dir image_common=$common
+        planning_bind "$common" "$common" ,readonly
+    fi
+    planning_bind "$ROOT_DIR" "$image_root" ,readonly
+    # An empty Compose project label keeps these disposable invocations out of Compose ownership.
+    local -a one_off=("$DOCKER_BIN" container run --rm --pull=never --network=none --read-only
+        --label com.docker.compose.project= --cap-drop ALL --security-opt no-new-privileges
+        --workdir "$image_root" --user "$user" --env HOME=/tmp --entrypoint /bin/sh)
+    local -a image_check=("$image" "${check[@]:1}" "$image_git_dir" "$image_common")
+    # Resolve an unknown parser result or an apply that might refuse, on read-only mounts.
+    if [[ -z "$mode" || "$mode:$script" == write:archive_planning.php ]]; then
+        mode=$("${one_off[@]}" "${mounts[@]}" "${image_check[@]}" check -- "$@") || return "$?"
+    fi
+    if [[ "$mode" == write ]]; then
+        writes=() move_mounts=() files=() sources=()
+        planning_collect_paths "${one_off[@]}" "${mounts[@]}" "${image_check[@]}" paths -- "$@" || return "$?"
+    fi
+    shopt -s dotglob nullglob
+    for path in ${move_mounts[@]+"${move_mounts[@]}"}; do
+        covered=no
+        for parent in "${move_mounts[@]}"; do
+            if [[ "$path" == "$parent/"* ]]; then covered=yes; break; fi
+        done
+        if [[ "$covered" == no ]]; then
+            move_roots+=("$path")
+            planning_bind "$ROOT_DIR/$path" "$image_root/$path"
+            planning_mask_unrelated "$path" "$image_root"
+        fi
+    done
+    for path in ${files[@]+"${files[@]}"}; do
+        covered=no
+        for parent in ${move_roots[@]+"${move_roots[@]}"}; do
+            if [[ "$path" == "$parent/"* ]]; then covered=yes; break; fi
+        done
+        if [[ "$covered" == no ]]; then planning_bind "$ROOT_DIR/$path" "$image_root/$path"; fi
+    done
+    exec "${one_off[@]}" "${mounts[@]}" "${image_check[@]}" "run-$mode" ${writes[@]+"${writes[@]}"} -- "$@"
+}

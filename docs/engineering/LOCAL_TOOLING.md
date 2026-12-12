@@ -1,8 +1,10 @@
 # Local Docker, worktrees and build evidence
 
-Use these commands when preparing, validating or retiring this repository. Python 3, Git, Docker with native
-Compose v2 `!override` support, and the target's normal dependency access are prerequisites. Worktrunk is needed
-only for guarded source removal and must support `remove --foreground --format=json --yes`.
+Use these commands when preparing, validating or retiring this repository. The host wrappers require Bash, Git,
+Docker with native Compose `!override` support, and `jq` for native JSON inventories. Fresh preparation needs
+the package's normal dependency access. Guarded source removal also uses Worktrunk
+(`remove --foreground --format=json --yes`), `lsof` and, for publication proof, `gh`. Local package tooling
+needs neither host PHP nor Python. The separate [consumer docs workflow](../../CONTRIBUTING.md) still uses Python.
 
 ## Select the checkout
 
@@ -18,19 +20,31 @@ choose a target; the wrapper selects files, project and environment explicitly.
 ./bin/down --worktree /absolute/registered/path
 ```
 
-Git registrations resolve paths, branches and unambiguous short names. Ambiguity fails before effects. Each
+Git registrations resolve paths, branches and unambiguous short names. An explicitly empty selector or
+ambiguous match fails before Docker effects. Each
 worktree's project hashes the canonical repository and exact checkout path, so branches may change without
 renaming its resources. Worktree ports bind dynamically on loopback; inspect the actual published port with
 `./bin/runtime docker compose ps`. Compose health is not proof of an application/browser journey. No shared
 ingress, custom DNS, certificate enrollment, database migrations or imported main data is implicit.
 
-From the selected isolated checkout prepare dependencies/runtime with:
+From the selected isolated checkout, run:
+
+```sh
+./bin/build
+```
+
+The build validates planning and reuses a qualifying application result. On a cache miss, it prepares the
+selected runtime and resolves Composer dependencies before running the gate. If the host lacks supported PHP
+(stable 8.5.12 or later on the 8.5 line) and the planning image is not already available, first run
+`./bin/up --build-only` from the canonical main checkout. This prepares the image without starting the main stack.
+
+Use `./bin/build --force` instead of `./bin/build` when you deliberately want a fresh application gate.
+
+For manual runtime or dependency work, use the commands you need from the selected isolated checkout:
 
 ```sh
 ./bin/up --worktree "$PWD"
 ./bin/composer update --no-interaction --prefer-dist --no-progress
-./bin/build
-./bin/build --force                           # Deliberate fresh application gate
 ./bin/exec php --version
 ./bin/runtime inspect
 ```
@@ -40,6 +54,42 @@ service is `php`. Composer/quality commands retain the local project's dependenc
 Main and worktrees have separate images, networks, source mounts and generated output. The native Git common
 directory is mounted read-only so linked-worktree locators function without a metadata copy.
 
+## Focused PHP commands
+
+Focused wrappers such as `./bin/exec`, `./bin/phpunit` and `./bin/deptrac` use the selected checkout's running
+PHP service. Their first invocation without matching admission evidence follows the normal image build, PHP
+version check and service startup. Later invocations reuse the service only while the Compose and local image
+inputs, admission policy, tagged image and running container still match. Focused commands refuse symlinked
+admission helpers or tooling configuration. The invoking checkout's `etc/local-tooling.json` must declare
+`"setup": ["./bin/.php-admit"]`; the focused cold path always runs that PHP version check from the selected
+checkout. The wrapper checks the checkout mount and runs the tool in the exact container it verified.
+Deptrac runs both analyses in one invocation and skips the second when the first fails.
+
+The private admission record is under `var/worktrees/<project>/focused-php` in the canonical checkout; it is not
+a build or release receipt. `./bin/build` does not write this focused admission record, and focused reuse does
+not satisfy the full build gate. Focused reuse does not check for a newer upstream base image. To refresh the image
+for an isolated checkout, run `./bin/up --worktree PATH`. If you also want a fresh full gate, run
+`./bin/build --force`; a normal `./bin/build` can skip the image refresh on a cache hit. Local Docker and its
+container contents must be trusted; this is not an image or container integrity monitor.
+
+### Focused command runtime flow
+
+Existing implementation at `de986aabc3233ee74e96ba1fb0d7b650551a71ea`. Arrows show execution order;
+this view omits individual ownership checks and error messages. The full gate and Composer use a separate path.
+
+```mermaid
+flowchart TD
+    Select["1. Select checkout and fingerprint inputs"] --> Match{"2. Do admission, image and running container match?"}
+    Match -->|Yes, reuse| Exec["4. Execute in the exact verified container"]
+    Match -->|No, prepare| Prepare["3. Build image, check PHP floor, start service and reverify"]
+    Prepare -->|Success, record admission| Exec
+    Prepare -->|Failure| Stop["Stop before running the tool"]
+```
+
+[`bin/runtime`](../../bin/runtime) selects the checkout. [`bin/.runtime-focused`](../../bin/.runtime-focused)
+checks the inputs and container, calls [`bin/.php-admit`](../../bin/.php-admit) when preparation is needed,
+and passes the verified container ID to `docker exec`.
+
 ## Two caches with different lifetimes
 
 Docker's ordinary shared builder retains downloaded layers and build cache across worktrees. Lifecycle down
@@ -48,17 +98,57 @@ removes only reserved task image tags, project containers, private networks and 
 Main down preserves named data volumes. Unknown resource labels and foreign consumers, including stopped
 containers, hold the affected teardown instead of being treated as disposable.
 
-A normal `bin/build` first runs offline planning validation freshly. The checkout-local `var/build.json` points
-to the original successful full-gate receipt and log under ignored `.runs/build/`. Reuse requires identical
+`bin/build` uses host `php -n` for its evidence worker when stable PHP 8.5.12 or later on the 8.5 line is
+available. It runs with your user permissions. Otherwise it uses the prepared package PHP image in a one-shot
+container with no Docker socket or network. If needed, prepare the image with `./bin/up --build-only` in main.
+A local worker failure is reported without retrying in Docker.
+
+The host wrapper atomically creates `var/build.lock.d/` before choosing a worker. This serializes both
+routes within the checkout, even when Docker and the host do not share file locks. PHP owns the hashes;
+the host wrapper runs fresh offline planning validation, then preparation and the single gate on a miss. Symlink targets must resolve within the selected checkout and be
+visible to the worker. The checkout-local `var/build.json` points to the full-gate receipt and log
+under ignored `.runs/build/`. Reuse also requires `var/build.ready.d/`: the host creates it by renaming
+its guard as the final step of a verified passing build. This single rename both confirms the pointer and
+releases the lock. A pointer written before an interruption does not qualify, even after manual unlock.
+A fresh gate clears the previous pointer and completion marker before running. Reuse requires identical
 source, installed dependencies/lockfile, governing instructions and generated artifacts, plus unchanged
 original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
-values are not fingerprinted or queried for cache reuse. Ordinary planning record Markdown is
-excluded from application inputs; planning conventions, agent instructions, ADRs, templates and executable
-planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
-evidence cannot qualify a hit. Concurrent builds refuse the same checkout's lock.
+values are not fingerprinted or queried for cache reuse. The generated docs preview under `site/` and the
+checkout-local Python environment under `etc/docs-site/.venv/` are excluded. Tracked files in either
+location, documentation sources, docs tooling, configuration and lockfiles remain inputs. Creating the
+generated Python environment does not invalidate an otherwise qualifying receipt.
+Ordinary planning record Markdown is excluded from application inputs; planning conventions, agent
+instructions, ADRs, templates and executable planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
+evidence cannot qualify a hit.
 
-A cache hit skips build preparation, including dependency installation/update and image builds.
+The wrapper removes the guard when all build writers are known to have stopped, including after an ordinary
+quality-check failure. The container records the quality exit status separately from the Docker client exit
+in the current build's evidence directory. A successful Docker call and a valid completion record confirm that
+the gate stopped. The evidence worker reports the check result separately from its own exit so a confirmed
+failure such as exit 255 cannot be mistaken for a Docker worker transport error. A failed check keeps its
+original exit status and log without writing a reuse pointer.
+If the guard remains after interruption, timeout, or a Docker failure with uncertain effects, another build refuses to
+start and prints an exact `rmdir` command. Use it only after verifying that the previous wrapper, evidence
+worker (including any `fight-build-*` worker container for this checkout), and all preparation and gate
+writers have stopped. If Docker's state cannot be checked, leave the guard in place. There is no automatic
+unlock or Docker retry.
+
+Before accepting a hit, the host rechecks which excluded paths Git tracks, and PHP fingerprints the inputs
+again with that fresh list. A hit skips build preparation, including dependency installation/update and image
+builds. With supported host PHP, a hit does not invoke Docker.
 On a miss, configured preparation runs first and its resulting dependency contents become the gate inputs.
+Planning validation, preparation and each Git snapshot have 30-minute host deadlines. If planning or preparation
+times out, the wrapper reports it before waiting for the evidence worker, and the gate does not start. It closes
+worker input, allows about two seconds for the host transport group to exit, then sends KILL to that local group
+if it remains and waits about one more second for confirmation. The diagnostic names the group, its host PHP
+or container transport (with container ID when known), and the retained guard. Local transport exit does
+not prove the container stopped or that the Docker daemon made no changes. After an admitted image worker
+exits normally, the wrapper checks the named worker in Docker before releasing the guard. It does not retry or clean up
+Docker resources after a timeout.
+An unavailable Git snapshot is not an empty tracked list. It prevents reuse, but does not stop the full gate.
+Without a pre-gate fingerprint the result is not reusable. A failed gate keeps its exit without a final snapshot.
+If a passing gate cannot be verified against its pre-gate fingerprint, the receipt records both the passing gate
+and the failed verification; no success pointer is written.
 A miss executes the entire existing gate and reports its reason and original exit. `--force` invalidates the
 pointer before fresh execution; failures never publish a success. Changing Pi roles or recreating runtime
 services does not invalidate an otherwise qualifying receipt. Old cache formats require one fresh build.
@@ -73,7 +163,7 @@ required for this explicitly authorized rollout.
 
 ## Retire Docker before source
 
-Run the public `bin/down --worktree PATH` first, independently of source/delivery holds. Repeating it uses
+The single `bin/runtime finish` command below runs public `bin/down --worktree PATH` first. Repeating it uses
 native Docker inventories; unavailable inventory is an error. Preserve the locator until source retirement.
 Do not delete source with raw Git/rm, force Worktrunk or bypass its hooks.
 
@@ -85,17 +175,26 @@ the canonical safe checkout:
 ```
 
 The outcome must survive outside disposable source. Finish invokes down first and checks the exact live PR,
-ref and published OID. The shared guarded remover then requires clean tracked/untracked source, no needed
-ignored/private data, no active source consumers and no filesystem protections. It rechecks effective
+ref and published OID. The shared guarded remover then requires clean tracked/untracked source, no active source consumers and no filesystem protections.
+All ignored files inside the delivered task checkout are disposable, including dependency installs and
+build output. Save anything needed for delivery in the PR or surviving outcome before running finish. It rechecks effective
 pre/post-remove hooks in both canonical and target contexts. Only absent hooks or the exact repository hook
 in `.config/wt.toml` are admitted; unknown/user/changed hooks retain source without suppressing Docker down.
 Native per-invocation consent never persists trust or skips a hook. A canonical checkout missing the supported
 `bin/down` must adopt it through normal delivery before removal; do not patch an active main checkout to
 circumvent that hold.
 
-Native Worktrunk owns non-force source/ref removal. Verify source, registration, runtime and generated config
-absence separately. An exact unchanged `retained_unmerged` local ref is reported as retained, not deleted or
-failed cleanup. Never delete a remote head, stop a shared VM, strip protections or archive source routinely.
+Parent-mount and host source-consumer probes have 60-second deadlines. Foreground Worktrunk removal has a
+120-second deadline; native lifecycle commands and inventories have a 30-minute limit. Nested `bin/down`
+commands, including the admitted pre-remove hook, stay in the process group governed by the outer deadline.
+The watchdog stops that group on timeout. This does not prove that the Docker daemon made no changes.
+Reobserve source, registration, ref and runtime before another removal attempt; never retry blindly.
+
+An open PR qualifies once it is ready for review and its exact head is published. Check status
+does not affect cleanup. A verified merged PR also qualifies.
+Finish removes the checkout with Worktrunk's ordinary clean-source check and uses its
+`--force-delete` branch option for the exact published local branch. The remote PR branch survives.
+Verify source, registration, local ref, runtime and generated config absence separately.
 After successful retirement, repeat using the original absolute path; do not redirect through a surviving ref.
 
 ## macOS Docker Desktop retained-handle workaround
@@ -131,19 +230,10 @@ Unknown/writable handles or incomplete visibility still hold. Elapsed time, stab
 not admission. No blind retry loop, retry queue, forced removal, writer exemption or routine shared restart.
 If conditions remain unqualified, report the exact consumer/visibility prerequisite to its owner and stop.
 
-This is local runtime/runbook adoption, not a shared guard fix. TASK-00183 left local `source.py` byte-identical
-to the inspected Agent OS supplier and left the local remover unchanged. Existing supplier provenance below
-still applies; no new supplier assent or supported per-export release contract is claimed.
-
-## Runtime-free qualification fixtures
-
-An owning qualification caller can pass `runtime_free_fixture=True` to
-`scripts/local_tooling/worktrunk.py`'s guarded `remove` with the fixture's canonical primary, exact linked
-checkout and expected commit. This is for generated local Git fixtures. The caller must establish ownership.
-The guard requires absent remotes, application declarations, runtime settings and project Docker resources,
-successful native inventories and absent effective removal hooks. The existing source, ancestry, consumer
-and protection checks still apply. Retry only with the original absolute path. Published delivery and
-application or QA environments use the Docker-first path above.
+TASK-00183 verified the shared guard on this backend. TASK-00201 moved local host operations to the wrappers;
+no new supplier assent or supported per-export release contract is claimed. The old Python-only runtime-free
+fixture entrypoint had no repository caller and was removed. This repository's registered application worktrees
+still use the Docker-first retirement path above.
 
 ## Local QA
 
@@ -154,14 +244,45 @@ runtime and this repository's test services in their respective Compose projects
 ## Maintainer ownership
 
 `etc/local-tooling.json` binds local runtime setup, the gate and artifact paths. Update it whenever
-those contracts change. `scripts/local_tooling` owns this checkout's adapters. Guarded native removal modules
-(`resources.py`, `source.py`, `publication.py`, `worktrunk.py`) were adopted verbatim from Fight Agent OS
-`scripts/resource_lifecycle` at `cbdf91562b2a5a8afb1c67cb83f24891f52015c5` (2026-11-02). Runtime selection and
-build evidence are local adaptations, not copied provider application services. Changes require explicit
-comparison and qualification; no private-path dependency, symlink or automatic synchronization is installed.
+those contracts change. `bin/runtime` and its `.runtime-*` files own native selection, Docker, publication and
+source removal. The previous Python guards were adopted from Fight Agent OS `scripts/resource_lifecycle` at
+`cbdf91562b2a5a8afb1c67cb83f24891f52015c5` (2026-11-02); the current local wrappers preserve that ownership
+boundary without depending on the provider at runtime. `bin/build` owns host orchestration and
+[`scripts/build_cache.php`](../../scripts/build_cache.php) owns filesystem evidence. Qualify guard changes
+explicitly; no private-path dependency, symlink or automatic synchronization is installed.
+
+### Host build and lifecycle flow
+
+Existing build flow at `b76c93abcc98357d2ac752226be83ab69870b2a3`. Arrows show execution order;
+branch labels show the outcome that takes each path. This view omits failure exits, transport deadlines, shutdown
+checks and fingerprint details.
+
+```mermaid
+flowchart TD
+    Start["bin/build: acquire checkout guard"] --> PHP{"Supported host PHP?"}
+    PHP -->|Yes| Host["Start evidence worker with host php -n"]
+    PHP -->|No| Image["Start evidence worker in prepared image"]
+    Host --> Plan["bin/planning-check: validate planning"]
+    Image --> Plan
+    Plan --> Evidence{"Worker confirms evidence after fresh Git snapshot?"}
+    Evidence -->|Hit| Reuse["Reuse original application result"]
+    Evidence -->|Miss or --force| Prepare["bin/.build-prepare: prepare Docker runtime"]
+    Prepare --> Gate["bin/.build-full: run full gate once"]
+```
+
+At this revision, [`bin/build` acquires the guard before starting either worker](https://github.com/johnnickell/fight-access-control/blob/b76c93abcc98357d2ac752226be83ab69870b2a3/bin/build#L42-L116).
+Once the worker requests planning, [the host validates planning and drives the evidence check or full gate](https://github.com/johnnickell/fight-access-control/blob/b76c93abcc98357d2ac752226be83ab69870b2a3/bin/build#L181-L223).
+
+[`bin/build`](../../bin/build) requests evidence from the PHP worker, runs planning, and rechecks Git
+membership before confirming a hit. [`bin/runtime`](../../bin/runtime) and the host `.runtime-*` helpers
+own checkout selection, Docker teardown and guarded source removal. The PHP worker does not call Docker or Git.
+
 Validate these tools directly with native Compose/Worktrunk and normal gates, outside product test suites.
 
-AccessControl retains its stable PHP 8.5 security floor (minimum 8.5.12). Image refresh and native admission run without a source mount before package work; an unavailable refresh or unsupported PHP stops the command. Ordinary gate preparation retains `composer update`; `--latest` remains accepted. The library owns a CLI tooling service and requires no HTTP stack or application database.
+AccessControl retains its stable PHP 8.5 security floor (minimum 8.5.12). Preparation refreshes the image and
+checks the actual PHP version without a source mount before package work. An unavailable refresh or unsupported
+PHP stops preparation. Ordinary gate preparation retains `composer update`; `--latest` remains accepted. The
+library owns a CLI tooling service and requires no HTTP stack or application database.
 
 Local development builds set native `BUILDX_NO_DEFAULT_ATTESTATIONS=1` for the build command so cached executable layers retain a stable immutable image identity instead of a timestamped attestation index. Release/publication commands retain their own policy. This does not permit publishing local images.
 

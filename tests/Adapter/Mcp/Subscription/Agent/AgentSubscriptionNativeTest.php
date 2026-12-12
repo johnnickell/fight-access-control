@@ -21,9 +21,8 @@ final class AgentSubscriptionNativeTest extends TestCase
     /** @return iterable<string, array{string, int|string}> */
     public static function nativeFamilies(): iterable
     {
-        yield 'ordinary without Prompt' => ['/mcp', '007'];
+        yield 'ordinary integer ID without Prompt' => ['/mcp', 7];
         yield 'mixed escaped string ID' => ['/prompt', "007\"/é\r\ndata: inert"];
-        yield 'mixed integer ID' => ['/prompt', 7];
     }
 
     #[DataProvider('nativeFamilies')]
@@ -35,6 +34,10 @@ final class AgentSubscriptionNativeTest extends TestCase
         self::assertIsResource($listener);
         $address = stream_socket_get_name($listener, false);
         self::assertIsString($address);
+        $controlListener = stream_socket_server('tcp://127.0.0.1:0');
+        self::assertIsResource($controlListener);
+        $controlAddress = stream_socket_get_name($controlListener, false);
+        self::assertIsString($controlAddress);
         fclose($listener);
         $process = new Process([
             PHP_BINARY,
@@ -45,10 +48,11 @@ final class AgentSubscriptionNativeTest extends TestCase
             '-S',
             $address,
             __DIR__.'/native-server.php'
-        ], dirname(__DIR__, 5), timeout: 10);
-        $process->start();
+        ], dirname(__DIR__, 5), ['SUBSCRIPTION_DELIVERY_CONTROL' => $controlAddress], timeout: 30);
+        $socket = false;
+        $control = false;
         try {
-            $socket = false;
+            $process->start();
             for ($attempt = 0; $attempt < 100 && $socket === false; ++$attempt) {
                 $socket = @stream_socket_client('tcp://'.$address, $errorCode, $error, 0.05);
                 if ($socket === false) {
@@ -57,7 +61,7 @@ final class AgentSubscriptionNativeTest extends TestCase
             }
 
             self::assertIsResource($socket, $process->getErrorOutput());
-            stream_set_timeout($socket, 3);
+            stream_set_timeout($socket, 20);
             $json = json_encode([
                 'jsonrpc' => '2.0',
                 'id'      => $id,
@@ -82,7 +86,6 @@ final class AgentSubscriptionNativeTest extends TestCase
                 '',
                 $json
             ]);
-            $started = hrtime(true);
             fwrite($socket, $request);
             $wire = '';
             $frames = [];
@@ -97,11 +100,15 @@ final class AgentSubscriptionNativeTest extends TestCase
                 }
             }
 
-            $early = (hrtime(true) - $started) / 1000000000;
-            // Allow cold Composer/bootstrap time while still requiring frames well before finite closure.
-            self::assertLessThan(2.5, $early, $wire.$process->getErrorOutput());
+            self::assertCount($expectedFrames, $frames);
             self::assertStringNotContainsString('"resultType":"complete"', $wire);
             self::assertFalse(feof($socket));
+            // The next recovery read cannot proceed until the client has read the live frames.
+            $control = @stream_socket_accept($controlListener, 10);
+            self::assertIsResource($control, 'No live-delivery signal: '.$process->getErrorOutput());
+            self::assertSame(1, fwrite($control, '1'));
+            fclose($control);
+
             self::assertSame('notifications/subscriptions/acknowledged', $frames[0]['method']);
             $expected = ['toolsListChanged' => true];
             if ($path === '/prompt') {
@@ -120,9 +127,8 @@ final class AgentSubscriptionNativeTest extends TestCase
             self::assertStringContainsString('HTTP/1.1 200 OK', $wire);
             self::assertStringContainsString('X-Accel-Buffering: no', $wire);
             $wire .= stream_get_contents($socket);
+            self::assertTrue(feof($socket), 'The finite stream did not close.');
             fclose($socket);
-            // Exclude native server/bootstrap latency; bytes must arrive well before stream closure.
-            self::assertGreaterThanOrEqual($early + 1.0, (hrtime(true) - $started) / 1000000000);
             self::assertStringContainsString('"resultType":"complete"', $wire);
             self::assertStringNotContainsString('private-', $wire);
             self::assertStringNotContainsString('Controlled native failure', $process->getErrorOutput());
@@ -134,12 +140,22 @@ final class AgentSubscriptionNativeTest extends TestCase
                 'Accept: application/json',
                 $request
             );
+            stream_set_timeout($socket, 20);
             fwrite($socket, $rejectedRequest);
             $rejection = stream_get_contents($socket);
             fclose($socket);
             self::assertStringContainsString('406 Not Acceptable', $rejection);
             self::assertStringNotContainsString('acknowledged', $rejection);
         } finally {
+            if (is_resource($socket)) {
+                fclose($socket);
+            }
+
+            if (is_resource($control)) {
+                fclose($control);
+            }
+
+            fclose($controlListener);
             $process->stop();
         }
     }

@@ -1,17 +1,20 @@
 # Request authority and continuation contracts
 
-These unreleased contracts are owned by [TASK-00145](../planning/tasks/00145-TASK.md). They preserve separate
+These unreleased contracts are owned by [TASK-00145](../planning/tasks/archive/00145-TASK.md). They preserve separate
 User session/Role authority and Agent credential/direct-Permission authority; typed IDs or snapshots grant nothing.
 Consumers still own authentication adapters, grants, target relationships, cryptography, persistence and runtime.
 
 ## Current request composition
 
-Compose a fresh `CurrentPrincipalProvider` from the trusted `AuthenticationContextProvider` and
-`AuthoritativePrincipalResolver` for each User request. The provider retains only a successfully resolved immutable
-snapshot for that short request. Missing/inactive User, missing/revoked/expired session, wrong session owner and stale
-authentication versions are known refusals. A repository returning another requested identity, an incomplete or
-malformed Role/Permission set, contradictory reserved Role identity or an operational failure is an internal fault,
-not expected authentication rejection. Role-derived Permissions are complete and deduplicated by identity.
+For AccessControl 1.0.0, the supported binding for each User request is a fresh `CurrentPrincipalProvider` with
+both the consumer's trusted `AuthenticationContextProvider` and the package's `AuthoritativePrincipalResolver`.
+Inject the resolver into the provider; calling `resolve()` directly is not part of this supported binding.
+
+The provider retains only a successfully resolved immutable snapshot for that short request. Missing/inactive User,
+missing/revoked/expired session, wrong session owner and stale authentication versions are known refusals.
+A repository returning another requested identity, an incomplete or malformed Role/Permission set, contradictory
+reserved Role identity or an operational failure is an internal fault, not expected authentication rejection.
+Role-derived Permissions are complete and deduplicated by identity.
 
 Compose a fresh `CurrentAgentPrincipalProvider` with the actual `SignedAgentRequest` for each Agent request.
 Authentication verifies the exact credential lookup before cryptography, accepts the valid signature, commits nonce

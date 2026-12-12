@@ -355,7 +355,7 @@ final class QueryDispatchContractTest extends TestCase
         $roles->method('getAll')->willReturn(new ResultSet(1, 10, 1, ArrayList::of(Role::class)->replace([$role])));
         $permissions = $this->createStub(PermissionRepository::class);
         $permissions->method('getById')->willReturn($permission);
-        $permissions->method('getByIds')->willReturn([]);
+        $permissions->method('getByIds')->willReturn($name === 'ListFeatures' ? [$permission] : []);
         $permissions->method('getAll')->willReturn(
             new ResultSet(1, 10, 1, ArrayList::of(Permission::class)->replace([$permission]))
         );

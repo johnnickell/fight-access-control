@@ -20,6 +20,7 @@ use Fight\AccessControl\Application\AccessControl\User\Security\RefreshOutcome;
 use Fight\AccessControl\Application\AccessControl\User\Security\RefreshResult;
 use Fight\AccessControl\Application\AccessControl\User\Security\TokenSet;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
+use Fight\AccessControl\Domain\AccessControl\Audit\AuditAction;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditEvidence;
 use Fight\AccessControl\Domain\AccessControl\EmailChangeGrant\EmailChangeGrant;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Exception\PasswordResetRejectedException;
@@ -39,13 +40,16 @@ use Fight\AccessControl\Domain\AccessControl\User\Exception\PasswordChangeReject
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
+use Fight\Common\Application\Auth\Security\TokenEncoder;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired as RefreshSessionNotFoundException;
 use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Domain\Collection\ArrayList;
 use Fight\Common\Domain\Exception\DomainException;
 use Fight\Common\Domain\Repository\Pagination;
 use Fight\Common\Domain\Repository\ResultSet;
+use Fight\Test\AccessControl\Application\AccessControl\Audit\Repository\InMemoryAuditEvidenceRepository;
 use Fight\Test\AccessControl\Application\AccessControl\Event\InMemoryEventDispatcher;
 use Fight\Test\AccessControl\Application\AccessControl\RefreshSession\Repository\InMemoryRefreshSessionRepository;
 use Fight\Test\AccessControl\Application\AccessControl\RefreshSession\Service\FixedRefreshCredentialGenerator;
@@ -97,6 +101,15 @@ final class SessionLifecycleTest extends TestCase
     private const string WINNER_CREDENTIAL = '2222222222222222222222222222222222222222222222222222222222222222';
 
     private const string SECOND_ROTATED_CREDENTIAL = '3333333333333333333333333333333333333333333333333333333333333333';
+
+    /** @return array<string, array{bool}> */
+    public static function competingRotationCases(): array
+    {
+        return [
+            'visible at lookup'        => [true],
+            'wins compare-and-replace' => [false]
+        ];
+    }
 
     #[DataProvider('refreshLifetimeCases')]
     public function test_that_refresh_rotates_once_without_changing_access_authority_or_absolute_lifetime(
@@ -158,6 +171,146 @@ final class SessionLifecycleTest extends TestCase
         self::assertEquals(new DateTimeImmutable('2026-08-19T12:15:00+00:00'), $tokenEncoder->expiration);
         $this->assertTokenSet($tokenSet, $user, $rotatedSession, $remembered);
         self::assertFalse($session->isRevoked());
+    }
+
+    public function test_that_refresh_rejects_a_session_that_expires_during_owner_lookup(): void
+    {
+        $unitOfWork = new InMemoryUnitOfWork();
+        $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
+        $auditEvidenceRepository = new InMemoryAuditEvidenceRepository($unitOfWork);
+        $eventDispatcher = new InMemoryEventDispatcher();
+        $user = $this->activeUserFor('refresh@example.test');
+        $session = $this->session($user, $this->refreshCredential(), false);
+        $refreshSessionRepository->add($session);
+        $expiresAt = $session->getIdleExpiresAt();
+        $now = $expiresAt->modify('-1 second');
+        $clock = self::createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->expects(self::once())->method('getById')->with($user->getId())
+            ->willReturnCallback(static function () use (&$now, $expiresAt, $user): User {
+                $now = $expiresAt;
+
+                return $user;
+            });
+        $service = $this->sessionLifecycle(
+            userRepository: $userRepository,
+            refreshSessionRepository: $refreshSessionRepository,
+            unitOfWork: $unitOfWork,
+            eventDispatcher: $eventDispatcher,
+            authenticationClock: $clock,
+            refreshCredentialGenerator: new FixedRefreshCredentialGenerator(
+                RefreshCredential::fromString(self::ROTATED_CREDENTIAL)
+            ),
+            auditEvidenceRepository: $auditEvidenceRepository
+        );
+
+        $this->expectException(RefreshSessionNotFoundException::class);
+        try {
+            $service->refresh(self::REFRESH_CREDENTIAL);
+        } finally {
+            self::assertSame([$session], $refreshSessionRepository->all());
+            self::assertSame(0, $session->getRevision());
+            self::assertNull($refreshSessionRepository->getByUsedCredential($this->refreshCredential()));
+            self::assertSame([], $auditEvidenceRepository->all());
+            self::assertCount(1, $eventDispatcher->events());
+            self::assertInstanceOf(RedactedCommandFailed::class, $eventDispatcher->events()[0]);
+        }
+    }
+
+    /** @return array<string, array{bool, bool}> */
+    public static function replacementCollisionCases(): array
+    {
+        return [
+            'retry credential is unique' => [false, false],
+            'retry also collides'        => [true, false],
+            'session expires first'      => [false, true]
+        ];
+    }
+
+    #[DataProvider('replacementCollisionCases')]
+    public function test_that_refresh_retries_a_duplicate_replacement_only_once(
+        bool $retryCollides,
+        bool $expiresAfterRejection
+    ): void {
+        $unitOfWork = new InMemoryUnitOfWork();
+        $userRepository = new InMemoryUserRepository($unitOfWork);
+        $refreshSessionRepository = new InMemoryRefreshSessionRepository($unitOfWork);
+        $auditEvidenceRepository = new InMemoryAuditEvidenceRepository($unitOfWork);
+        $user = $this->activeUserFor('refresh-collision@example.test');
+        $userRepository->add($user);
+        $session = $this->session($user, $this->refreshCredential(), false);
+        $duplicateCredential = RefreshCredential::fromString(self::SIBLING_CREDENTIAL);
+        $retryCredential = RefreshCredential::fromString(self::ROTATED_CREDENTIAL);
+        $sibling = $this->session($user, $duplicateCredential, false);
+        if ($retryCollides) {
+            $sibling = $this->session($user, $retryCredential, false)->rotate(
+                $duplicateCredential,
+                new DateTimeImmutable('2026-08-19T11:30:00+00:00'),
+                new DateTimeImmutable('2026-08-20T11:30:00+00:00')
+            );
+        }
+        $refreshSessionRepository->add($session);
+        $refreshSessionRepository->add($sibling);
+
+        $credentialGenerator = $this->createMock(RefreshCredentialGenerator::class);
+        $credentialGenerator->expects(self::exactly($expiresAfterRejection ? 1 : 2))
+            ->method('generate')->willReturn($duplicateCredential, $retryCredential);
+        $clock = $this->createStub(Clock::class);
+        $now = new DateTimeImmutable('2026-08-19T12:00:00+00:00');
+        $clock->method('now')->willReturn($now, $expiresAfterRejection ? $session->getIdleExpiresAt() : $now, $now);
+        $tokenEncoder = $this->createMock(TokenEncoder::class);
+        $rotationExpected = !$retryCollides && !$expiresAfterRejection;
+        $tokenEncoder->expects($rotationExpected ? self::once() : self::never())
+            ->method('encode')->willReturn('encoded.jwt.token');
+        $service = $this->sessionLifecycle(
+            userRepository: $userRepository,
+            refreshSessionRepository: $refreshSessionRepository,
+            unitOfWork: $unitOfWork,
+            eventDispatcher: new InMemoryEventDispatcher(),
+            authenticationClock: $clock,
+            tokenEncoder: $tokenEncoder,
+            refreshCredentialGenerator: $credentialGenerator,
+            auditEvidenceRepository: $auditEvidenceRepository
+        );
+
+        if (!$rotationExpected) {
+            try {
+                $service->refresh(self::REFRESH_CREDENTIAL);
+                self::fail('Expected refresh to stop without a rotation.');
+            } catch (RefreshSessionNotFoundException | StateConflict $failure) {
+                if ($expiresAfterRejection) {
+                    self::assertInstanceOf(RefreshSessionNotFoundException::class, $failure);
+                } else {
+                    self::assertInstanceOf(StateConflict::class, $failure);
+                    self::assertSame('The refresh credential replacement was rejected.', $failure->getMessage());
+                }
+            }
+
+            self::assertSame($session, $refreshSessionRepository->getById($session->getId()));
+            self::assertSame($retryCollides ? $sibling : null, $refreshSessionRepository->getByUsedCredential(
+                $retryCredential
+            ));
+            self::assertSame([], $auditEvidenceRepository->all());
+        } else {
+            $result = $service->refresh(self::REFRESH_CREDENTIAL);
+
+            self::assertSame(RefreshOutcome::ROTATED, $result->getOutcome());
+            self::assertSame(self::ROTATED_CREDENTIAL, $result->getTokenSet()?->getRefreshCredential()->toString());
+            $rotatedSession = $refreshSessionRepository->getById($session->getId());
+            self::assertSame($rotatedSession, $refreshSessionRepository->getByCredential($retryCredential));
+            self::assertSame(
+                $rotatedSession,
+                $refreshSessionRepository->getByUsedCredential($this->refreshCredential())
+            );
+            self::assertSame(1, $rotatedSession?->getRevision());
+            self::assertCount(1, $auditEvidenceRepository->all());
+            self::assertSame(AuditAction::SESSION_REFRESHED, $auditEvidenceRepository->all()[0]->action());
+        }
+
+        self::assertSame($sibling, $refreshSessionRepository->getByCredential($duplicateCredential));
     }
 
     public function test_that_immediately_previous_refresh_credential_returns_a_secretless_conflict(): void
@@ -403,7 +556,8 @@ final class SessionLifecycleTest extends TestCase
         }
     }
 
-    public function test_that_an_interleaved_stale_refresh_cannot_become_a_second_winner(): void
+    #[DataProvider('competingRotationCases')]
+    public function test_that_an_interleaved_stale_refresh_cannot_become_a_second_winner(bool $winsBeforeLookup): void
     {
         $userRepository = new InMemoryUserRepository();
         $storedRefreshSessionRepository = new InMemoryRefreshSessionRepository();
@@ -414,7 +568,7 @@ final class SessionLifecycleTest extends TestCase
         $racingRefreshSessionRepository = new class (
             $storedRefreshSessionRepository
         ) implements RefreshSessionRepository {
-            public bool $interleaveNextReplace = false;
+            public ?Closure $beforeCredentialLookup = null;
 
             public ?Closure $beforeReplace = null;
 
@@ -448,6 +602,10 @@ final class SessionLifecycleTest extends TestCase
 
             public function getByCredential(RefreshCredential $refreshCredential): ?RefreshSession
             {
+                $beforeCredentialLookup = $this->beforeCredentialLookup;
+                $this->beforeCredentialLookup = null;
+                $beforeCredentialLookup?->__invoke();
+
                 return $this->refreshSessionRepository->getByCredential($refreshCredential);
             }
 
@@ -458,10 +616,9 @@ final class SessionLifecycleTest extends TestCase
 
             public function replace(RefreshSession $expected, RefreshSession $replacement): bool
             {
-                if ($this->interleaveNextReplace && $this->beforeReplace instanceof Closure) {
-                    $this->interleaveNextReplace = false;
-                    ($this->beforeReplace)();
-                }
+                $beforeReplace = $this->beforeReplace;
+                $this->beforeReplace = null;
+                $beforeReplace?->__invoke();
 
                 return $this->refreshSessionRepository->replace($expected, $replacement);
             }
@@ -480,21 +637,13 @@ final class SessionLifecycleTest extends TestCase
                 RefreshCredential::fromString(self::WINNER_CREDENTIAL)
             )
         );
-        $loserClock = new class implements Clock {
-            private int $observations = 0;
-
-            public function now(): DateTimeImmutable
-            {
-                $observedAt = '2026-08-19T12:00:00+00:00';
-                if ($this->observations > 0) {
-                    $observedAt = '2026-08-19T12:00:02+00:00';
-                }
-
-                ++$this->observations;
-
-                return new DateTimeImmutable($observedAt);
-            }
-        };
+        $winner = null;
+        $loserClock = self::createStub(Clock::class);
+        $loserClock->method('now')->willReturnCallback(static function () use (&$winner): DateTimeImmutable {
+            return new DateTimeImmutable(
+                $winner === null ? '2026-08-19T12:00:00+00:00' : '2026-08-19T12:00:02+00:00'
+            );
+        });
         $loserService = $this->sessionLifecycle(
             userRepository: $userRepository,
             refreshSessionRepository: $racingRefreshSessionRepository,
@@ -505,11 +654,14 @@ final class SessionLifecycleTest extends TestCase
                 RefreshCredential::fromString(self::ROTATED_CREDENTIAL)
             )
         );
-        $winner = null;
-        $racingRefreshSessionRepository->beforeReplace = static function () use (&$winner, $winnerService): void {
+        $rotateCompetingSession = static function () use (&$winner, $winnerService): void {
             $winner = $winnerService->refresh(self::REFRESH_CREDENTIAL);
         };
-        $racingRefreshSessionRepository->interleaveNextReplace = true;
+        if ($winsBeforeLookup) {
+            $racingRefreshSessionRepository->beforeCredentialLookup = $rotateCompetingSession;
+        } else {
+            $racingRefreshSessionRepository->beforeReplace = $rotateCompetingSession;
+        }
 
         $conflict = $loserService->refresh(self::REFRESH_CREDENTIAL);
 

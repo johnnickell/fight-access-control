@@ -4,7 +4,7 @@ TASK-00170 extends the original v0.5.0 declarations with effective class/method 
 The declaration contract is metadata only. Optional [PSR-15 Feature admission](http-feature-admission.md) now
 consumes it through separately exercised Slim/Yii 3 bindings; other native and portable Permission owners remain separate.
 
-[TASK-00061](../planning/tasks/00061-TASK.md) supplies portable name-only metadata and inventory contracts. It does
+[TASK-00061](../planning/tasks/archive/00061-TASK.md) supplies portable name-only metadata and inventory contracts. It does
 not itself implement Feature storage, provisioning, availability checks, management or runtime enforcement.
 [TASK-00062's atomic provisioning](feature-provisioning.md) consumes this contract, and
 [TASK-00063's preparation validation](feature-preparation.md) checks complete candidate references against stored
@@ -101,8 +101,9 @@ flowchart LR
     D --> P[Preparation / provisioning / retirement]
 ```
 
-The [maintained ownership view](feature-references/README.md) shows the bounded new Application dependencies,
-with editable Python, PNG and source/arrow traces; the flow above separately explains consumer composition.
+The [maintained ownership view](feature-references/README.md) shows the bounded new Application dependencies
+and includes an editable PHP generator, the PNG, and source and arrow traces. The flow above separately explains
+consumer composition.
 
 The inventory arrow is consumer composition, not a package scanner. Permission declarations will consume the same
 SelectedAction output independently; no Feature evaluator or discovery provider is required to traverse metadata.

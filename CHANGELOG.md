@@ -7,9 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-11
+
+Prepared on this date (UTC); see the [release overview](docs/release-0.12.0.md).
+
+### Breaking changes
+
+- `PasswordManagement::changePassword()` now throws `CurrentPasswordMismatch` instead of `AuthenticationRequired`
+  for a wrong current password when the expected User authority is still current. Hosts can map just that type to a
+  [field error without signing the User out](docs/user-authentication.md#wrong-current-password-after-session-admission).
+  Missing, ineligible or lost authority still throws `AuthenticationRequired`.
+- `GrantPermissionToCustomRole` and `RevokePermissionFromCustomRole` now require `RoleRevision $expectedRevision`
+  as their fourth constructor argument and the canonical `expected_revision` string in serialized input and OpenAPI.
+  Stale revisions fail with `PreconditionFailed` even for an apparent no-op. Handler constructors and success Event
+  shapes are unchanged. See [Role caller revisions](docs/role-revisions.md) for exact synchronous response guidance.
+- `ReconcileManagedPolicyHandler` now requires a host `ManagedPolicyUnitOfWork` instead of a generic
+  transaction port. Overlapping full applies must run in sequence with fresh reads or roll back as a conflict.
+  See [managed-policy composition](docs/operation-outcomes.md#managed-policy-composition).
+- Host refresh-session adapters must enforce digest uniqueness across sessions' current credentials and retained
+  history in the atomic insert and rotation writes. See [User and session storage types](docs/user-authentication.md#user-and-session-wire-and-storage-types).
+
+### Fixed
+
+- Overlapping refreshes can return a token-free conflict without revoking the winning session. A rejected
+  rotation against unchanged authoritative state gets one fresh replacement attempt before `StateConflict`.
+- Permission admission distinguishes provider faults from genuine denials and rejects inconsistent protected
+  Permission sources. Symfony clears stale authentication context on dispatch failures; CodeIgniter workers
+  have an explicit request cleanup hook. Feature pages batch testing Permission reads and reject inconsistent results.
+- Credential transitions check deadlines against authoritative state. Human delivery workers recheck the claim
+  before sending and match the complete grant before recording the outcome. Agent delivery enforces authorization
+  and retention deadlines before claim; elapsed-time scheduling remains consistent across clock changes.
+- Email-change expiry treats concurrent cancellation as a no-op and reports write contention as `StateConflict`.
+  Activation and registration recovery use the same write order. Already-matching managed Permissions keep
+  their timestamps and add no per-Permission audit record. Token lifetimes no longer change through shared intervals.
+
 ## [0.11.1] - 2026-11-28
 
-Prepared on this date (UTC); see the [release overview](docs/release-0.11.1.md).
+See the [release overview](docs/release-0.11.1.md).
 
 ### Fixed
 
@@ -783,7 +817,8 @@ records the requirements for that release, not the current upgrade policy.
   tooling, and exact production-statement coverage.
 - Repository-local product, security, architecture, contribution, and Git Flow authority under the MIT License.
 
-[Unreleased]: https://github.com/johnnickell/fight-access-control/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/johnnickell/fight-access-control/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/johnnickell/fight-access-control/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/johnnickell/fight-access-control/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/johnnickell/fight-access-control/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/johnnickell/fight-access-control/compare/v0.10.0...v0.10.1

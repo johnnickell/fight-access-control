@@ -77,6 +77,22 @@ class ActivationGrant
     }
 
     /**
+     * Returns whether every persisted grant field matches
+     */
+    final public function sameStateAs(self $other): bool
+    {
+        return $this->id->equals($other->id)
+            && $this->userId->equals($other->userId)
+            && hash_equals($this->credentialHash, $other->credentialHash)
+            && $this->expiresAt == $other->expiresAt
+            && $this->origin === $other->origin
+            && $this->consumedAt == $other->consumedAt
+            && $this->revokedAt == $other->revokedAt
+            && $this->revision === $other->revision
+            && $this->delivery->sameStateAs($other->delivery);
+    }
+
+    /**
      * Returns the immutable activation journey for this grant and delivery generation
      */
     public function getOrigin(): ActivationOrigin

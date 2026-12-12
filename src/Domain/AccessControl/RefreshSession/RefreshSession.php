@@ -123,6 +123,16 @@ class RefreshSession
     }
 
     /**
+     * Returns the ordered used credential digests for persistence
+     *
+     * @return list<string>
+     */
+    public function getUsedCredentialDigests(): array
+    {
+        return $this->usedCredentialDigests;
+    }
+
+    /**
      * Returns when this first session was established
      */
     public function getCreatedAt(): DateTimeImmutable
@@ -307,16 +317,18 @@ class RefreshSession
         }
 
         $validatedUsedCredentialDigests = [];
+        $seenCredentialDigests = [];
         foreach ($usedCredentialDigests as $usedCredentialDigest) {
             if (
                 !is_string($usedCredentialDigest)
                 || preg_match('/\A[0-9a-f]{64}\z/', $usedCredentialDigest) !== 1
                 || $usedCredentialDigest === $credentialDigest
-                || in_array($usedCredentialDigest, $validatedUsedCredentialDigests, true)
+                || isset($seenCredentialDigests[$usedCredentialDigest])
             ) {
                 throw new InvalidArgumentException('Refresh-session credential history is invalid.');
             }
 
+            $seenCredentialDigests[$usedCredentialDigest] = true;
             $validatedUsedCredentialDigests[] = $usedCredentialDigest;
         }
 

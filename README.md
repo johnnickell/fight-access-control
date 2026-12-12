@@ -9,27 +9,25 @@ Framework-neutral identity and authorization for PHP. Manage User accounts, Agen
 Permissions while keeping control of your application's infrastructure.
 
 [Install](#release-and-installation) · [Get started](docs/getting-started.md) · [Capabilities](docs/capabilities.md) ·
-[Framework setup](docs/frameworks.md)
+[Framework setup](docs/frameworks.md) · [Consumer docs](https://johnnickell.github.io/fight-access-control/)
 
 ## Release and installation
 
 <!-- release:start -->
-**Release: [v0.11.1](https://github.com/johnnickell/fight-access-control/releases/tag/v0.11.1)**
+**Release: [v0.12.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.12.0)**
 
 **Status: prepared (not yet published).**
 
-The command below requires publication.
+Wait for publication before installing this version.
 
 Requires **PHP 8.5+** and **Fight Common ^1.5.1** (resolved by Composer).
 ```bash
-composer require johnnickell/fight-access-control:"~0.11.1"
+composer require johnnickell/fight-access-control:"~0.12.0"
 ```
 
-[Release overview](docs/release-0.11.1.md) ·
-[Tagged documentation](https://github.com/johnnickell/fight-access-control/tree/v0.11.1/docs)
+[Release overview](docs/release-0.12.0.md) ·
+[Tagged documentation](https://github.com/johnnickell/fight-access-control/tree/v0.12.0/docs)
 <!-- release:end -->
-
-[v0.11.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.11.0) remains the latest published release.
 
 Use documentation from the tag matching your installed version. Repository guides describe the checkout and may
 include unreleased changes. The install constraint stays on this minor line. Pre-v1 minors can break API and

@@ -1,4 +1,4 @@
-# Synchronous User authentication (Unreleased)
+# Synchronous User authentication
 
 Secret-bearing operations use direct Application capabilities, not serializable Commands or Queries. This is a
 breaking pre-v1 replacement of `User\Security\AuthenticationService`; that class is removed without an alias,
@@ -26,7 +26,26 @@ require a positive session authentication version and a nonnegative persistence 
 exactly when used history is nonempty and must equal last activity. Preserve `createdAt <= lastActivityAt < idleExpiresAt <= absoluteExpiresAt`.
 
 Each rotation requires a fresh refresh credential: neither the current credential nor any credential previously
-used in that session may be reused.
+used in that session may be reused. `RefreshSession::getUsedCredentialDigests()` provides the ordered history for
+storage; it does not expose raw credentials.
+
+A digest may identify only one stored session, whether it is the current credential or retained used history.
+Enforce this across all Users and sessions, including sessions that are no longer usable while their digests are
+still stored. The coupled insert (`UserRepository::replaceAuthenticationAuthorityAndAddRefreshSession()`) and
+rotation (`RefreshSessionRepository::replace()`) must enforce the same uniqueness rule as part of the atomic
+write. A separate lookup before writing cannot prevent concurrent writers from claiming the same digest.
+A collision returns `false`: neither the User update nor the session insert takes effect, or, for rotation, the
+existing session stays unchanged. Current and used lookup must still resolve only the original session that owns
+the digest.
+
+If rotation is rejected and the predecessor is unchanged and still authoritative, `SessionLifecycle` tries one
+fresh replacement. If that attempt is also rejected without a change, it throws `StateConflict` without issuing
+tokens or revoking the session. This is not the browser conflict result that signals another request rotated the
+credential. Concurrent rotation, revocation and replay retain their existing behavior.
+
+The package's in-memory conformance tests show the expected repository behavior. Verify the same rule against
+your own storage and transaction setup, including concurrent writers; the in-memory tests do not qualify a live
+database.
 
 Before the first rotation no predecessor can match. After rotation, only the latest used digest can match as a
 retry, from the rotation instant inclusive to the conflict deadline (`rotatedAt + conflictWindow`) exclusive.
@@ -48,6 +67,24 @@ logs and diagnostic responses. Token results are immediate sensitive transport m
 messages. Existing browser/portable response projections are unchanged. Entry-point authentication, authorization,
 throttling beyond the configured login port, response/log sanitization and secure transport remain consumer-owned.
 An `authenticatedUserId` argument is a trusted caller assertion, not a new authentication mechanism.
+
+Activation, email-change confirmation, and session refresh check expiry after reading authoritative state and
+acquiring any locks needed for admission. Expiry is an admission deadline, not a commit deadline. Refresh still
+checks current authority and expiry before retrying a rejected rotation.
+
+Activation stages the User and refresh session before consuming the activation grant, matching the
+[registration recovery](registration-recovery.md) User-before-grant write order. If the grant write loses,
+the transaction rolls back the User and session changes; no activation audit or success event is recorded.
+
+## Browser refresh conflicts
+
+Each successful refresh rotates the credential. When tabs refresh at the same time, one request can win and
+set the new shared refresh cookie. A losing request can receive `RefreshResult::conflict()`, which contains
+no tokens. Do not clear cookies or sign the user out on conflict alone.
+
+Wait until the browser has applied the winning response's cookie update, then retry with a new request so the
+browser sends the updated cookie. Do not retry with the previous credential. If the winning response never
+updates the cookie, this flow cannot recover the new credential.
 
 ## Optional atomic audit
 
@@ -135,7 +172,9 @@ $passwordManagement->resetPassword($userId, $resetCredential, $plainPassword, ac
 
 Token creation is one cohesive collaborator shared by authentication and refresh. `TokenIssuer` creates session
 lifetimes and JWT/refresh results; it does not persist, commit, publish or authorize. Keep one configured
-`AuthenticationTokenPolicy` shared with `SessionLifecycle`. The existing policy/result types stay in `User\Security`.
+`AuthenticationTokenPolicy` shared with `SessionLifecycle`. The policy copies its configured intervals and returns a
+copy of the refresh conflict interval, so changes to those values outside the policy do not change its deadlines.
+The existing policy/result types stay in `User\Security`.
 Session consumers need nine required dependencies and an optional audit repository, without password or grant ports:
 
 ```php
@@ -194,19 +233,38 @@ Enabled evidence joins these outcomes atomically; omitted/null storage makes no 
 
 Pre-commit faults roll back staged business/audit state. Lost commit acknowledgement remains indeterminate until
 an authorized authoritative read resolves state. A post-commit publisher/subscriber fault still throws with committed
-state retained; authentication does not inherit Agent issuance's returned-warning exception. Deliberate credential/state refusals remain generic, but unknown faults are not credential refusals.
+state retained; authentication does not inherit Agent issuance's returned-warning exception. Credential and state
+refusals are generic except for the signed-in password-change outcome below. Unknown faults are not credential refusals.
 Each owner emits best-effort `RedactedCommandFailed` with its current
 fully qualified class and method, unchanged allowlisted context and operation-constant text. Notification faults
 cannot replace the primary throwable. Consumers must still sanitize rethrown errors independently.
 
-## Explicit failure and adapter contracts (Unreleased)
+## Explicit failure and adapter contracts
 
-All seven direct calls use Common Application `AuthenticationRequired` for deliberate unusable credentials,
-missing/ineligible identity or grant, expired/consumed authority and established generic password/email refusal.
-No public response may distinguish those cases. Login throttle denial remains the same generic authentication
-refusal, not an account-existence or rate-limit disclosure. Malformed presented credentials are translated only
-at their value parser. Domain transition and hydration faults outside those known boundaries, storage/audit/token/
+Direct calls use Common Application `AuthenticationRequired` for deliberate unusable credentials,
+missing/ineligible identity or grant, expired/consumed authority and generic password/email refusal, except for
+`CurrentPasswordMismatch` below. No public response may distinguish the generic cases. Login throttle denial
+remains the same generic authentication refusal, not an account-existence or rate-limit disclosure.
+Malformed presented credentials are translated only at their value parser. Domain transition and hydration faults outside those known boundaries, storage/audit/token/
 clock/provider faults and native contract failures stay internal; do not classify them by text or integer code.
+
+### Wrong current password after session admission
+
+This behavior change is part of the [v0.12.0 candidate](release-0.12.0.md), which is not yet published.
+First admit the current session in the host and pass only that authenticated User's ID to `changePassword()`.
+Catch [`Fight\AccessControl\Domain\AccessControl\User\Exception\CurrentPasswordMismatch`](../src/Domain/AccessControl/User/Exception/CurrentPasswordMismatch.php)
+from that call to return a safe error on the current-password field without signing the User out. Map by type,
+not by exception text. The package returns this refusal only after checking the expected active User's complete
+state under the existing `UserRepository::validateRecoveryAuthority()` fence in the same transaction. This is a
+read-only check against current storage, not another session admission. The adapter must hold the shared per-User
+fence through transaction completion as described in [Recovery composition](operation-outcomes.md#shared-connection-and-all-writers).
+
+Missing, ineligible or stale User authority still gives `AuthenticationRequired`; do not map it to a field error.
+The same applies to authority lost at the password replacement. A rejected attempt does not change the password,
+cancel a reset grant, revoke sessions, or publish `PasswordChanged`. The existing redacted failure notification
+remains unchanged. Storage and transaction faults are not field errors. `resetPassword()` is unchanged.
+
+### Other refusals and conflicts
 
 Activation compare-and-replace loss uses `StateConflict`. Password change/reset and email confirmation retain their
 existing generic refusal for expected authority loss. Refresh's benign bounded race remains `RefreshResult::conflict()`
@@ -229,11 +287,12 @@ retries preserve immutable family correlation and monotonic revision, with at mo
 or exhausted contention during revocation is `StateConflict`. Helpers neither open nested transactions nor audit or
 publish independent success facts; enclosing use cases retain rollback/uncertainty and adopted audit ownership.
 
-Update consumer catches directly from the former Domain refusal exceptions to these Common Application categories;
-there is no facade, alias or legacy failure mode. Domain exceptions remain inward and do not inherit Application
-exceptions. Common `^1.4.1` supplies the consumed categories and password/token/UoW contracts; no generic UoW upgrade
-is needed. Known callback tuples, timestamps, session IDs and refresh-result/refusal unions use matching local
-annotations. Every callback branch agrees, and no external result is narrowed by such an assertion.
+Use the Common Application categories above for generic refusals; there is no facade, alias or legacy failure mode.
+`CurrentPasswordMismatch` is a public User exception and does not inherit `AuthenticationRequired`. Domain
+exceptions do not inherit Application exceptions. The supported Fight Common constraint is `^1.5.1`; it supplies
+these categories and the password, token and Unit of Work contracts. Known callback tuples, timestamps, session IDs
+and refresh-result/refusal unions use matching local annotations. Every callback branch agrees, and no external
+result is narrowed by such an assertion.
 
 Common's opt-in safe HTTP composition produces generic 401/400/403/404/409/422 responses for the deliberate categories
 and 500 for internal faults. Use its public projection/constants, never dependency messages, codes, causes or traces.

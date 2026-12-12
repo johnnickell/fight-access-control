@@ -12,6 +12,7 @@ use Fight\AccessControl\Application\AccessControl\CredentialDelivery\Service\Cre
 use Fight\AccessControl\Application\AccessControl\CredentialDelivery\Service\CredentialDeliveryOutcome;
 use Fight\AccessControl\Application\AccessControl\CredentialDelivery\Service\CredentialDeliveryProvider;
 use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDelivery;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Command\DeliverUserInvitation;
@@ -25,6 +26,7 @@ use Fight\AccessControl\Domain\AccessControl\Audit\AuditGrantState;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditSubject;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryClaimToken;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryFailure;
+use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\EncryptedCredentialMaterial;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\Exception\CredentialDeliveryTransitionException;
 use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Application\Messaging\Command\CommandHandler;
@@ -108,7 +110,7 @@ final readonly class DeliverUserInvitationHandler implements CommandHandler
                 $command->getActivationDeliveryId()
             );
             $latest = $this->activationGrantRepository->getLatestByUserId($command->getUserId());
-            if (!$this->isCurrent($activationGrant, $latest, $command)) {
+            if (!$this->isCurrent($activationGrant, $latest, $command) || !$activationGrant->isIssued()) {
                 throw new StateConflict(
                     'The activation delivery work is no longer retryable.'
                 );
@@ -149,30 +151,46 @@ final readonly class DeliverUserInvitationHandler implements CommandHandler
         CredentialDeliveryClaimToken $claimToken
     ): CredentialDeliveryAttemptResult {
         $delivery = $claimed->getDelivery();
-        $at = $this->clock->now();
-        try {
-            $material = $delivery->materialForClaim($claimToken, $at);
-        } catch (CredentialDeliveryTransitionException $credentialDeliveryTransitionException) {
-            throw new StateConflict(
-                'The activation delivery claim is stale.',
-                previous: $credentialDeliveryTransitionException
-            );
-        }
+        $material = $this->materialForLiveClaim($delivery, $claimToken);
 
         try {
             $credential = $this->invitationDeliveryCipher->decrypt($material);
-
-            $outcome = $this->credentialDeliveryProvider->deliver(new CredentialDeliveryInvocation(
+            $invocation = new CredentialDeliveryInvocation(
                 $claimed->purpose(),
                 $delivery->getId()->toString(),
                 $delivery->getEmail(),
                 $credential,
                 $claimed->getOrigin()
-            ));
+            );
+        } catch (Throwable) {
+            return CredentialDeliveryAttemptResult::unexpectedFailure();
+        }
+
+        $this->materialForLiveClaim($delivery, $claimToken);
+        try {
+            $outcome = $this->credentialDeliveryProvider->deliver($invocation);
 
             return CredentialDeliveryAttemptResult::fromOutcome($outcome);
         } catch (Throwable) {
             return CredentialDeliveryAttemptResult::unexpectedFailure();
+        }
+    }
+
+    /**
+     * Rejects a stale claim without classifying clock faults as delivery failures
+     */
+    private function materialForLiveClaim(
+        ActivationDelivery $delivery,
+        CredentialDeliveryClaimToken $claimToken
+    ): EncryptedCredentialMaterial {
+        $at = $this->clock->now();
+        try {
+            return $delivery->materialForClaim($claimToken, $at);
+        } catch (CredentialDeliveryTransitionException $credentialDeliveryTransitionException) {
+            throw new StateConflict(
+                'The activation delivery claim is stale.',
+                previous: $credentialDeliveryTransitionException
+            );
         }
     }
 
@@ -198,6 +216,16 @@ final readonly class DeliverUserInvitationHandler implements CommandHandler
                 $command->getActivationDeliveryId()
             );
             $latest = $this->activationGrantRepository->getLatestByUserId($command->getUserId());
+            foreach ([$current, $latest] as $reread) {
+                if (
+                    $reread !== null
+                    && $reread->getDelivery()->getId()->equals($claimed->getDelivery()->getId())
+                    && !$reread->getId()->equals($claimed->getId())
+                ) {
+                    throw new LogicException('The credential repository returned another grant for the same delivery.');
+                }
+            }
+
             if (
                 !$this->isCurrent($current, $latest, $command)
                 || $current->getRevision() !== $claimed->getRevision()
@@ -207,7 +235,7 @@ final readonly class DeliverUserInvitationHandler implements CommandHandler
                 );
             }
 
-            if (!$current->getDelivery()->sameStateAs($claimed->getDelivery())) {
+            if (!$claimed->sameStateAs($current) || !$claimed->sameStateAs($latest)) {
                 throw new LogicException('The credential repository changed claim state without a revision.');
             }
 
@@ -316,7 +344,6 @@ final readonly class DeliverUserInvitationHandler implements CommandHandler
             && $latest instanceof ActivationGrant
             && $latest->getId()->equals($activationGrant->getId())
             && $latest->getRevision() === $activationGrant->getRevision()
-            && $activationGrant->getUserId()->equals($command->getUserId())
-            && $activationGrant->isIssued();
+            && $activationGrant->getUserId()->equals($command->getUserId());
     }
 }
