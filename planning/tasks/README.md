@@ -10,6 +10,7 @@ The [Task Board](BOARD.md) is the operational projection.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [TASK-00248](00248-TASK.md) | Qualify AccessControl contracts against the shared PHP rules | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/350 |
 | 1 | [TASK-00249](00249-TASK.md) | Distinguish a wrong current password from lost authority | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/351 |
+| 1 | [TASK-00251](00251-TASK.md) | Keep isolated PHP verification and cleanup outside the main mount | — (standalone chore) | ready-for-agent | — |  |
 | 2 | [TASK-00250](00250-TASK.md) | Require caller revisions for custom Role Permission changes | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/352 |
 | 527 | [TASK-00204](00204-TASK.md) | Remove obsolete Rector options | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/291 |
 | 528 | [TASK-00205](00205-TASK.md) | Enforce the TokenSet credential handling contract | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/293 |
