@@ -20,11 +20,15 @@ No Tasks are currently in this state.
 
 ## Waiting
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | [TASK-00254](00254-TASK.md) | Keep Fight Access Control run evidence in its owning workspace | — (standalone chore) | ready-for-agent | [TASK-00251](00251-TASK.md) |  |
 
 ## Needs Info
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | [TASK-00255](00255-TASK.md) | Retire the Fight Access Control file backlog at hosted activation | — (standalone chore) | needs-info | [TASK-00251](00251-TASK.md) |  |
 
 ## Human Action
 
