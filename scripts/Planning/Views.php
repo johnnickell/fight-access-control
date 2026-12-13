@@ -176,16 +176,16 @@ final readonly class Views
             $records
         ));
 
-        return <<<MARKDOWN
+        $table = <<<MARKDOWN
             # $heading
 
             This generated index is a projection; individual records remain canonical.
 
             | ID | Title | Status |
             | --- | --- | --- |
-            $rows
-
             MARKDOWN;
+
+        return $table.($rows === '' ? '' : "\n$rows")."\n";
     }
 
     private function roadmap(array $live, array $epics): string
