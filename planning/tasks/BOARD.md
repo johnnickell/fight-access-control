@@ -17,7 +17,6 @@ No Tasks are currently in this state.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [TASK-00251](00251-TASK.md) | Keep isolated PHP verification and cleanup outside the main mount | — (standalone chore) | ready-for-agent | — |  |
 | 2 | [TASK-00252](00252-TASK.md) | Adopt Fight Common v2.0.0 and audit AccessControl for v1.0.0 readiness | — (standalone chore) | ready-for-agent | — |  |
-| 3 | [TASK-00253](00253-TASK.md) | Generate clean empty planning indexes | — (standalone bug) | ready-for-agent | — | — |
 
 ## Waiting
 
@@ -37,4 +36,6 @@ No Tasks are currently in this state.
 
 ## Recently Done
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | [TASK-00253](00253-TASK.md) | Generate clean empty planning indexes | — (standalone bug) | done | — | — |
