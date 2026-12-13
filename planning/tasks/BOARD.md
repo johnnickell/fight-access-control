@@ -38,4 +38,4 @@ No Tasks are currently in this state.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3 | [TASK-00253](00253-TASK.md) | Generate clean empty planning indexes | — (standalone bug) | done | — | — |
+| 3 | [TASK-00253](00253-TASK.md) | Generate clean empty planning indexes | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/357 |
