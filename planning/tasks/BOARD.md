@@ -45,4 +45,4 @@ No Tasks are currently in this state.
 | 2 | [TASK-00252](00252-TASK.md) | Adopt Fight Common v2.0.0 and audit AccessControl for v1.0.0 readiness | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/360 |
 | 3 | [TASK-00253](00253-TASK.md) | Generate clean empty planning indexes | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/357 |
 | 4 | [TASK-00254](00254-TASK.md) | Keep Fight Access Control run evidence in its owning workspace | — (standalone chore) | done | [TASK-00251](00251-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/362 |
-| 6 | [TASK-00256](00256-TASK.md) | Align the active-session paging schema with Common 2 validation | — (standalone bug) | done | [TASK-00252](00252-TASK.md) |  |
+| 6 | [TASK-00256](00256-TASK.md) | Align the active-session paging schema with Common 2 validation | — (standalone bug) | done | [TASK-00252](00252-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/364 |
