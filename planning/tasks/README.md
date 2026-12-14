@@ -16,4 +16,5 @@ The [Task Board](BOARD.md) is the operational projection.
 | 6 | [TASK-00256](00256-TASK.md) | Align the active-session paging schema with Common 2 validation | — (standalone bug) | done | [TASK-00252](00252-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/364 |
 | 7 | [TASK-00257](00257-TASK.md) | Define the AccessControl v1 compatibility contract and support scope | — (standalone chore) | ready-for-agent | — |  |
 | 8 | [TASK-00258](00258-TASK.md) | Qualify AccessControl v1 against existing consumer evidence | — (standalone chore) | ready-for-agent | [TASK-00256](00256-TASK.md), [TASK-00257](00257-TASK.md) |  |
+| 9 | [TASK-00259](00259-TASK.md) | Reconcile historical Access Control run evidence | — (standalone chore) | ready-for-agent | [TASK-00254](00254-TASK.md) |  |
 <!-- generated:task-index:end -->
