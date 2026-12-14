@@ -275,7 +275,7 @@ filter: PUBLIC is not a protocol exclusion. No JSON-RPC concealment, OAuth chall
 
 ## Qualified minimum and remaining consumer duties
 
-Current package Common minimum is `^1.5.1`. TASK-00179's isolated exact-minimum composition uses tagged Common
+The current package requires [Common `^2.0.0`](common-v2.md). TASK-00179's historical exact-minimum composition uses tagged Common
 v1.5.1 and CI4 v4.7.6, running the new native Permission cases without Laravel, Slim, Symfony HttpKernel or Yii
 application runtimes. Ordinary installed composition runs the same cases. A separate no-dev core fixture proves
 portable User/Agent admission and denial with all five framework runtimes absent. Exact identities, locks,

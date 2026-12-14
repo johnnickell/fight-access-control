@@ -206,8 +206,8 @@ or Events. Commands recheck final authority/state. `CredentialQueryContractTest`
 `CredentialQueryCompositionTest` cover source rejection, terminal history, real Common registration/routing,
 serialized Query dispatch, safe-error distinction and unchanged persisted state. Static fixtures prove handler
 result unions/list elements and absence narrowing, not generic bus inference (TASK-00128's separate supplier).
-The installed tagged Common 1.4.1 supports these runtime contracts; minimum/ordinary lane and exact candidate
-verification belong to TASK-00133's local handoff, not consumer database/provider qualification.
+Use the [current Common constraint](common-v2.md). TASK-00133's handoff records the earlier Common 1.4.1
+qualification, not consumer database/provider qualification.
 
 ## Precise Domain type contracts (Unreleased)
 

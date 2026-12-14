@@ -186,7 +186,7 @@ delivery Commands instead of copying claim/retry/terminalization/stale-generatio
   TASK-00179's independently reviewed and QA-accepted portable Permission/native diagnostic composition.
   [Laravel composition](../../docs/laravel-permission-admission.md) now has
   TASK-00105's accepted base and TASK-00178's accepted portable integration. The current package floor is Common
-  `^1.5.1`; earlier base-adapter minimum lanes remain historical. The
+  `^2.0.0`; see the [integration notes](../../docs/common-v2.md). Earlier adapter minimum lanes remain historical. The
   [current five-family evidence map](../../docs/http-permission-admission.md#current-portable-admission-reconciliation-unreleased)
   covers independent/combined selection while retaining CI4's amended Feature-native limits. Other native adapters
   retain their own TASK evidence. Do not implement adapters or change executable inputs through planning edits.

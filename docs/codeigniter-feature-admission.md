@@ -172,7 +172,8 @@ qualification. MCP/OAuth retain separate entry points/envelopes; PUBLIC is not a
 The [source-linked runtime view](codeigniter-feature-admission/runtime-flow.md) traces selection, shared authority,
 inward checks and native response short-circuit. It is a bounded view, not acceptance or a whole framework graph.
 
-Sufficient selected minima are current package **Common v1.5.1** and **CI4 v4.7.6**; semver ranges do not certify every
+The earlier exact-minimum lane used **Common v1.5.1** and **CI4 v4.7.6**. Use the current package's
+[Common constraint](common-v2.md); semver ranges do not certify every
 future resolver combination. CI4 remains development-only plus an optional Composer suggestion. The package's
 patched PHP 8.5 runtime includes intl and mbstring. Historical native journeys and current isolated Unit coverage
 remain distinct: current units neither certify native routing/filter ordering nor replace removed framework proof.

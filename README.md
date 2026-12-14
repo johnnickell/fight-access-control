@@ -30,6 +30,7 @@ composer require johnnickell/fight-access-control:"~0.12.0"
 Use documentation from the tag matching your installed version. Repository guides describe the checkout and may
 include unreleased changes. The install constraint stays on this minor line. Pre-v1 minors can break API and
 persistence contracts; read the [Changelog](CHANGELOG.md) and the appropriate release overview before upgrading.
+The unreleased checkout uses [Fight Common `^2.0.0`](docs/common-v2.md); the panel above describes the published tag.
 
 ## Integrate with your application
 

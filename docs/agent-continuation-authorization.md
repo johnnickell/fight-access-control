@@ -151,10 +151,11 @@ finite action/effect boundaries and retained-input CAS/recovery. The package can
 port tells the truth. Qualification and trusted injection are mandatory; no production-safe-race claim follows from
 these fixtures. Independent technical Review and behavioral QA remain distinct acceptance stages.
 
-Continuation types import no additional Fight Common declarations. The current package minimum is `^1.4.1`;
-TASK-00145 verifies minimum and ordinary composition without changing that requirement. Historically,
-original request admission still uses the actual tagged v1.3.0 `TransactionalUnitOfWork::commitTransactional(callable)`
-contract (`7de6cad6e8a9752973ad9f8e27e285b0c1510582`). No Common Subscription/Task signatures, development snapshot or
-new runtime prerequisite is assumed. Actual Common live/Task integration belongs to TICKET-00030/00031. This additive
-API has no new business persisted schema, compatibility alias, legacy reader or migration. The combined EPIC release
-and its unassigned version remain unchanged; implementation is not publication, release or consumer adoption.
+Continuation types import no additional Fight Common declarations. The current package requires
+[Common `^2.0.0`](common-v2.md). TASK-00145 verified minimum and ordinary composition under the earlier
+`^1.4.1` constraint. Original request admission used `TransactionalUnitOfWork::commitTransactional(callable)`
+from tagged Common v1.3.0 (`7de6cad6e8a9752973ad9f8e27e285b0c1510582`). No Common Subscription/Task signatures,
+development snapshot or new runtime prerequisite is assumed. Actual Common live/Task integration belongs to
+TICKET-00030/00031. This additive API has no new business persisted schema, compatibility alias, legacy reader or
+migration. The combined EPIC release and its unassigned version remain unchanged; implementation is not publication,
+release or consumer adoption.
