@@ -43,13 +43,15 @@ focused_container() {
     hash=$("${compose[@]}" config --hash php) || return 1
     [[ "$hash" =~ ^php\ ([0-9a-f]{64})$ ]] || return 1
     info=$(docker container inspect "$id" 2>/dev/null) || return 1
-    jq -er --arg id "$id" --arg p "$project" --arg c "$checkout" --arg i "$image" --arg h "${BASH_REMATCH[1]}" '
-        .[0] | select(.Id == $id and .Image == $i and .State.Status == "running" and
+    jq -er --arg id "$id" --arg p "$project" --arg c "$checkout" --arg i "$image" --arg h "${BASH_REMATCH[1]}" --argjson outputs "$output_binds" '
+        .[0] | .Mounts as $mounts | select(.Id == $id and .Image == $i and .State.Status == "running" and
             .Config.Labels["com.docker.compose.project"] == $p and
             .Config.Labels["com.docker.compose.service"] == "php" and
             .Config.Labels["com.docker.compose.config-hash"] == $h and
             .Config.Labels["io.fight.checkout"] == $c and
-            any(.Mounts[]; .Type == "bind" and .Destination == "/app" and .Source == $c)) | .Id
+            any($mounts[]; .Type == "bind" and .Destination == "/app" and .Source == $c) and
+            all($outputs[]; . as $output | any($mounts[];
+                .Type == "bind" and .Destination == $output.target and .Source == $output.source and .RW == true))) | .Id
     ' <<< "$info"
 }
 

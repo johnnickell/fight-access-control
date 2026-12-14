@@ -24,8 +24,11 @@ or restricted disclosure. Ordinary edits do not imply publication authority. A r
 ambiguous ownership or host restriction holds the affected action with its exact recovery input, not a generic
 approval loop. Keep [signed release controls](../../docs/engineering/standards/Delivery.md#signed-library-releases).
 
-Reuse the operator's existing TASK checkout choice. Otherwise resolve main checkout versus isolated worktree
-before implementation. Verify Git root, remote, common directory, registered worktrees, branch/base and status;
+Reuse the operator's existing TASK checkout choice or the run's exact registration. If the installed provider
+leaves checkout selection to Work, Build or Sync, use the target's [allocation rule](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work)
+for a new isolated source checkout; an explicit selection always takes precedence. Land uses the original
+registered or retired absolute path and exact proof, not a new allocation. Verify Git root, remote, common
+directory, registered worktrees, branch/base and status;
 use `feature/task-NNNNN-<slug>` from `develop`, preserving an authorized existing TASK branch and unrelated work.
 Correction-batch implementation/review still requires its full approved maintainer brief through the established
 private channel. Absence from public records proves neither availability nor unavailability: verify the authorized
@@ -113,7 +116,9 @@ assuming the current directory owns canonical evidence. Use these ignored target
 - `<base>/.runs/qa/<TASK-ID>/qa.md` — canonical independent behavioral report under the provider QA contract.
 - `.runs/tasks/<TASK-ID>/runs/` — owned execution scratch; `.runs/logs/<TASK-ID>/` and
   `.runs/handoffs/<TASK-ID>/` — complete gate logs/receipts and reusable handoffs.
-- `<base>/.runs/worktrees/<task-slug>/` — isolated source checkout under the canonical base resolved above; retain useful evidence and owned runtime through review. Do not nest it under another linked checkout or relocate existing worktrees implicitly.
+- New isolated source and private runtime use [sibling directories](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work)
+  outside canonical main. `<base>/.runs/worktrees/<task-slug>/` remains supported for legacy registrations.
+  Keep useful coordination and review evidence under canonical `.runs/`; do not relocate an existing checkout.
 
 Match repository, TASK/requirements, branch, full base/head and working-tree snapshot before advancing. Review and
 QA must be independent of implementation and its submitted acceptance evidence; green commands or child exit zero
@@ -364,9 +369,10 @@ delivery Commands instead of copying claim/retry/terminalization/stale-generatio
 - Follow the [Unit-only line coverage and test-quality policy](../../docs/engineering/standards/Testing.md#test-quality-and-suite-balance). Every production statement still requires executable coverage; the current all-suite statement gate does not establish the new Unit-only line requirement. The isolated fight-access-control PHP container is the
   package runtime; ./bin/planning-check and ./bin/build are mandatory pre-submit gates, and the build enforces
   PHPCS, PHPStan, architecture, Rector, PHPUnit, and exact statement coverage.
-- Keep ignored run artifacts in purpose-named subdirectories: `<base>/.runs/worktrees/<task-slug>/` for registered source worktrees,
-  `.runs/notes/<task>/` for coordination, `.runs/logs/<task>/` for gate logs and receipts, and
-  `.runs/handoffs/<task>/` for reusable handoffs. Canonical reviews remain `.runs/reviews/<TASK-ID>/review.md`.
+- Keep ignored run artifacts in purpose-named subdirectories under canonical main: `.runs/notes/<task>/` for
+  coordination, `.runs/logs/<task>/` for gate logs and receipts, and `.runs/handoffs/<task>/` for reusable
+  handoffs. Canonical reviews remain `.runs/reviews/<TASK-ID>/review.md`. Keep source and runtime in their
+  [selected layout](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work).
   Do not create mixed-purpose dated folders directly under `.runs/`. See the approved
   [run-layout deviation](../../docs/engineering/STANDARDS.md#accesscontrol-run-layout).
   Retain worktrees and evidence through review. Branch feature work from develop and never commit directly to

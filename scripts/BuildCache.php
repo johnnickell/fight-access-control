@@ -24,7 +24,7 @@ final class BuildCache
             self::invalidate($root, $cache);
         }
 
-        $evidence = new BuildEvidence($root, $configuration->outputs ?? []);
+        $evidence = new BuildEvidence($root, $configuration->outputs ?? [], getenv('FIGHT_BUILD_OUTPUT_ROOT') ?: null);
         $planning = $evidence->planning();
         self::notify('PLAN');
         $tracked = self::receive();
