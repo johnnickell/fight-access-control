@@ -79,8 +79,9 @@ Feature-native or combined routing, ordering, downstream interception, bootstrap
 [Feature qualification boundary](codeigniter-feature-admission.md#current-verification-boundary--task-00168-amendment).
 
 Maintained native fixtures cover Slim/Yii/Symfony and present Laravel category/privacy paths, safe metadata,
-report/fallback/order, fresh request/nonce behavior and protocol exclusion. Supported-minimum, ordinary and optional
-no-dev lanes are package composition evidence, not every version in a semver range. Local Work evidence records
-exact locks, source/tag identities, counts, coverage and warnings; independent Review/behavioral QA remain required.
+report/fallback/order, fresh request/nonce behavior and protocol exclusion. The Common 2 floor and ordinary lanes
+checked the resolved framework versions, not the exact lower bounds listed above. Earlier exact framework-minimum
+and no-dev results retain their original subjects. Local Work evidence records exact locks, source/tag identities,
+counts, coverage and warnings; independent Review and behavioral QA remain required.
 No actual consumer persistence/crypto/target scope/sink/bootstrap/proxy/HTML/deployment, all-five-framework release,
 new business write, grant, automatic installation or release is qualified by these fixtures.

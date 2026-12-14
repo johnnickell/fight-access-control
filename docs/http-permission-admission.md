@@ -305,10 +305,12 @@ behavior stays unchanged. Agent OS's custom mapper is not a drop-in migration ta
 
 ## Qualified minimums and limits
 
-The current package requires [Common `^2.0.0`](common-v2.md). The earlier safe-error qualification used `^1.5.0`. TASK-00146 requalifies
-ordinary typed categories, privacy, fallback and optional native lanes; see [current contracts](ordinary-http-failures.md).
-The full default suite rechecks shared/Slim/Yii behavior on that current installed dependency. The table and source/archive counts below preserve TASK-00103's original qualification lane,
-not the current installed lock or a claim that Laravel works with 1.4.0.
+The current package requires [Common `^2.0.0`](common-v2.md). The earlier safe-error qualification used `^1.5.0`,
+and TASK-00146 separately requalified ordinary typed categories, privacy, fallback and optional native lanes. See
+[current contracts and evidence limits](ordinary-http-failures.md#consumer-obligations-and-evidence-bounds).
+The Common 2 default suite checked shared/Slim/Yii behavior with its resolved dependencies. The table and
+source/archive counts below preserve TASK-00103's original qualification lane. They do not describe the Common 2
+lock or qualify those exact lower framework versions with Common 2.
 
 At that checkpoint the installed lane was also the **selected minimum** lane: every listed lower bound below was an
 actual installed tag, not a guessed oldest compatible release. Common was narrowed from `^1.3` to `^1.4` because 1.3 does not guarantee safe
@@ -332,11 +334,11 @@ Yii's fixture uses Slim's standalone PSR-7 implementation, not the Slim applicat
 
 Tag refs are verified against upstream and all installed `src/` or `Slim/` blobs plus Composer manifests match downloaded
 tag archives (803 files total). Exact locks, archive/source manifests and runtime identities are in the TASK Work
-receipt. Package PHP requirement remains 8.5+; the qualified native runtime is patched PHP **8.5.12**, Xdebug 3.5.3.
+receipt. Package PHP requirement remains 8.5+; that historical native lane used patched PHP **8.5.12** and Xdebug 3.5.3.
 The package's wrapper security floor is 8.5.12; the Composer platform emulation 8.5.4 is resolver metadata, not an
 executed minimum-runtime result or a claim that older insecure patches were tested. Listed Yii components declare
 PHP through 8.5; future PHP lines require separate qualification. Semver ranges express support, not proof of every
-future release. The current selected minimums pass the actual native journeys, not only class-existence checks.
+future release. Those historical selected minimums passed the actual native journeys, not only class-existence checks.
 
 Production code is included in normal mirrored Adapter/Application tests, PHPCS, PHPStan, Rector, Deptrac and exact
 statement coverage. The expanded default native/OpenAPI workload has an explicit 512 MiB PHPUnit memory budget;

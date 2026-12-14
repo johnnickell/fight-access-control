@@ -9,11 +9,13 @@ Feature-only, portable Permission-only and both-gate evidence without another na
 
 ## Explicit consumer composition
 
-Select [Common `^2.0.0`](common-v2.md), Laravel `^13.40.0`, HttpFoundation/HttpKernel `^8.1.11` and Event Dispatcher `^8.1.5`.
-Laravel remains optional, not a core production dependency. The tagged minimum and ordinary dependency lanes
-exercise the actual kernel/router; a separate core-only lane loads the optional adapter and executes inward
-OFF/ON admission with Laravel and HttpKernel absent. These are sufficient tested bounds, not a promise about
-all versions, every dependency combination or production consumer installations.
+The package requires [Common `^2.0.0`](common-v2.md). Laravel stays optional. The listed framework ranges are
+Laravel `^13.40.0`, HttpFoundation/HttpKernel `^8.1.11` and Event Dispatcher `^8.1.5`.
+
+TASK-00174's historical tagged-minimum and ordinary lanes exercised the actual kernel/router. Its separate
+core-only lane loaded the optional adapter and exercised inward OFF/ON admission without Laravel or HttpKernel.
+The Common 2 floor and ordinary lanes both resolved Common v2.0.0, Laravel 13.46.0 and the listed Symfony
+components at 8.2.1. They did not retest the exact lower framework bounds with Common 2 or qualify a consumer installation.
 
 Register/load the actual serving routes first. Then bind their exact `Illuminate\Routing\Route` objects and
 unchanged normalized `uses` actions. Explicitly install middleware before `SubstituteBindings`, protected
