@@ -108,17 +108,11 @@ Human merge remains separate; preserve the remote head of an open PR.
 
 ### Evidence and resume
 
-Resolve the canonical base checkout through Git common-directory and registered-worktree metadata, rather than
-assuming the current directory owns canonical evidence. Use these ignored target locations:
-
-- `<base>/.runs/build/<TASK-ID>/` — coordinator context, ledger, locks and per-stage attempts.
-- `<base>/.runs/reviews/<TASK-ID>/review.md` — canonical independent technical report under local Review.
-- `<base>/.runs/qa/<TASK-ID>/qa.md` — canonical independent behavioral report under the provider QA contract.
-- `.runs/tasks/<TASK-ID>/runs/` — owned execution scratch; `.runs/logs/<TASK-ID>/` and
-  `.runs/handoffs/<TASK-ID>/` — complete gate logs/receipts and reusable handoffs.
-- New isolated source and private runtime use [sibling directories](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work)
-  outside canonical main. `<base>/.runs/worktrees/<task-slug>/` remains supported for legacy registrations.
-  Keep useful coordination and review evidence under canonical `.runs/`; do not relocate an existing checkout.
+Resolve canonical main through Git common-directory and registered-worktree metadata. See
+[Run evidence and recovery](../../docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery) for paths,
+provider updates, and fresh-session recovery. Work and Land share the selected TASK run; save the complete gate
+log and receipt there before retiring source. Read historical evidence in place. Keep coordination and independent
+reports under canonical `.runs/`; do not relocate an existing checkout.
 
 Match repository, TASK/requirements, branch, full base/head and working-tree snapshot before advancing. Review and
 QA must be independent of implementation and its submitted acceptance evidence; green commands or child exit zero
@@ -369,11 +363,7 @@ delivery Commands instead of copying claim/retry/terminalization/stale-generatio
 - Follow the [Unit-only line coverage and test-quality policy](../../docs/engineering/standards/Testing.md#test-quality-and-suite-balance). Every production statement still requires executable coverage; the current all-suite statement gate does not establish the new Unit-only line requirement. The isolated fight-access-control PHP container is the
   package runtime; ./bin/planning-check and ./bin/build are mandatory pre-submit gates, and the build enforces
   PHPCS, PHPStan, architecture, Rector, PHPUnit, and exact statement coverage.
-- Keep ignored run artifacts in purpose-named subdirectories under canonical main: `.runs/notes/<task>/` for
-  coordination, `.runs/logs/<task>/` for gate logs and receipts, and `.runs/handoffs/<task>/` for reusable
-  handoffs. Canonical reviews remain `.runs/reviews/<TASK-ID>/review.md`. Keep source and runtime in their
-  [selected layout](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work).
-  Do not create mixed-purpose dated folders directly under `.runs/`. See the approved
-  [run-layout deviation](../../docs/engineering/STANDARDS.md#accesscontrol-run-layout).
+- Keep source and runtime in their [selected layout](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work)
+  and evidence in its [canonical run](../../docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery).
   Retain worktrees and evidence through review. Branch feature work from develop and never commit directly to
   develop or main. Release certification, tags, publication, and cleanup remain separately authorized.

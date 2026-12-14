@@ -82,6 +82,91 @@ service is `php`. Composer/quality commands retain the local project's dependenc
 Main and worktrees have separate images, networks, source mounts and generated output. The native Git common
 directory is mounted read-only so linked-worktree locators function without a metadata copy.
 
+## Run evidence and recovery
+
+Resolve canonical main from Git's common directory and registered worktrees. Match the repository, TASK, run,
+exact source path and full revision. While source is present, verify its current Git registration. After
+retirement, the original absolute source path is a saved identity from the ledger and retirement evidence,
+not a current checkout selector. Resolve relative evidence paths from canonical main, not the linked checkout.
+
+| Path | Writer and reader |
+| --- | --- |
+| `.runs/build/<TASK-ID>/` | Build and Sync own the run ledger, locks and per-stage attempts. Resume from the original session and ledger, never a new run chosen by date. |
+| `.runs/tasks/<TASK-ID>/runs/<run>/` | Work and Land use the same Build/Sync run selected by the coordinator. Keep per-attempt handoffs, full gate log/receipt/exit, and retirement evidence here. An explicitly standalone workflow allocates its own unique run and reuses it on continuation. |
+| `.runs/reviews/<TASK-ID>/review.md`, `.runs/qa/<TASK-ID>/qa.md` | Independent owners write these reports; other roles read the exact applicable revision. Do not mirror them into a worker directory. |
+| `.runs/handoffs/<scope>/` | Reusable cross-task or package handoffs, including consumer handoffs. Not an alternate root for TASK Work or Land. |
+
+### Read a run after source retirement
+
+1. Get the exact original ledger path (`.runs/build/<TASK-ID>/<run>/ledger.md`) from the owning coordinator's
+   saved reference. For a standalone or historical run, get the exact original handoff path and subject from
+   its owner instead; read it in place. A TASK ID alone does not select a run.
+2. In a fresh terminal at canonical main, verify the repository and main registration. These Git commands
+   only read local metadata. Compare their output with the saved repository identity; the old source path
+   should no longer appear in the worktree list. Match it against the ledger and recorded retirement result,
+   not a new registration with the same branch name.
+
+   ```sh
+   git rev-parse --show-toplevel --path-format=absolute --git-common-dir
+   git remote get-url origin
+   git worktree list --porcelain
+   ```
+
+3. Before opening any evidence file, verify that its normalized absolute path is under canonical main, it is a
+   readable regular file, and `realpath` returns that same path (no symlinked file or parent). Read the exact
+   ledger with a read-only viewer and follow the recorded Work or Land handoff for the requested attempt in
+   `.runs/tasks/<TASK-ID>/runs/<run>/` and any recorded independent report references. For a standalone or
+   historical handoff with no ledger, open the exact saved path instead. Match the repository, TASK, run,
+   attempt and full revision against the saved evidence, and check each report's own recorded revision. A newer
+   report at the canonical path is not proof for the recovered revision.
+4. If the exact reference is missing, multiple references could match, or a path or identity fails a check,
+   stop the lookup and ask the original owner for the exact reference or missing evidence. Do not choose by
+   date, copy evidence to a new run, recreate a checkout, or change any lock. This is a read-only lookup:
+   do not invoke `/skill:build`, `/skill:sync` or another stage to recover a link.
+
+The native PHP build's checkout-local guard, reuse pointer and gate log/receipt still belong to `./bin/build`.
+Save the complete proof, including the actual wrapper exit and any native receipt, in the TASK run before
+source retirement. Do not redirect the PHP cache or mount the shared evidence tree into the PHP service.
+Release certification and CI use their own [version](../releasing.md) and check identities. They are not TASK
+scratch, even when an older directory starts with a date. Keep local Compose locators and output at the pinned
+runtime path; new workflow runs must not add loose logs, top-level dated folders, direct TASK roots, or a
+separate `land/` tree.
+
+### Adopt a compatible provider
+
+Use the [provider resolution rules](../../planning/agents/project-profile.md#provider-resolution-and-target-substitutions).
+In the selected Agent OS provider, read `harness/pi/WORKFLOW.md` (Safe-boundary adoption and Direct qualification)
+and `harness/pi/README.md` (Install). Use a reviewed release with canonical TASK evidence and the `sibling-v1`
+layout, and update the matching Harness and shared skills together. Qualify a private copy with the installed
+Pi SDK and provider's native Build/Sync probes before choosing it for new sessions. The merged provider pilot
+is not a check of your installed copy. An older active session keeps its original compatible provider and run.
+
+Only the operator selects a live update: record the exact session path privately, exit that client normally,
+then use the provider's documented install and read-only check from the reviewed source. For the provider's
+personal copy these commands are `./bin/install-harness` followed by `./bin/install-harness --check`; use the
+provider's separate development instructions if that is how it was installed. Restart only the intended client.
+Verify the effective package and matching skills and use `/fight-workflow` to verify the selected context. For
+an existing run resume the exact native session file, not the newest session or a copied transcript. Missing
+capability or an incompatible older reader holds new use of that layout; never move registrations or evidence
+to make it fit. Ordinary AccessControl package commands require no provider installation.
+
+### Preview historical evidence separately
+
+First list only top-level path names and known owner references. Classify each group as **keep**, **relocate**
+(eligible only after separate selection and proof), **retire** (same condition), or **unresolved**. Split dated
+TASK scratch from dated release/CI evidence. Treat unknown entries as unresolved and leave them alone. Keep
+live/unknown readers, locks, registrations and pinned runtime, secrets, shared data, release history, consumer
+handoffs, independent reports and the isolated PHP verification receipt out of the batch.
+
+Do not run a move or deletion until the operator selects an exact inactive batch. For a preview, record the
+repository identity, exact old/new paths, modes and SHA-256 file digests, owner references and explicit
+exclusions in a manifest outside the batch. Check all parent paths, file types, aliases, mounts, writers and
+readers. Reject ambiguous ownership, collisions, incomplete visibility or any drift since preview; preview is
+not consent. For an authorized move, use an exact no-overwrite operation with a documented inverse, compare
+bytes and modes at the new paths, and verify the original citations still resolve by a recorded locator without
+rewriting historical records. Verify reversal on disposable data and run the inventory again with the new
+location recorded: the same item must not be proposed again. No automatic migration, archive, prune or upload.
+
 ## Focused PHP commands
 
 Focused wrappers such as `./bin/exec`, `./bin/phpunit` and `./bin/deptrac` use the selected checkout's running

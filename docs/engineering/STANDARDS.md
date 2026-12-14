@@ -48,9 +48,9 @@ This adoption does not certify all existing code against the baseline. Its compa
 
 ### AccessControl run layout
 
-- **Rule:** Use purpose-named canonical `.runs/` subdirectories as specified by the
-  [project profile](../../planning/agents/project-profile.md#tests-and-delivery). Keep new isolated source and
-  runtime in the [sibling layout](LOCAL_TOOLING.md#allocate-or-resume-isolated-work), not in that evidence tree.
+- **Rule:** Use the [canonical evidence owners and run paths](LOCAL_TOOLING.md#run-evidence-and-recovery).
+  Keep new isolated source and runtime in the [sibling layout](LOCAL_TOOLING.md#allocate-or-resume-isolated-work),
+  not in that evidence tree.
   Do not group unrelated artifact types beneath dated top-level run folders. Relocation or cleanup still requires
   proved ownership and authorization.
 - **Scope:** AccessControl TASK worktrees and their evidence only.
