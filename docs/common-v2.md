@@ -9,8 +9,8 @@ The unreleased AccessControl checkout requires `johnnickell/fight-common:^2.0.0`
   For direct PHP construction, use `null` or omit the argument for Common defaults rather than using zero.
   Valid payload fields and results are unchanged. Repositories must return valid `ResultSet` bounds and counts;
   AccessControl still checks request agreement and revalidates the mutable record list before projection.
-  Validate positive bounds at your entry point: the unchanged `ListActiveSessions` OpenAPI component does not
-  express the minimum that PHP now enforces.
+  Validate positive bounds at your entry point: the `ListActiveSessions` OpenAPI component declares a minimum
+  of `1` for both `page` and `per_page`, matching PHP validation.
 - **Optional adapters:** use canonical Common MCP declarations and getters. In Common 2, old MCP aliases no
   longer resolve and bootstrap no longer loads all foundation classes. Keep [ordinary safe HTTP handling](ordinary-http-failures.md)
   separate from OAuth and MCP. Enable the adapters you need explicitly; no new framework is required.
