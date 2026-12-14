@@ -34,7 +34,12 @@ final class CatalogCompositionTest extends TestCase
             $schemas['Fight.AccessControl.RestoreUser']['properties']['restoration_state']['enum']
         );
         foreach (['PaginationRequest', 'ListActiveSessions'] as $name) {
-            $orderings = $schemas['Fight.AccessControl.'.$name]['properties']['orderings'];
+            $properties = $schemas['Fight.AccessControl.'.$name]['properties'];
+            foreach (['page', 'per_page'] as $field) {
+                self::assertSame('integer', $properties[$field]['type'], "$name.$field type");
+                self::assertSame(1, $properties[$field]['minimum'] ?? null, "$name.$field minimum");
+            }
+            $orderings = $properties['orderings'];
             self::assertSame(['object', 'array'], $orderings['type']);
             self::assertSame(0, $orderings['maxItems']);
             self::assertSame('string', $orderings['additionalProperties']['type']);
