@@ -214,7 +214,10 @@ destination. If that mapping is unknown and the backing path may overlap, finish
 Direct binds, active or unknown readers, incomplete visibility, dirty source and protected filesystem entries hold
 removal. Finish checks source before invoking Worktrunk; the blocking hook repeats the source check after its own
 Docker down. Once source is absent, finish verifies proof again and checks each remaining runtime path before removing
-it. The checks observe current conditions; they cannot prevent a new consumer from starting afterward.
+it. After host and Docker observation, finish rechecks the exact local Git and retirement identity before
+removing the path or releasing the blocking hook. Remote proof, recursive filesystem checks and dirty-source
+checks stay ahead of the consumer observations. These checks are not atomic: activity or identity can still
+change after the final observation.
 All ignored files inside the delivered task checkout are disposable, including dependency installs and
 build output. Save anything needed for delivery in the PR or surviving outcome before running finish. It rechecks effective
 pre/post-remove hooks in both canonical and target contexts. The pre-remove hook must be absent in both or match

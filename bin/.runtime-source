@@ -77,7 +77,7 @@ check_source_metadata() {
 }
 
 check_removal_consumers() (
-    local path="$1" kind="$2" verify_identity="$3" start=$SECONDS platform identity
+    local path="$1" kind="$2" verify_identity="$3" before_consumers="${4:-:}" start=$SECONDS platform identity
     local -a identity_stat
     platform=$(uname -s)
     if [[ "$platform" == Darwin ]]; then identity_stat=(stat -f '%d:%i'); else identity_stat=(stat -c '%d:%i' --); fi
@@ -85,11 +85,14 @@ check_removal_consumers() (
     identity=$(capture "${identity_stat[@]}" "$path")
     check_removal_filesystem "$path" "$platform"
     "$verify_identity"
+    "$before_consumers"
     # Take the Docker inventory after the exact host observation, not before either filesystem walk.
     check_host_consumers "$path" "$kind"
     check_docker_consumers "$path" "$kind"
     [[ -d "$path" && $(canonical "$path") == "$path" && $(capture "${identity_stat[@]}" "$path") == "$identity" ]] ||
         hold "Candidate $kind path changed"
+    # An unchanged directory does not pin its Git registration or retirement locator.
+    "$verify_identity"
     printf '[finish] Consumer and filesystem checks: %ss\n' "$((SECONDS - start))" >&2
 )
 

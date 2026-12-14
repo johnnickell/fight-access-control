@@ -19,8 +19,6 @@ source_state() {
         recorded=$(jq -c '{path, branch}' <<< "$entry")
         [[ "$current" == "$recorded" ]] || hold 'Source registration changed before removal'
         [[ $(capture git -C "$checkout" rev-parse HEAD) == "$published_oid" ]] || hold 'Source OID changed; unique work retained'
-        current=$(capture git -C "$checkout" status --porcelain --untracked-files=all)
-        [[ -z "$current" ]] || hold 'Dirty/unique source retained'
     else
         entries=$(registrations "$safe" | jq -sc .)
         [[ ! -e "$checkout" && ! -L "$checkout" ]] && jq -e --arg p "$checkout" 'all(.[]; .path != $p)' <<< "$entries" >/dev/null ||
@@ -32,6 +30,12 @@ source_state() {
     oid=$(ref_oid)
     [[ "$oid" == "$published_oid" || ( "$present" == no && -z "$oid" ) ]] ||
         hold 'Exact source ref/OID changed; unique work retained'
+}
+
+check_source_clean() {
+    local changes
+    changes=$(capture git -C "$checkout" status --porcelain --untracked-files=all)
+    [[ -z "$changes" ]] || hold 'Dirty/unique source retained'
 }
 
 check_removal_proof() {
@@ -112,11 +116,13 @@ postconditions() {
 }
 
 complete_removal() {
-    local branch_outcome="$1" start=$SECONDS
+    local branch_outcome="$1" start=$SECONDS retirement_locator
     postconditions
     native "$safe/bin/down" --worktree "$checkout"
     printf '[finish] Final Docker absence check: %ss\n' "$((SECONDS - start))" >&2
     check_removal_proof
+    require_retirement_locator
+    retirement_locator=$locator
     start=$SECONDS
     if [[ -n "$legacy_cache" && -d "$legacy_cache" ]]; then
         check_removal_consumers "$legacy_cache" runtime check_runtime_removal_identity
@@ -135,6 +141,7 @@ complete_removal() {
 check_runtime_removal_identity() {
     postconditions
     require_retirement_locator
+    [[ "$locator" == "$retirement_locator" ]] || hold 'Runtime retirement locator changed before removal'
 }
 
 check_source_removal_identity() {
@@ -173,7 +180,7 @@ check_finish_hook_consumers() {
     branch=$(jq -r '.branch' <<< "$locator")
     ref=refs/heads/$branch
     published_oid=$(jq -r '.retirement.oid' <<< "$locator")
-    check_removal_consumers "$checkout" source check_hook_removal_identity
+    check_removal_consumers "$checkout" source check_hook_removal_identity check_source_clean
 }
 
 check_hook_removal_identity() {
@@ -205,6 +212,7 @@ runtime_finish() {
         [[ ! -e "$checkout" ]] || hold 'Source path/registration mismatch; inspect partial effects'
     fi
     source_state
+    if [[ "$present" == yes ]]; then check_source_clean; fi
     check_removal_proof
     if [[ "$present" == no ]]; then
         # A pre-upgrade legacy retry has the old exact locator and still needs current proof.
@@ -236,9 +244,9 @@ runtime_finish() {
             # The hook checks again after its own Docker down, just before Worktrunk removes source.
             hook_pin=$locator
         fi
-        check_removal_consumers "$checkout" source check_source_removal_identity
+        check_removal_consumers "$checkout" source check_source_removal_identity check_source_clean
     else
-        source_state
+        check_source_removal_identity
     fi
     start=$SECONDS
     result=$(FIGHT_FINISH_LOCATOR="$hook_pin" bounded 120 wt remove --foreground --format=json --yes -- "$target" </dev/null) || status=$?
