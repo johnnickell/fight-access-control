@@ -27,11 +27,11 @@ Use Git Flow:
 - Never commit feature work directly to `develop` or `main`.
 
 Keep each effort isolated in its assigned branch and selected checkout. Reuse a TASK checkout choice already
-made; otherwise resolve main checkout versus isolated worktree before implementation. Use purpose-named `.runs/` subdirectories from the
-[project profile](planning/agents/project-profile.md#tests-and-delivery). Follow the
-[sibling allocation rule](docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work) for new isolated checkouts.
-Keep existing registrations where they are; `.runs/worktrees/` is for legacy checkouts only. Keep notes, logs,
-handoffs and reviews separate. `.runs/` is gitignored and must never be staged.
+made; otherwise resolve main checkout versus isolated worktree before implementation. Follow the
+[sibling allocation rule](docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work) for new isolated checkouts
+and keep existing registrations where they are. Save TASK logs and handoffs in the
+[canonical run](docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery), outside disposable source.
+`.runs/` is gitignored and must never be staged.
 Preserve unrelated changes and do not copy consumer implementations into this library.
 
 ## Package PHP runtime
