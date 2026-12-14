@@ -16,10 +16,14 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 4 | [TASK-00254](00254-TASK.md) | Keep Fight Access Control run evidence in its owning workspace | — (standalone chore) | ready-for-agent | [TASK-00251](00251-TASK.md) |  |
+| 6 | [TASK-00256](00256-TASK.md) | Align the active-session paging schema with Common 2 validation | — (standalone bug) | ready-for-agent | [TASK-00252](00252-TASK.md) |  |
+| 7 | [TASK-00257](00257-TASK.md) | Define the AccessControl v1 compatibility contract and support scope | — (standalone chore) | ready-for-agent | — |  |
 
 ## Waiting
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | [TASK-00258](00258-TASK.md) | Qualify AccessControl v1 against existing consumer evidence | — (standalone chore) | ready-for-agent | [TASK-00256](00256-TASK.md), [TASK-00257](00257-TASK.md) |  |
 
 ## Needs Info
 
