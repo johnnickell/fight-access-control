@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Require Fight Common `^2.0.0`. The six paged Queries now inherit Common's stricter input validation:
+  use positive page and size values, a representable offset, and `ASC` or `DESC` directions. Use `null`, not
+  zero, for Common's defaults. Valid request and result shapes are unchanged. See the
+  [Common 2 integration notes](docs/common-v2.md) for the package and host responsibilities.
+
 ## [0.12.0] - 2026-12-11
 
 Prepared on this date (UTC); see the [release overview](docs/release-0.12.0.md).

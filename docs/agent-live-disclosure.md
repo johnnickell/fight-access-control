@@ -1,8 +1,8 @@
 # Agent live Tool, Resource, whole-Skill and Prompt disclosure
 
 Unreleased [TASK-00093](../planning/tasks/archive/00093-TASK.md) composes Common's actual Subscription admission,
-retained source Queries, tracking and native HTTP delivery. The sufficient minimum is **Common v1.5.0**, source
-`06fb5cd3720af9cf8295198f74040d95b64c5155`; the existing `^1.5.0` requirement suffices. Supplier acceptance and
+retained source Queries, tracking and native HTTP delivery. This composition first used **Common v1.5.0**, source
+`06fb5cd3720af9cf8295198f74040d95b64c5155`. Use the [current Common constraint](common-v2.md). Supplier acceptance and
 publication are recorded in the [Common adoption record](../planning/tasks/archive/00110-TASK.md). Independent Review ACCEPT and nonvisual
 QA PASS cover candidate `55b9ccb0b6ad6ef3533d99e99cae63ab98cb7657`; the owning TASK and canonical Land handoff
 retain integration/delivery provenance. This is library composition, not consumer adoption or production qualification.
@@ -129,7 +129,7 @@ Task state remain separately owned. Their absence does not block enabled Tool/Re
 ## Optional Prompt catalog changes — TASK-00094
 
 TASK-00094 extends the same admission and family metadata predicate; it adds no engine, store, registration database,
-change detector or notification vocabulary. Common v1.5.0 is the sufficient tagged minimum for both Prompt serving and
+change detector or notification vocabulary. Common v1.5.0 supplied the original contracts for both Prompt serving and
 `McpSubscriptions(prompts: true)`. The [Prompt guide](agent-prompt-authorization.md) owns ordinary discovery/retrieval.
 
 Pass the **same** `AgentPromptPermissionCatalog` used to register `McpPromptDiscovery($promptCatalog->prompts(), ...)`:

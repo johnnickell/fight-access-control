@@ -82,26 +82,31 @@ final class PagedQueryContractTest extends TestCase
         }
     }
 
-    /** @return iterable<string, array{string, int, int, int}> */
-    public static function invalidPages(): iterable
+    /** @return iterable<string, array{string, int, int}> */
+    public static function mismatchedPages(): iterable
     {
         foreach (self::paths() as [$path]) {
-            foreach ([[2, 2, 0], [1, 3, 0], [0, 2, 0], [1, 0, 0], [1, 2, -1]] as $index => $tuple) {
-                yield $path.':'.$index => [$path, ...$tuple];
-            }
+            yield $path.':page' => [$path, 2, 2];
+            yield $path.':size' => [$path, 1, 3];
         }
     }
 
-    #[DataProvider('invalidPages')]
-    public function test_legacy_metadata_is_revalidated_and_related_to_the_request(
-        string $path,
-        int $page,
-        int $size,
-        int $total
-    ): void {
-        [$handler, $query] = $this->route($path, new ResultSet($page, $size, $total, new ArrayList()));
+    #[DataProvider('mismatchedPages')]
+    public function test_repository_page_must_match_the_request(string $path, int $page, int $size): void
+    {
+        [$handler, $query] = $this->route($path, new ResultSet($page, $size, 0, new ArrayList()));
         $this->expectException(DomainException::class);
         $this->dispatch($handler, $query);
+    }
+
+    #[TestWith([0, 2, []])]
+    #[TestWith([1, 0, []])]
+    #[TestWith([PHP_INT_MAX, 2, []])]
+    #[TestWith([1, 2, ['name' => 'unknown']])]
+    public function test_query_hydration_rejects_invalid_pagination(int $page, int $size, array $orderings): void
+    {
+        $this->expectException(DomainException::class);
+        ListUsers::fromArray(['page' => $page, 'per_page' => $size, 'orderings' => $orderings]);
     }
 
     #[DataProvider('paths')]
@@ -117,14 +122,15 @@ final class PagedQueryContractTest extends TestCase
     }
 
     #[DataProvider('paths')]
-    public function test_legacy_pages_cannot_exceed_requested_size(string $path): void
+    public function test_mutated_pages_cannot_exceed_requested_size(string $path): void
     {
         $records = new ArrayList();
+        $page = new ResultSet(1, 2, 3, $records);
         for ($index = 0; $index < 3; ++$index) {
             $records->add($this->record($path));
         }
 
-        [$handler, $query] = $this->route($path, new ResultSet(1, 2, 3, $records));
+        [$handler, $query] = $this->route($path, $page);
         $this->expectException(DomainException::class);
         $this->dispatch($handler, $query);
     }
@@ -147,7 +153,7 @@ final class PagedQueryContractTest extends TestCase
     }
 
     #[DataProvider('paths')]
-    public function test_valid_legacy_empty_partial_and_out_of_range_pages_are_supported(string $path): void
+    public function test_valid_empty_partial_and_out_of_range_pages_are_supported(string $path): void
     {
         foreach ([[1, 0, []], [4, 0, []], [4, 3, []], [1, 7, [$this->record($path)]]] as [$number, $total, $rows]) {
             $records = new ArrayList();
@@ -406,7 +412,6 @@ final class PagedQueryContractTest extends TestCase
         self::assertSame($records, $strict->records());
         $records->add(3);
         self::assertCount(3, $strict);
-        self::assertSame(0, new ResultSet(0, 0, -1, $records)->page());
     }
 
     /**

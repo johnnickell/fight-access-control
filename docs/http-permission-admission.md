@@ -305,7 +305,7 @@ behavior stays unchanged. Agent OS's custom mapper is not a drop-in migration ta
 
 ## Qualified minimums and limits
 
-Current package minimum is Common `^1.5.1`; the earlier safe-error qualification used `^1.5.0`. TASK-00146 requalifies
+The current package requires [Common `^2.0.0`](common-v2.md). The earlier safe-error qualification used `^1.5.0`. TASK-00146 requalifies
 ordinary typed categories, privacy, fallback and optional native lanes; see [current contracts](ordinary-http-failures.md).
 The full default suite rechecks shared/Slim/Yii behavior on that current installed dependency. The table and source/archive counts below preserve TASK-00103's original qualification lane,
 not the current installed lock or a claim that Laravel works with 1.4.0.

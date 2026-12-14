@@ -162,7 +162,7 @@ cohort independently through commit/rollback; safe status remains readable witho
 Agent replacement still invokes operation retirement on the same transaction before persisting its successor/audit.
 No coupled capability is reduced to generic get/mutate/save, and no eventual consistency is introduced.
 
-For the supported Common v1.4.0 synchronous composition, register actual handler instances (constructed from the
+For synchronous composition with [Common `^2.0.0`](common-v2.md), register actual handler instances (constructed from the
 capabilities above). Other transports retain the same message/void handler contract and consumer-owned execution
 authentication; this example does not mandate synchronous execution:
 

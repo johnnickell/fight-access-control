@@ -9,7 +9,7 @@ Feature-only, portable Permission-only and both-gate evidence without another na
 
 ## Explicit consumer composition
 
-Select Common `^1.5.1`, Laravel `^13.40.0`, HttpFoundation/HttpKernel `^8.1.11` and Event Dispatcher `^8.1.5`.
+Select [Common `^2.0.0`](common-v2.md), Laravel `^13.40.0`, HttpFoundation/HttpKernel `^8.1.11` and Event Dispatcher `^8.1.5`.
 Laravel remains optional, not a core production dependency. The tagged minimum and ordinary dependency lanes
 exercise the actual kernel/router; a separate core-only lane loads the optional adapter and executes inward
 OFF/ON admission with Laravel and HttpKernel absent. These are sufficient tested bounds, not a promise about

@@ -21,21 +21,16 @@ A persistence placement pattern is not permission to implement production persis
 
 The [Common adoption record](../tasks/archive/00110-TASK.md) owns TASK-00110's canonical spelling,
 getter, construction/serialization/error semantics and future-feature boundaries. [Composer](../../composer.json)
-now requires `johnnickell/fight-common: ^1.5.1` for TASK-00089's scoped activity aggregates.
-Exact-minimum and ordinary composition are qualified separately;
-a manifest alone does not prove consumer readiness. The following table remains a compact ownership index.
-
-Current minimum source is Common v1.5.1, `c73690164a9f112dbf14d774c56a7c01519b88aa`, not sibling HEAD.
-The [execution guide](../../docs/agent-execution-reads.md) records inward admission/scope ownership and the
-released activity-visibility correction; previous per-feature v1.5.0 qualification retains its original subject.
-Supplier acceptance, release certification/publication and exact installed tag bytes resolve the historical supplier
-hold. Commands still return void and UoW returns mixed. Independent adoption Review and behavioral QA remain required.
+now requires `johnnickell/fight-common: ^2.0.0`; see the [Common 2 integration notes](../../docs/common-v2.md).
+Exact-minimum and ordinary composition are qualified separately; a manifest alone does not prove consumer readiness.
+The [execution guide](../../docs/agent-execution-reads.md) records the scoped activity correction first used at
+Common v1.5.1. Previous qualification retains its original subject. Commands still return void and UoW returns mixed.
 
 | Current AccessControl source | Actually consumed Common contracts | Coordination boundary |
 | --- | --- | --- |
 | [UserId](../../src/Domain/AccessControl/User/UserId.php), [UserRepository](../../src/Domain/AccessControl/User/UserRepository.php) | Domain UniqueId, EmailAddress, Pagination, ResultSet | Reuse low-level primitives; preserve repository atomic capabilities. No new local Store or UoW/repository combination. |
 | [UserAuthentication](../../src/Application/AccessControl/User/Authentication/UserAuthentication.php), [TokenIssuer](../../src/Application/AccessControl/User/Authentication/TokenIssuer.php), [PasswordManagement](../../src/Application/AccessControl/User/PasswordManagement.php), [SessionLifecycle](../../src/Application/AccessControl/RefreshSession/SessionLifecycle.php), [EmailChangeConfirmation](../../src/Application/AccessControl/EmailChangeGrant/EmailChangeConfirmation.php) | Application Auth Security PasswordHasher/PasswordValidator/TokenEncoder, Repository TransactionalUnitOfWork, Messaging EventDispatcher | Keep supported synchronous sensitive inputs, actual transactions and post-commit policy. Native mixed UoW return plus known-local-callback @var is sufficient; no generic supplier wait. |
-| [GetAgentProfileTool](../../src/Adapter/Mcp/Tool/Agent/GetAgentProfileTool.php), [UpdateAgentProfileTool](../../src/Adapter/Mcp/Tool/Agent/UpdateAgentProfileTool.php) | Application McpTool/McpToolInfo/McpToolOutput, McpProgressReporter, ApplicationData and QueryBus/SynchronousCommandBus | Adapter protocol presentation dispatches existing use cases through actual buses, without copied schemas or handler bypass. Canonical progress import is Application/Mcp/Tool/McpProgressReporter; its upstream alias preserves assignability. |
+| [GetAgentProfileTool](../../src/Adapter/Mcp/Tool/Agent/GetAgentProfileTool.php), [UpdateAgentProfileTool](../../src/Adapter/Mcp/Tool/Agent/UpdateAgentProfileTool.php) | Application McpTool/McpToolInfo/McpToolOutput, McpProgressReporter, ApplicationData and QueryBus/SynchronousCommandBus | Adapter protocol presentation dispatches existing use cases through actual buses, without copied schemas or handler bypass. Common 2 declares the canonical progress type at Application/Mcp/Tool/McpProgressReporter. |
 | [AgentToolPermissionCatalog](../../src/Adapter/Mcp/Tool/Agent/AgentToolPermissionCatalog.php) | McpToolRegistry, McpToolAvailability and exact immutable McpToolInfo identity | Common owns registry/protocol identity; AccessControl binds conjunctive Permission policy. Construction-only enumeration is not request authorization. |
 | [Resource catalog](../../src/Adapter/Mcp/Resource/Agent/AgentResourcePermissionCatalog.php), [Resource availability](../../src/Adapter/Mcp/Resource/Agent/AgentResourceAvailability.php) | McpReadableResourceProvider, McpResourceInfo, McpResourceAvailability and Domain StrictJson | Preserve descriptor/provider identity, independent read admission and request-local authority; operational faults are not successful empty catalogs. |
 | [Skill catalog](../../src/Adapter/Mcp/Skill/Agent/AgentSkillPermissionCatalog.php), [Skill availability](../../src/Adapter/Mcp/Skill/Agent/AgentSkillAvailability.php) | McpSkillRevision, McpSkillAvailability and Domain StrictJson | Whole-Skill and Resource admission stay independent; preserve revision binding and shared request-local authentication. |

@@ -110,7 +110,7 @@ schema change or automatic workaround removal is supplied.
 `tests/Adapter/Command/AgentAdministrationCommandTest.php` exercise exact identities, intentional categories,
 Domain/refusal versus repository faults, validated no-ops and persisted transaction/publication outcomes.
 The adapter suite uses real supported Common registration, serialized dispatch and safe PSR-15 error composition.
-The current declared Common floor is `^1.5.1`; Engineer evidence records the exact tagged minimum and ordinary
+The current package requires [Common `^2.0.0`](common-v2.md); Engineer evidence records the exact tagged minimum and ordinary
 resolution. Generic Command/Event inference remains separately owned and is not established by these runtime tests.
 [Static contract fixtures](type-contracts.md) prove local void/nullable-Event/list/callback contracts separately.
 `AgentPermissionAuditTest` additionally covers enabled/disabled evidence, normalized/empty replacement, no-change,

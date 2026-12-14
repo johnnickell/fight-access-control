@@ -1,8 +1,8 @@
 # Agent-scoped execution and timeline reads
 
 Compose `AgentExecutionReadAdmission` with Common's real execution handlers to intersect direct Agent Permissions
-with trusted consumer relationship scope. The package requires Common **^1.5.1**, first sufficient scoped-aggregate
-minimum [v1.5.1](https://github.com/johnnickell/fight-common/releases/tag/v1.5.1), source
+with trusted consumer relationship scope. The current package requires [Common `^2.0.0`](common-v2.md).
+The scoped-aggregate contract was first sufficient in [v1.5.1](https://github.com/johnnickell/fight-common/releases/tag/v1.5.1), source
 `c73690164a9f112dbf14d774c56a7c01519b88aa`. v1.5.0 supplied the APIs but did not constrain derived inspection by
 activity grants. The [Common adoption record](../planning/tasks/archive/00110-TASK.md) records supplier acceptance and qualification.
 

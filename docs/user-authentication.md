@@ -289,7 +289,7 @@ publish independent success facts; enclosing use cases retain rollback/uncertain
 
 Use the Common Application categories above for generic refusals; there is no facade, alias or legacy failure mode.
 `CurrentPasswordMismatch` is a public User exception and does not inherit `AuthenticationRequired`. Domain
-exceptions do not inherit Application exceptions. The supported Fight Common constraint is `^1.5.1`; it supplies
+exceptions do not inherit Application exceptions. The package uses [Fight Common `^2.0.0`](common-v2.md) for
 these categories and the password, token and Unit of Work contracts. Known callback tuples, timestamps, session IDs
 and refresh-result/refusal unions use matching local annotations. Every callback branch agrees, and no external
 result is narrowed by such an assertion.

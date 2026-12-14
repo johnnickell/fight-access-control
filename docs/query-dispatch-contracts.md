@@ -2,7 +2,7 @@
 
 ## Supported boundary
 
-Common `^1.5.0` supplies the ordinary `Query`, `QueryMessage`, `QueryHandler`, `QueryBus`,
+[Common `^2.0.0`](common-v2.md) supplies the ordinary `Query`, `QueryMessage`, `QueryHandler`, `QueryBus`,
 `InMemoryQueryRouter`, `RoutingQueryBus` and optional `QueryPipeline` APIs used here. Both bus invocation
 methods deliberately return native/static `mixed`. There is no generic Query-to-result inference contract.
 John's 2026-11-09 amendment permits a caller annotation for the known registered handler's result:

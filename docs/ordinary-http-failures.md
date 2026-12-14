@@ -1,6 +1,6 @@
 # Ordinary HTTP failure contracts (Unreleased)
 
-Ordinary HTTP admission and error handling are **separately selected**. Use Common `^1.5.1` and its canonical
+Ordinary HTTP admission and error handling are **separately selected**. Use [Common `^2.0.0`](common-v2.md) and its canonical
 safe policy/diagnostics/projector through the [PSR-15](http-permission-admission.md),
 [Symfony](symfony-permission-admission.md), [Laravel](laravel-permission-admission.md) or
 [CodeIgniter 4](codeigniter-permission-admission.md) composition. No error handler is automatically installed.
@@ -67,11 +67,11 @@ for the earlier safe-error qualification checkpoint.
 Current selected native lower bounds are Slim 4.15.3/PSR7 1.8.0; Yii Router 4.0.2/FastRoute 4.0.3/Dispatcher 5.4.0/
 DI 1.4.1/Injector 1.2.2; Symfony Event Dispatcher 8.1.5 and HttpFoundation/HttpKernel/Routing/optional Security HTTP
 8.1.11; Laravel 13.40.0; CI4 4.7.6. Routing and optional Security HTTP floors are raised to 8.1.11 after advisory
-checks of the older lane. The current AccessControl floor for Common is `^1.5.1`.
+checks of the older lane. The current AccessControl constraint for Common is `^2.0.0`.
 
 Update nullable-result callers and generic LookupException-to-404 catches directly to the actual current use-case
 contract. Keep unknown/internal faults as server failures; do not add a compatibility reader, fallback grant or
-another renderer. Select Common `^1.5.1`, supply real request-owned authentication, safe diagnostics, finite public
+another renderer. Select Common `^2.0.0`, supply real request-owned authentication, safe diagnostics, finite public
 projections and required scheme metadata, and qualify actual middleware/listener order and final responses.
 
 CI4 [native Permission checks](codeigniter-permission-admission.md#current-verification-boundary) do not qualify
