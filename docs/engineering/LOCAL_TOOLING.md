@@ -207,12 +207,14 @@ the canonical safe checkout:
 ```
 
 The outcome must survive outside disposable source and runtime. Finish invokes down first, then checks the exact
-live PR, branch and published OID. Publication proof runs before the final consumer checks. Those checks inspect all
-container mounts, including stopped containers, and probe processes only in containers with overlapping parent mounts.
+live PR, branch and published OID. For each path, finish checks filesystem protections and revalidates ownership
+before observing host consumers and then taking a fresh Docker inventory. It probes processes only in containers with
+overlapping parent mounts. For local bind-backed volumes, it uses the mounted subdirectory at the actual container
+destination. If that mapping is unknown and the backing path may overlap, finish holds removal.
 Direct binds, active or unknown readers, incomplete visibility, dirty source and protected filesystem entries hold
-removal. Host checks still apply. Finish checks before invoking Worktrunk; the blocking hook rechecks source
-consumers after its own Docker down. Once source is absent, finish verifies proof again and checks each remaining runtime
-path before removing it.
+removal. Finish checks source before invoking Worktrunk; the blocking hook repeats the source check after its own
+Docker down. Once source is absent, finish verifies proof again and checks each remaining runtime path before removing
+it. The checks observe current conditions; they cannot prevent a new consumer from starting afterward.
 All ignored files inside the delivered task checkout are disposable, including dependency installs and
 build output. Save anything needed for delivery in the PR or surviving outcome before running finish. It rechecks effective
 pre/post-remove hooks in both canonical and target contexts. The pre-remove hook must be absent in both or match

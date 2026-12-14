@@ -77,7 +77,24 @@ check_source_metadata() {
 }
 
 check_removal_consumers() (
-    local containers mounts path kind name names volumes='[]' start=$SECONDS
+    local path="$1" kind="$2" verify_identity="$3" start=$SECONDS platform identity
+    local -a identity_stat
+    platform=$(uname -s)
+    if [[ "$platform" == Darwin ]]; then identity_stat=(stat -f '%d:%i'); else identity_stat=(stat -c '%d:%i' --); fi
+    [[ -d "$path" && $(canonical "$path") == "$path" ]] || hold "Candidate $kind path changed"
+    identity=$(capture "${identity_stat[@]}" "$path")
+    check_removal_filesystem "$path" "$platform"
+    "$verify_identity"
+    # Take the Docker inventory after the exact host observation, not before either filesystem walk.
+    check_host_consumers "$path" "$kind"
+    check_docker_consumers "$path" "$kind"
+    [[ -d "$path" && $(canonical "$path") == "$path" && $(capture "${identity_stat[@]}" "$path") == "$identity" ]] ||
+        hold "Candidate $kind path changed"
+    printf '[finish] Consumer and filesystem checks: %ss\n' "$((SECONDS - start))" >&2
+)
+
+check_docker_consumers() {
+    local path="$1" kind="$2" containers mounts name names volumes='[]'
     local -a volume_names=()
     containers=$(container_inventory) || hold 'Docker container inventory unavailable'
     names=$(jq -er '
@@ -89,29 +106,37 @@ check_removal_consumers() (
         volumes=$(capture docker volume inspect "${volume_names[@]}") || hold 'Docker volume bind inventory unavailable'
     fi
     mounts=$(jq -ce --argjson volumes "$volumes" '
+        def subpath($c; $mount):
+            [$c.HostConfig.Mounts[]? | select(.Type == "volume" and .Source == $mount.Name and .Target == $mount.Destination)] |
+            if length == 1 then (.[0].VolumeOptions.Subpath | if . == null then "" else . end) else null end |
+            if type == "string" and (. == "" or (split("/") | all(. != "" and . != "." and . != ".."))) then . else null end;
         ($volumes | INDEX(.Name)) as $by_name |
-        [.[] as $c | $c.Mounts[] |
-            (if .Type == "bind" then .Source elif .Type == "volume" then
-                ($by_name[.Name] // error("Incomplete volume inventory")) |
-                if ((.Options.o // "") | split(",") | any(. == "bind" or . == "rbind")) then .Options.device else empty end
-            else empty end) as $source |
-            {source:$source,target:.Destination,id:$c.Id,running:$c.State.Running,
+        [.[] as $c | $c.Mounts[] as $m |
+            (if $m.Type == "bind" then {source:$m.Source,subpath:""} elif $m.Type == "volume" then
+                ($by_name[$m.Name] // error("Incomplete volume inventory")) |
+                if ((.Options.o // "") | split(",") | any(. == "bind" or . == "rbind")) then
+                    if .Driver == "local" then {source:.Options.device,subpath:subpath($c; $m)}
+                    else error("Unknown bind-backed volume driver") end
+                else empty end
+            else empty end) +
+            {target:$m.Destination,id:$c.Id,running:$c.State.Running,
              config:($c.Config | {WorkingDir,Entrypoint,Cmd} | tojson)}]' <<< "$containers") || hold 'Docker bind inventory unavailable'
-    for path in "$@"; do
-        [[ -n "$path" && -d "$path" ]] || continue
-        kind=runtime
-        if [[ "$path" == "$checkout" ]]; then kind=source; fi
-        check_mount_consumers "$path" "$kind" "$mounts"
-        check_host_consumers "$path" "$kind"
-    done
-    printf '[finish] Consumer and filesystem checks: %ss\n' "$((SECONDS - start))" >&2
-)
+    check_mount_consumers "$path" "$kind" "$mounts"
+}
 
 check_mount_consumers() {
-    local path="$1" kind="$2" mounts="$3" mount source target id
+    local path="$1" kind="$2" mounts="$3" mount source subpath leaf target id
     while IFS= read -r mount; do
         source=$(jq -er '.source | select(startswith("/"))' <<< "$mount") || hold 'Bind source identity unavailable'
         source=$(canonical "$source") || hold 'Bind source identity unavailable'
+        if [[ "$source" != "$path" && "$source" != "$path"/* && "$path" != "${source%/}"/* ]]; then continue; fi
+        # The volume leaf is mounted at the destination itself, not underneath it.
+        subpath=$(jq -er '.subpath' <<< "$mount") || hold "Bind-backed volume mapping unavailable for candidate $kind"
+        if [[ -n "$subpath" ]]; then
+            leaf="${source%/}/$subpath"
+            [[ -d "$leaf" && $(canonical "$leaf") == "$leaf" ]] || hold "Bind-backed volume leaf unavailable for candidate $kind"
+            source=$leaf
+        fi
         [[ "$source" != "$path" && "$source" != "$path"/* ]] ||
             hold "Container bind depends on candidate $kind; release it before removal"
         if [[ "$path" == "${source%/}"/* ]]; then
@@ -127,8 +152,8 @@ check_mount_consumers() {
 }
 
 check_host_consumers() (
-    local candidate="$1" kind="$2" listing diagnostics status=0 owner path platform device point
-    [[ $(canonical "$candidate") == "$candidate" ]] || hold "Candidate $kind path changed"
+    local candidate="$1" kind="$2" listing diagnostics status=0 owner
+    [[ -d "$candidate" && $(canonical "$candidate") == "$candidate" ]] || hold "Candidate $kind path changed"
     diagnostics=$(mktemp)
     trap 'rm -f -- "$diagnostics"' EXIT
     listing=$(bounded 60 lsof -nP -Fpuaftn +D "$candidate" 2> "$diagnostics") || status=$?
@@ -136,7 +161,11 @@ check_host_consumers() (
     [[ "$status" == 0 || "$status" == 1 ]] && [[ ! -s "$diagnostics" ]] || hold "$kind consumer visibility unavailable"
     owner=$(id -u)
     if [[ -n "$listing" ]]; then readonly_docker_handles "$listing"; fi
-    platform=$(uname -s)
+)
+
+check_removal_filesystem() (
+    local candidate="$1" platform="$2" owner path device point
+    owner=$(id -u)
     if [[ "$platform" == Darwin ]]; then
         device=$(capture stat -f %d "$(dirname "$candidate")")
     else

@@ -119,14 +119,10 @@ complete_removal() {
     check_removal_proof
     start=$SECONDS
     if [[ -n "$legacy_cache" && -d "$legacy_cache" ]]; then
-        postconditions
-        require_retirement_locator
-        check_removal_consumers "$legacy_cache"
+        check_removal_consumers "$legacy_cache" runtime check_runtime_removal_identity
         native rm -r -- "$legacy_cache"
     fi
-    postconditions
-    require_retirement_locator
-    check_removal_consumers "$state"
+    check_removal_consumers "$state" runtime check_runtime_removal_identity
     native rm -r -- "$state"
     [[ ! -e "$state" && ! -L "$state" && ( -z "$legacy_cache" || ( ! -e "$legacy_cache" && ! -L "$legacy_cache" ) ) ]] ||
         hold 'Runtime/config absence not verified'
@@ -134,6 +130,16 @@ complete_removal() {
     jq -cn --arg p "$project" --arg ref "$ref" --arg outcome "$branch_outcome" --arg id "$published_oid" '
         {project:$p,eligible_closeout:true,source_absent:true,registration_absent:true,runtime_absent:true,config_absent:true,
          ref:($ref|if . == "" then null else . end),branch_outcome:$outcome,retained_oid:(if $outcome == "retained_unmerged" then $id else null end)}'
+}
+
+check_runtime_removal_identity() {
+    postconditions
+    require_retirement_locator
+}
+
+check_source_removal_identity() {
+    require_retirement_locator
+    source_state
 }
 
 require_retirement_locator() {
@@ -167,8 +173,12 @@ check_finish_hook_consumers() {
     branch=$(jq -r '.branch' <<< "$locator")
     ref=refs/heads/$branch
     published_oid=$(jq -r '.retirement.oid' <<< "$locator")
+    check_removal_consumers "$checkout" source check_hook_removal_identity
+}
+
+check_hook_removal_identity() {
+    check_finish_hook_pin
     source_state
-    check_removal_consumers "$checkout"
 }
 
 runtime_finish() {
@@ -220,13 +230,16 @@ runtime_finish() {
     fi
     check_removal_proof
     require_retirement_locator
-    source_state
     [[ -n "$target" ]] || hold 'No exact native removal target'
-    if [[ "$present" == yes && "$removal_hook" == 1 ]]; then
-        # The hook checks again after its own Docker down, just before Worktrunk removes source.
-        hook_pin=$locator
+    if [[ "$present" == yes ]]; then
+        if [[ "$removal_hook" == 1 ]]; then
+            # The hook checks again after its own Docker down, just before Worktrunk removes source.
+            hook_pin=$locator
+        fi
+        check_removal_consumers "$checkout" source check_source_removal_identity
+    else
+        source_state
     fi
-    check_removal_consumers "$state" "$legacy_cache" "$checkout"
     start=$SECONDS
     result=$(FIGHT_FINISH_LOCATOR="$hook_pin" bounded 120 wt remove --foreground --format=json --yes -- "$target" </dev/null) || status=$?
     printf '[finish] Worktrunk source/ref removal (includes down hook): %ss\n' "$((SECONDS - start))" >&2
