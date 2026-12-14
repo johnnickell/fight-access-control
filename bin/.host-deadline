@@ -12,15 +12,30 @@ process_group() {
 # Nested commands (including preparation's runtime up and the admitted
 # Worktrunk hook) must stay in the outer watchdog's process group.
 bounded() (
-    local seconds="$1" status=0 marker command_pid= timer_pid= group limit
+    local seconds="$1" status=0 marker command_pid= timer_pid= group limit sleeper
     shift
     if [[ -n "${FIGHT_RUNTIME_SUPERVISION:-}" ]]; then
         group=$(process_group) || hold 'Cannot verify supervision of nested runtime command'
         limit=${FIGHT_RUNTIME_SUPERVISION#*:}
         [[ "$FIGHT_RUNTIME_SUPERVISION" == "$group:$limit" && "$limit" =~ ^[1-9][0-9]*$ ]] ||
             hold 'Nested runtime command left the supervised process group'
-        (( seconds >= limit )) || hold 'Nested runtime command requires a shorter deadline than its supervisor'
         set +m
+        if (( seconds < limit )); then
+            marker=${FIGHT_RUNTIME_DEADLINE_MARKER:-}
+            [[ -n "$marker" && -f "$marker" ]] || hold 'Cannot signal the supervised runtime deadline'
+            # On expiry stop the entire supervised operation, never detach the child command.
+            (
+                sleep "$seconds" & sleeper=$!
+                trap "kill $sleeper 2>/dev/null || :" EXIT
+                trap 'exit 143' TERM
+                wait "$sleeper" || exit
+                trap - EXIT
+                printf 'nested\n' > "$marker"
+                kill -TERM -- "-$group"
+            ) &
+            timer_pid=$!
+            trap "kill $timer_pid 2>/dev/null || :; wait $timer_pid 2>/dev/null || :" EXIT
+        fi
         "$@"
         return
     fi
@@ -36,7 +51,7 @@ bounded() (
     (
         set +m
         group=$(process_group) || hold 'Cannot locate supervised runtime process group'
-        export FIGHT_RUNTIME_SUPERVISION="$group:$seconds"
+        export FIGHT_RUNTIME_SUPERVISION="$group:$seconds" FIGHT_RUNTIME_DEADLINE_MARKER="$marker"
         "$@"
     ) <&0 & # Do not replace the caller's stdin with /dev/null.
     command_pid=$!
@@ -49,7 +64,7 @@ bounded() (
     ) &
     timer_pid=$!
     wait "$command_pid" 2>/dev/null || status=$?
-    if [[ -s "$marker" ]]; then
+    if [[ -s "$marker" && $(< "$marker") == expired ]]; then
         wait "$timer_pid" 2>/dev/null || :
         return 124
     fi

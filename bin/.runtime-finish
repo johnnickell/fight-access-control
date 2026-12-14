@@ -77,7 +77,8 @@ check_publication() {
 }
 
 check_removal_hooks() {
-    local directory phase hooks context template='{{ primary_worktree_path }}/bin/down --worktree {{ worktree_path }}'
+    local directory phase hooks context observed template='{{ primary_worktree_path }}/bin/down --worktree {{ worktree_path }}'
+    removal_hook=
     for directory in "$safe" "${1:-$safe}"; do
         context=target
         if [[ "$directory" == "$safe" ]]; then context=canonical; fi
@@ -85,9 +86,15 @@ check_removal_hooks() {
             hooks=$(cd "$directory" && capture wt hook show "$phase" --format=json)
             jq -e 'type == "array"' <<< "$hooks" >/dev/null || hold 'Worktrunk hook inventory unavailable'
             jq -e --arg phase "$phase" --arg template "$template" '
-                all(.[]; type == "object" and $phase == "pre-remove" and .type == $phase and
+                length <= 1 and all(.[]; type == "object" and $phase == "pre-remove" and .type == $phase and
                     .source == "project" and .name == "runtime" and .template == $template)
             ' <<< "$hooks" >/dev/null || hold "Unqualified Worktrunk $phase hook in $context context; source retained, Docker teardown completed"
+            if [[ "$phase" == pre-remove ]]; then
+                observed=$(jq -r length <<< "$hooks")
+                [[ -z "$removal_hook" || "$removal_hook" == "$observed" ]] ||
+                    hold 'Worktrunk pre-remove hook differs between checkout contexts; source retained'
+                removal_hook=$observed
+            fi
         done
         if [[ "$1" == "$safe" ]]; then break; fi
     done
@@ -109,12 +116,17 @@ complete_removal() {
     postconditions
     native "$safe/bin/down" --worktree "$checkout"
     printf '[finish] Final Docker absence check: %ss\n' "$((SECONDS - start))" >&2
-    check_removal_consumers "$state" "$legacy_cache"
-    postconditions
-    require_retirement_locator
     check_removal_proof
     start=$SECONDS
-    if [[ -n "$legacy_cache" && -d "$legacy_cache" ]]; then native rm -r -- "$legacy_cache"; fi
+    if [[ -n "$legacy_cache" && -d "$legacy_cache" ]]; then
+        postconditions
+        require_retirement_locator
+        check_removal_consumers "$legacy_cache"
+        native rm -r -- "$legacy_cache"
+    fi
+    postconditions
+    require_retirement_locator
+    check_removal_consumers "$state"
     native rm -r -- "$state"
     [[ ! -e "$state" && ! -L "$state" && ( -z "$legacy_cache" || ( ! -e "$legacy_cache" && ! -L "$legacy_cache" ) ) ]] ||
         hold 'Runtime/config absence not verified'
@@ -141,8 +153,26 @@ record_retirement() {
     fi
 }
 
+# The blocking pre-remove hook gets the same pin as its parent, not fresh publication authority.
+check_finish_hook_pin() {
+    [[ "$root" == "$safe" && "$selector" == "$checkout" && "$checkout" != "$safe" && -n "$git_owner" ]] ||
+        hold 'Finish hook did not select the exact registered source'
+    verify_state
+    [[ "$locator" == "$FIGHT_FINISH_LOCATOR" ]] || hold 'Finish hook retirement locator changed'
+}
+
+check_finish_hook_consumers() {
+    local branch ref published_oid present=yes
+    check_finish_hook_pin
+    branch=$(jq -r '.branch' <<< "$locator")
+    ref=refs/heads/$branch
+    published_oid=$(jq -r '.retirement.oid' <<< "$locator")
+    source_state
+    check_removal_consumers "$checkout"
+}
+
 runtime_finish() {
-    local branch ref present=no current help option target kind result status=0 start=$SECONDS
+    local branch ref present=no current help option target kind result removal_hook hook_pin= status=0 start=$SECONDS
     [[ "$root" == "$safe" && "$checkout" != "$safe" ]] || hold 'Run from canonical safe checkout; main is never disposable'
     native "$safe/bin/down" --worktree "$checkout"
     printf '[finish] Initial Docker teardown: %ss\n' "$((SECONDS - start))" >&2
@@ -184,18 +214,21 @@ runtime_finish() {
         target=$checkout kind=worktree
         pin_runtime
         record_retirement
-        check_removal_consumers "$checkout" "$state" "$legacy_cache"
     else
         check_removal_hooks "$safe"
         target=$branch kind=branch_only
-        check_removal_consumers "$state" "$legacy_cache"
     fi
     check_removal_proof
     require_retirement_locator
     source_state
     [[ -n "$target" ]] || hold 'No exact native removal target'
+    if [[ "$present" == yes && "$removal_hook" == 1 ]]; then
+        # The hook checks again after its own Docker down, just before Worktrunk removes source.
+        hook_pin=$locator
+    fi
+    check_removal_consumers "$state" "$legacy_cache" "$checkout"
     start=$SECONDS
-    result=$(bounded 120 wt remove --foreground --format=json --yes -- "$target" </dev/null) || status=$?
+    result=$(FIGHT_FINISH_LOCATOR="$hook_pin" bounded 120 wt remove --foreground --format=json --yes -- "$target" </dev/null) || status=$?
     printf '[finish] Worktrunk source/ref removal (includes down hook): %ss\n' "$((SECONDS - start))" >&2
     [[ "$status" != 124 ]] || hold 'Worktrunk removal timed out; outcome uncertain. Reobserve source, registration, ref and runtime before retrying'
     [[ "$status" == 0 ]] || hold 'Worktrunk removal failed; inspect partial effects without force'

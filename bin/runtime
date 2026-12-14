@@ -84,7 +84,14 @@ case "$action" in
         exit 0 ;;
     down)
         [[ ${#argv[@]} == 0 ]] || hold 'Unexpected down arguments'
-        runtime_down
+        if [[ -n "${FIGHT_FINISH_LOCATOR:-}" ]]; then
+            source "$root/bin/.runtime-finish"
+            check_finish_hook_pin
+            runtime_down
+            check_finish_hook_consumers
+        else
+            runtime_down
+        fi
         exit 0 ;;
     finish)
         [[ ${#argv[@]} == 0 && "$selector" == "$checkout" && "$outcome" == /* && "$published_oid" =~ ^[a-f0-9]{40}$ ]] &&

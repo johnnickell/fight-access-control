@@ -207,14 +207,16 @@ the canonical safe checkout:
 ```
 
 The outcome must survive outside disposable source and runtime. Finish invokes down first, then checks the exact
-live PR, branch and published OID. Before deleting source or runtime, the guarded remover inspects all container
-mounts, including stopped containers; it only probes processes in containers with overlapping parent mounts.
+live PR, branch and published OID. Publication proof runs before the final consumer checks. Those checks inspect all
+container mounts, including stopped containers, and probe processes only in containers with overlapping parent mounts.
 Direct binds, active or unknown readers, incomplete visibility, dirty source and protected filesystem entries hold
-removal. Host checks still apply, and runtime consumers are checked again after source removal.
+removal. Host checks still apply. Finish checks before invoking Worktrunk; the blocking hook rechecks source
+consumers after its own Docker down. Once source is absent, finish verifies proof again and checks each remaining runtime
+path before removing it.
 All ignored files inside the delivered task checkout are disposable, including dependency installs and
 build output. Save anything needed for delivery in the PR or surviving outcome before running finish. It rechecks effective
-pre/post-remove hooks in both canonical and target contexts. Only absent hooks or the exact repository hook
-in `.config/wt.toml` are admitted; unknown/user/changed hooks retain source without suppressing Docker down.
+pre/post-remove hooks in both canonical and target contexts. The pre-remove hook must be absent in both or match
+the exact repository hook in `.config/wt.toml` in both. Unknown or changed hooks retain source without suppressing Docker down.
 Native per-invocation consent never persists trust or skips a hook. A canonical checkout missing the supported
 `bin/down` must adopt it through normal delivery before removal; do not patch an active main checkout to
 circumvent that hold.
@@ -238,6 +240,28 @@ For a disposable local fixture only, use `--fixture` instead of `--pr`. The bran
 containing the exact `path`, `project`, `runtime`, full `ref` (`refs/heads/...`) and `oid` observed for the owned
 fixture. Use the same full OID with `--published-oid`. Fixture proof replaces only live publication verification;
 it does not bypass Docker, consumer, Git, hook or postcondition checks and must not be used for delivered work.
+
+### Isolated runtime and retirement flow
+
+Existing TASK-00251 implementation. Arrows show execution or data flow, not dependencies. Failed proof, identity
+or consumer checks stop the pending removal; the view omits individual checks, timeouts and local ref outcomes.
+
+```mermaid
+flowchart TD
+    Git["Exact Git registration and runtime locator"] --> Select["bin/runtime selects source and private runtime"]
+    Select -->|Prepare| Compose["Compose binds source and runtime output leaves separately"]
+    Select -->|Finish or exact-path retry| Proof["Docker down, then exact publication or fixture proof"]
+    Proof --> Source{"Original source still registered?"}
+    Source -->|Yes| Guard["Check consumers before Worktrunk, and again after hook down when present"]
+    Guard --> Remove["Non-forced Worktrunk source removal"]
+    Source -->|No, use surviving locator| State["Verify Git and Docker postconditions, then refresh proof"]
+    Remove --> State
+    State --> Runtime["Check consumers at each runtime path, remove it and verify absence"]
+```
+
+[`bin/.runtime-native`](../../bin/.runtime-native) selects the exact paths and composes the mounts.
+[`bin/.runtime-finish`](../../bin/.runtime-finish) owns proof, the blocking consumer check and exact-path retry.
+The retry can still need a separate native local-ref check before final runtime removal.
 
 ## macOS Docker Desktop retained-handle workaround
 
