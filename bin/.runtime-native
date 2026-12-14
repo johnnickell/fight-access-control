@@ -45,7 +45,7 @@ registrations() (
     native git -C "$1" worktree list --porcelain -z > "$listing" || return
     while IFS= read -r -d '' field; do
         case "$field" in
-            'worktree '*) path=$(canonical "${field#worktree }") || return ;;
+            'worktree '*) path=${field#worktree } ;;
             'branch '*) branch=${field#branch refs/heads/} ;;
             '')
                 if [[ -n "$path" ]]; then
@@ -57,9 +57,16 @@ registrations() (
 )
 
 select_checkout() {
-    local mode="$1" removed="$2" entries matches locator sum
+    local mode="$1" removed="$2" entries matches sum primary slug legacy_state sibling_state sibling
+    git_owner= competing_state= competing_cache=
     entries=$(registrations "$root" | jq -se 'select(length > 0)') || hold 'No registered Git worktrees'
     safe=$(jq -r '.[0].path' <<< "$entries")
+    common=$(capture git -C "$safe" rev-parse --path-format=absolute --git-common-dir)
+    primary=$(capture git -C "$safe" rev-parse --path-format=absolute --git-dir)
+    [[ $(canonical "$safe") == "$safe" && $(canonical "$common") == "$common" && "$primary" == "$common" &&
+        $(capture git -C "$safe" rev-parse --show-toplevel) == "$safe" &&
+        $(capture git -C "$root" rev-parse --path-format=absolute --git-common-dir) == "$common" ]] ||
+        hold 'Cannot establish canonical primary checkout and Git common directory'
     local choice="$selector"
     if [[ -z "$choice" && "$mode" == current ]]; then choice=$root; fi
     if [[ -z "$choice" ]]; then
@@ -75,25 +82,125 @@ select_checkout() {
     else
         checkout=$(jq -r '.path' <<< "$entry")
     fi
-    isolated=no
+    [[ $(canonical "$checkout") == "$checkout" ]] || hold 'Source path alias refused'
+    if [[ "$entry" != null ]]; then
+        [[ $(capture git -C "$checkout" rev-parse --show-toplevel) == "$checkout" &&
+            $(capture git -C "$checkout" rev-parse --path-format=absolute --git-common-dir) == "$common" ]] ||
+            hold 'Selected registration has a different Git identity'
+        if [[ "$checkout" != "$safe" ]]; then git_owner=$(linked_owner) || exit 1; fi
+    else
+        [[ ! -e "$checkout" && ! -L "$checkout" ]] || hold 'Unregistered source at retired path'
+    fi
+    isolated=no layout=main legacy_cache=
+    sibling="${safe%/*}/.worktrees/${safe##*/}"
     if [[ "$checkout" != "$safe" ]]; then
         isolated=yes
+        slug=${checkout##*/}
+        [[ "$slug" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || hold 'Invalid worktree directory name'
+        case "$checkout" in
+            "$sibling/source/$slug") layout=sibling ;;
+            "$safe/.runs/worktrees/$slug") layout=legacy ;;
+            *) hold 'Source is outside the supported worktree roots' ;;
+        esac
         sum=$(printf '%s\0%s' "$safe" "$checkout" | shasum -a 256) || hold 'Cannot hash checkout identity'
         project=fight-wt-${sum:0:12}
     else
-        project=$(config -er '.project')
+        project=$(jq -er '.project | select(test("^[a-z0-9][a-z0-9_-]*$"))' "$safe/etc/local-tooling.json")
     fi
-    state="$safe/var/worktrees/$project"
-    if [[ "$entry" == null && -f "$state/locator.json" ]]; then
-        locator=$(jq -ce --arg p "$checkout" --arg n "$project" 'select(.path == $p and .project == $n)' "$state/locator.json") || hold 'Locator identity mismatch'
-        entry=$locator
+    legacy_state="$safe/var/worktrees/$project"
+    sibling_state="$sibling/runtime/$project"
+    state=$legacy_state
+    output_root=$checkout
+    if [[ "$isolated" == yes ]]; then
+        legacy_cache="$safe/.runs/compose/$project"
+        if [[ "$layout" == sibling ]]; then
+            competing_state=$legacy_state
+            competing_cache=$legacy_cache
+            legacy_cache=
+            state=$sibling_state
+            output_root="$state/output"
+        else
+            competing_state=$sibling_state
+        fi
     fi
+    verify_state
+    if [[ "$entry" == null ]]; then entry=$locator; fi
+}
+
+linked_owner() {
+    local git_dir
+    git_dir=$(capture git -C "$checkout" rev-parse --path-format=absolute --git-dir) || return
+    [[ "$git_dir" == "$common"/worktrees/* && $(canonical "$git_dir") == "$git_dir" &&
+        ! -L "$checkout/.git" && -f "$git_dir/gitdir" && ! -L "$git_dir/gitdir" &&
+        $(< "$git_dir/gitdir") == "$checkout/.git" ]] || hold 'Linked worktree registration does not point back to selected source'
+    if [[ $(uname -s) == Darwin ]]; then
+        capture stat -f '%d:%i:%B' "$git_dir"
+    else
+        capture stat -c '%d:%i:%w' "$git_dir"
+    fi
+}
+
+runtime_directory() {
+    [[ $(canonical "$1") == "$1" && ( ! -e "$1" || -d "$1" ) ]] || hold "Runtime directory alias or foreign entry refused: $1"
+}
+
+verify_state() {
+    local path runtime_file
+    for path in "$competing_state" "$competing_cache"; do
+        [[ -z "$path" || ( ! -e "$path" && ! -L "$path" ) ]] || hold 'Competing runtime state; retain both layouts'
+    done
+    if [[ -n "$git_owner" && -d "$checkout" ]]; then
+        [[ $(linked_owner) == "$git_owner" ]] || hold 'Git worktree generation changed'
+    fi
+    runtime_directory "$state"
+    if [[ -n "$legacy_cache" ]]; then runtime_directory "$legacy_cache"; fi
+    locator=null
+    runtime_file="$state/locator.json"
+    for path in "$runtime_file" "$state/override.yaml" "$state/down.json" "$state/focused-php"; do
+        [[ ! -L "$path" && ( ! -e "$path" || -f "$path" ) ]] || hold "Runtime file alias or foreign entry refused: $path"
+    done
+    if [[ -f "$runtime_file" ]]; then
+        locator=$(jq -cse --arg p "$checkout" --arg n "$project" --arg s "$state" --arg c "$common" --arg l "$layout" --arg g "$git_owner" '
+            select(length == 1) | .[0] | select(.path == $p and .project == $n and (.branch | type == "string") and
+            ((.runtime == $s and .common == $c and (.git_owner | type == "string") and ($g == "" or .git_owner == $g)) or
+             ($l != "sibling" and (has("runtime") or has("common") or has("git_owner") | not))))
+        ' "$runtime_file") || hold 'Locator identity mismatch'
+        if [[ -n "$git_owner" ]]; then
+            [[ $(jq -c '{path,branch}' <<< "$locator") == "$entry" ]] || hold 'Runtime locator branch changed; reconcile the existing state'
+        fi
+    elif [[ -d "$state" || ( -n "$legacy_cache" && -d "$legacy_cache" ) ]]; then
+        hold 'Runtime state exists without an exact locator; retain it'
+    fi
+}
+
+pin_runtime() {
+    verify_state
+    if [[ "$locator" == null ]] || ! jq -e 'has("runtime")' <<< "$locator" >/dev/null; then
+        jq -c --arg p "$project" --arg s "$state" --arg c "$common" --arg g "$git_owner" \
+            '. + {project:$p,runtime:$s,common:$c,git_owner:$g}' <<< "$entry" | private_write "$state/locator.json"
+    fi
+}
+
+prepare_outputs() {
+    local paths path
+    [[ "$layout" == sibling ]] || return 0
+    runtime_directory "$output_root"
+    paths=$(config -er '[(.directories // [])[], (.outputs // [])[]] | unique[] | select(test("^var/[A-Za-z0-9_-]+$"))') ||
+        hold 'Cannot identify sibling output directories'
+    [[ $(config -r '[(.directories // [])[], (.outputs // [])[]] | all(test("^var/[A-Za-z0-9_-]+$"))') == true ]] ||
+        hold 'Unsupported sibling output directory'
+    while IFS= read -r path; do
+        runtime_directory "$checkout/$path"
+        runtime_directory "$output_root/$path"
+        mkdir -p -- "$output_root/$path"
+    done <<< "$paths"
 }
 
 config() { jq "$@" "$root/etc/local-tooling.json"; }
 
 private_write() (
     local path="$1" tmp
+    runtime_directory "${path%/*}"
     [[ ! -L "$path" ]] || hold "Refusing aliased runtime configuration: $path"
     [[ ! -d "$path" ]] || hold "Expected a runtime configuration file: $path"
     mkdir -p -- "${path%/*}" || hold 'Cannot create runtime configuration directory'
@@ -204,7 +311,8 @@ check_mutable_trees() {
 }
 
 compose_setup() {
-    local env_file=/dev/null common= sources source_path target values key value
+    local env_file=/dev/null git_mount= sources source_path target values key value
+    output_binds='[]'
     [[ -d "$checkout" ]] || hold 'Selected source is absent'
     check_mutable_trees
     values=$(config -cr '(.environment // {}) | to_entries[]')
@@ -230,10 +338,15 @@ compose_setup() {
         done <<< "$sources"
     fi
     if [[ $(config -r 'if has("mount_git") then .mount_git else true end') == true && -f "$checkout/.git" ]]; then
-        common=$(capture git -C "$checkout" rev-parse --path-format=absolute --git-common-dir)
+        git_mount=$common
     fi
-    [[ $(canonical "$state") == "$state" ]] || hold 'Runtime configuration alias refused'
-    jq -r --arg c "$checkout" --arg p "$project" --arg isolated "$isolated" --arg common "$common" '
+    pin_runtime
+    prepare_outputs
+    if [[ "$layout" == sibling ]]; then
+        output_binds=$(config -c --arg o "$output_root" '[(.directories // [])[], (.outputs // [])[]] | unique |
+            map({type:"bind",source:($o+"/"+.),target:("/app/"+.),bind:{create_host_path:false}})')
+    fi
+    jq -r --arg c "$checkout" --arg p "$project" --arg isolated "$isolated" --arg common "$git_mount" --argjson outputs "$output_binds" '
         def labels: {"io.fight.checkout": $c};
         . as $model | "services:",
         (.services | to_entries[] | .key as $name | .value |
@@ -242,13 +355,12 @@ compose_setup() {
             (if $isolated == "yes" and ((.ports // []) | length)>0 then
                 "    ports: !override \(.ports | map({target,published:"0",host_ip:"127.0.0.1",protocol:(.protocol // "tcp")}) | tojson)"
                 else empty end),
-            (if $common != "" then
-                "    volumes: \([{type:"bind",source:$common,target:$common,read_only:true}] | tojson)"
+            (if $common != "" or ($outputs | length)>0 then
+                "    volumes: \(($outputs + (if $common != "" then [{type:"bind",source:$common,target:$common,read_only:true}] else [] end)) | tojson)"
                 else empty end)),
         (("volumes", "networks") as $group | ($model[$group] // {}) | select(length > 0) |
             "\($group):", (keys_unsorted[] | "  \(.):", "    name: \(($p+"_"+.) | tojson)", "    labels: \(labels|tojson)"))
     ' <<< "$model" | private_write "$state/override.yaml"
-    jq -c --arg p "$project" '. + {project:$p}' <<< "$entry" | private_write "$state/locator.json"
     compose+=(--file "$state/override.yaml")
     cd "$checkout"
 }
@@ -283,6 +395,7 @@ runtime_start() {
 
 runtime_down() (
     local kind ids id tags= resources= command
+    verify_state
     run_configured legacy_down "$checkout"
     check_resource_ownership
     for kind in containers networks volumes; do
@@ -290,11 +403,11 @@ runtime_down() (
         resources+=$ids
     done
     if [[ "$isolated" == yes ]]; then tags=$(image_tags); fi
-    if [[ ! -e "$state" && ! -L "$state" && -z "$resources$tags" ]]; then
+    if [[ "$locator" == null ]]; then
+        [[ -z "$resources$tags" ]] || hold 'Runtime resources exist without an exact locator; retain them'
         printf '%s\n' 'Runtime already absent; shared images and caches retained'
         return
     fi
-    [[ $(canonical "$state") == "$state" ]] || hold 'Runtime configuration alias refused'
     jq -cn --arg p "$project" '{services:{},name:$p}' | private_write "$state/down.json"
     compose_environment
     command=(docker compose --project-directory "$safe" --project-name "$project" --env-file /dev/null --file "$state/down.json" down --remove-orphans)

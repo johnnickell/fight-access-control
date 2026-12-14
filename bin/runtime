@@ -6,14 +6,14 @@ umask 077
 source "$root/bin/.runtime-native"
 
 usage() {
-    printf '%s\n' 'usage: runtime.py [-h] [--worktree WORKTREE] [--build-only]' \
+    printf '%s\n' 'usage: runtime [-h] [--worktree WORKTREE] [--build-only]' \
         '                  [--outcome OUTCOME] [--published-oid PUBLISHED_OID]' \
-        '                  [--pr PR]' '                  {up,down,docker,inspect,finish,image-name,focused}'
+        '                  [--pr PR | --fixture]' '                  {up,down,docker,inspect,finish,image-name,focused}'
 }
 
-argument_error() { usage >&2; printf 'runtime.py: error: %s\n' "$*" >&2; exit 2; }
+argument_error() { usage >&2; printf 'runtime: error: %s\n' "$*" >&2; exit 2; }
 
-selector= action= outcome= published_oid= pr= build_only=no empty_selector=no
+selector= action= outcome= published_oid= pr= build_only=no empty_selector=no fixture=no
 argv=()
 while (( $# )); do
     arg=$1; shift
@@ -25,7 +25,7 @@ while (( $# )); do
                 'positional arguments:' '{up,down,docker,inspect,finish,image-name,focused}' \
                 'options:' '  -h, --help            show this help message and exit' \
                 '  --worktree WORKTREE' '  --build-only' '  --outcome OUTCOME' \
-                '  --published-oid PUBLISHED_OID' '  --pr PR'
+                '  --published-oid PUBLISHED_OID' '  --pr PR | --fixture'
             exit 0 ;;
         --w|--wo|--wor|--work|--workt|--worktr|--worktre|--worktree|--o|--ou|--out|--outc|--outco|--outcom|--outcome|--pu|--pub|--publ|--publi|--publis|--publish|--publishe|--published|--published-|--published-o|--published-oi|--published-oid|--pr)
             if [[ "$arg" == *=* ]]; then
@@ -42,6 +42,9 @@ while (( $# )); do
                 --pu*) published_oid=$value ;;
                 --pr*) pr=$value ;;
             esac ;;
+        --fixture)
+            [[ "$arg" == --fixture ]] || argument_error 'Unexpected fixture argument'
+            fixture=yes ;;
         --b|--bu|--bui|--buil|--build|--build-|--build-o|--build-on|--build-onl|--build-only)
             [[ "$arg" != *=* ]] || argument_error "argument ${arg%%=*}: ignored explicit argument '${arg#*=}'"
             build_only=yes ;;
@@ -54,15 +57,17 @@ while (( $# )); do
     esac
 done
 case "$action" in
-    up|down|docker|inspect|finish|image-name|focused) ;;
+    up|down|docker|inspect|finish|image-name|focused|output-root) ;;
     '') argument_error 'the following arguments are required: action' ;;
     *) argument_error "argument action: invalid choice: '$action' (choose from 'up', 'down', 'docker', 'inspect', 'finish', 'image-name', 'focused')" ;;
 esac
 
 [[ "$empty_selector" == no ]] || hold 'Expected a registered worktree or exact retired absolute path'
+[[ "$fixture" == no || "$action" == finish ]] || argument_error '--fixture is only valid with finish'
 case "$action" in
     up) select_checkout main no ;;
     down|finish) select_checkout main yes ;;
+    inspect) select_checkout current yes ;;
     docker)
         case "${argv[0]}" in
             compose|ps|run) select_checkout current no ;;
@@ -79,13 +84,38 @@ case "$action" in
         exit 0 ;;
     down)
         [[ ${#argv[@]} == 0 ]] || hold 'Unexpected down arguments'
-        runtime_down
+        if [[ -n "${FIGHT_FINISH_LOCATOR:-}" ]]; then
+            source "$root/bin/.runtime-finish"
+            check_finish_hook_pin
+            runtime_down
+            check_finish_hook_consumers
+        else
+            runtime_down
+        fi
         exit 0 ;;
     finish)
-        [[ ${#argv[@]} == 0 && -n "$selector" && -n "$outcome" && -n "$published_oid" && -n "$pr" ]] ||
-            hold 'finish requires --worktree, --outcome, --published-oid and --pr'
+        [[ ${#argv[@]} == 0 && "$selector" == "$checkout" && "$outcome" == /* && "$published_oid" =~ ^[a-f0-9]{40}$ ]] &&
+            [[ ( -n "$pr" && "$fixture" == no ) || ( -z "$pr" && "$fixture" == yes ) ]] ||
+            hold 'finish requires the exact absolute worktree and outcome paths, the full OID, and either --pr or --fixture'
         source "$root/bin/.runtime-finish"
         runtime_finish
+        exit 0 ;;
+    inspect)
+        [[ ${#argv[@]} == 0 ]] || hold 'Unexpected inspect arguments'
+        check_resource_ownership
+        head=
+        if [[ -d "$checkout" ]]; then head=$(capture git -C "$checkout" rev-parse HEAD); fi
+        containers=$(native_ids containers); networks=$(native_ids networks); volumes=$(native_ids volumes)
+        jq -cn --arg c "$checkout" --arg p "$project" --arg s "$state" --arg l "$layout" --arg h "$head" --argjson locator "$locator" \
+            --arg a "$containers" --arg b "$networks" --arg d "$volumes" '
+            def ids: split("\n") | map(select(length > 0));
+            {checkout:$c,project:$p,runtime:$s,layout:$l,head:($h|if .=="" then null else . end),locator:$locator,
+                resources:{containers:($a|ids),networks:($b|ids),volumes:($d|ids)}}'
+        exit 0 ;;
+    output-root)
+        [[ ${#argv[@]} == 0 ]] || hold 'Unexpected output-root arguments'
+        if [[ "$layout" == sibling ]]; then pin_runtime; prepare_outputs; fi
+        printf '%s\n' "$output_root"
         exit 0 ;;
     docker)
         case "${argv[0]}" in
@@ -96,7 +126,6 @@ case "$action" in
                 check_resource_ownership
                 options=(--label "com.docker.compose.project=$project" --label "io.fight.checkout=$checkout")
                 if [[ $(config -r 'if has("mount_git") then .mount_git else true end') == true && -f "$checkout/.git" ]]; then
-                    common=$(capture git -C "$checkout" rev-parse --path-format=absolute --git-common-dir)
                     options+=(--mount "type=bind,source=$common,target=$common,readonly")
                 fi
                 exec docker run "${options[@]}" "${argv[@]:1}" ;;
@@ -116,11 +145,5 @@ case "$action" in
         [[ ${#argv[@]} -gt 0 ]] || hold 'Expected a focused command'
         source "$root/bin/.runtime-focused"
         runtime_focused "${argv[@]}" ;;
-    inspect)
-        containers=$(native_ids containers); networks=$(native_ids networks); volumes=$(native_ids volumes)
-        jq -n --arg c "$checkout" --arg p "$project" --arg a "$containers" --arg b "$networks" --arg d "$volumes" '
-            def ids: split("\n") | map(select(length > 0));
-            {checkout:$c,project:$p,resources:{containers:($a|ids),networks:($b|ids),volumes:($d|ids)}}' |
-            jq -c . ;;
     docker) exec "${compose[@]}" "${argv[@]:1}" ;;
 esac

@@ -48,16 +48,16 @@ This adoption does not certify all existing code against the baseline. Its compa
 
 ### AccessControl run layout
 
-- **Rule:** Use purpose-named `.runs/` subdirectories as specified by the
-  [project profile](../../planning/agents/project-profile.md#tests-and-delivery), including
-  `<repo_path>/.runs/worktrees/<task-slug>/` for linked source worktrees under the canonical base checkout.
-  Do not group unrelated artifact types beneath dated top-level run folders. Retain existing evidence; relocation or cleanup requires proved ownership and authorization.
+- **Rule:** Use purpose-named canonical `.runs/` subdirectories as specified by the
+  [project profile](../../planning/agents/project-profile.md#tests-and-delivery). Keep new isolated source and
+  runtime in the [sibling layout](LOCAL_TOOLING.md#allocate-or-resume-isolated-work), not in that evidence tree.
+  Do not group unrelated artifact types beneath dated top-level run folders. Relocation or cleanup still requires
+  proved ownership and authorization.
 - **Scope:** AccessControl TASK worktrees and their evidence only.
-- **Rationale:** Clear subdirectories distinguish checkouts, notes, logs, handoffs and reviews while TASK names
-  preserve ownership across those locations.
-- **Approval/reference:** On 2026-11-14 John standardized Fight source worktrees at `<repo_path>/.runs/worktrees/`.
-  This supersedes the 2026-09-27 singular-directory exception and the later sibling-checkout guidance. Existing
-  checkout locations and historical receipts remain unchanged; new work follows the shared Delivery layout.
+- **Rationale:** Keep isolated source and runtime out of the main Docker mount without moving durable workflow evidence.
+- **Approval/reference:** John standardized `<repo_path>/.runs/worktrees/` on 2026-11-14. The approved
+  [TASK-00251](../../planning/tasks/00251-TASK.md) changes the default for new isolated allocations only.
+  Existing registrations, runtime locations and historical receipts stay in place.
 
 ### AccessControl OpenAPI contract integration tests
 

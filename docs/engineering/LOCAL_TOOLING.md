@@ -20,12 +20,40 @@ choose a target; the wrapper selects files, project and environment explicitly.
 ./bin/down --worktree /absolute/registered/path
 ```
 
-Git registrations resolve paths, branches and unambiguous short names. An explicitly empty selector or
-ambiguous match fails before Docker effects. Each
-worktree's project hashes the canonical repository and exact checkout path, so branches may change without
-renaming its resources. Worktree ports bind dynamically on loopback; inspect the actual published port with
+Git registrations and the Git common directory identify canonical main, even from a linked subdirectory.
+Selectors accept exact registered paths, branches and unambiguous short names. Empty or ambiguous selectors,
+aliases, changed ownership and competing state fail before Docker effects. Each worktree's Compose project
+hashes canonical main and the exact registered checkout path. Keep the locator with that registration; do
+not redirect a retired path through a branch selector. Worktree ports bind dynamically on loopback; inspect the actual published port with
 `./bin/runtime docker compose ps`. Compose health is not proof of an application/browser journey. No shared
 ingress, custom DNS, certificate enrollment, database migrations or imported main data is implicit.
+
+### Allocate or resume isolated work
+
+Keep the operator's explicit checkout and any eligible existing registration. Only new allocations use the
+`.config/fight-worktree-layout` declaration (`sibling-v1`). These paths are relative to the parent of canonical main:
+
+| Path | What belongs there |
+| --- | --- |
+| `.worktrees/<main-basename>/source/<slug>/` | Registered source checkout and installed package dependencies |
+| `.worktrees/<main-basename>/runtime/<compose-project>/` | Private locator, generated Compose configuration, focused PHP admission and disposable cache/reports |
+| `<main>/.runs/` | Existing workflow coordination, locks, handoffs, independent reports and task-owned scratch |
+
+Use the [provider's allocation procedure](../../planning/agents/project-profile.md#agent-os-workflow-binding)
+with the exact new source path. For manual preparation, verify path vacancy, branch and effective Worktrunk
+startup hooks, then run `wt -C "$main" switch --create "$branch" --base develop --path "$checkout" --no-cd`
+with those verified values. Do not set a global path template or silently fall back to main. Verify the returned
+Git registration, branch and OID before preparing the runtime.
+
+Compose mounts the exact source, the PHP cache/reports leaves and the read-only Git common directory. It never
+mounts the shared parent of `source` and `runtime` or links them through main. `./bin/runtime inspect --worktree
+/absolute/path` reads the runtime address, current source OID (if present), locator and Docker inventory; it does
+not rebuild or rewrite configuration. Match that identity to the TASK, run and revision in canonical `.runs/`.
+
+Existing registrations under `<main>/.runs/worktrees/` keep their source paths and `<main>/var/worktrees/<project>/`
+state, plus any `<main>/.runs/compose/<project>/` scratch. Main keeps its current data and configuration. Do not
+move an existing registration or its generated files. Removing the declaration restores the previous allocation
+default without changing either reader or any existing path.
 
 From the selected isolated checkout, run:
 
@@ -65,8 +93,7 @@ admission helpers or tooling configuration. The invoking checkout's `etc/local-t
 checkout. The wrapper checks the checkout mount and runs the tool in the exact container it verified.
 Deptrac runs both analyses in one invocation and skips the second when the first fails.
 
-The private admission record is under `var/worktrees/<project>/focused-php` in the canonical checkout; it is not
-a build or release receipt. `./bin/build` does not write this focused admission record, and focused reuse does
+The private `focused-php` admission record is under the selected runtime path; it is not a build or release receipt. `./bin/build` does not write this focused admission record, and focused reuse does
 not satisfy the full build gate. Focused reuse does not check for a newer upstream base image. To refresh the image
 for an isolated checkout, run `./bin/up --worktree PATH`. If you also want a fresh full gate, run
 `./bin/build --force`; a normal `./bin/build` can skip the image refresh on a cache hit. Local Docker and its
@@ -102,6 +129,11 @@ containers, hold the affected teardown instead of being treated as disposable.
 available. It runs with your user permissions. Otherwise it uses the prepared package PHP image in a one-shot
 container with no Docker socket or network. If needed, prepare the image with `./bin/up --build-only` in main.
 A local worker failure is reported without retrying in Docker.
+
+For a sibling checkout, the evidence worker reads generated reports under `output/var/reports/` in its runtime
+path. Main and legacy checkouts still use checkout-local `var/reports/`. The source-local build lock, reuse
+pointer and native gate log retain their existing locations; save required proof to canonical `.runs/` before
+retiring isolated source.
 
 The host wrapper atomically creates `var/build.lock.d/` before choosing a worker. This serializes both
 routes within the checkout, even when Docker and the host do not share file locks. PHP owns the hashes;
@@ -155,8 +187,8 @@ services does not invalidate an otherwise qualifying receipt. Old cache formats 
 Report fresh planning separately from the named original application receipt; a cache hit does not provide
 independent Review/QA acceptance or permit publication/merge by itself.
 
-Ignored `var/worktrees/<project>/` in canonical main contains generated Compose configuration and a locator,
-not a second resource inventory or a worker/PID admission ledger. Application boot never depends on `.runs/`.
+`locator.json` pins the source, project, Git registration and runtime path. It is not a second resource
+inventory or a worker/PID admission ledger. Application boot never depends on `.runs/`.
 Keep evidence while consumed; record final results in the existing work record/PR before retiring exact owned
 scratch and generated output. Preserve unknown/unique data and unrelated sessions. No new TASK record is
 required for this explicitly authorized rollout.
@@ -174,12 +206,22 @@ the canonical safe checkout:
 ./bin/runtime finish --worktree /absolute/registered/path   --outcome /absolute/surviving/outcome.md --published-oid FULL_OID   --pr https://github.com/OWNER/REPOSITORY/pull/NUMBER
 ```
 
-The outcome must survive outside disposable source. Finish invokes down first and checks the exact live PR,
-ref and published OID. The shared guarded remover then requires clean tracked/untracked source, no active source consumers and no filesystem protections.
+The outcome must survive outside disposable source and runtime. Finish invokes down first, then checks the exact
+live PR, branch and published OID. For each path, finish checks filesystem protections and revalidates ownership
+before observing host consumers and then taking a fresh Docker inventory. It probes processes only in containers with
+overlapping parent mounts. For local bind-backed volumes, it uses the mounted subdirectory at the actual container
+destination. If that mapping is unknown and the backing path may overlap, finish holds removal.
+Direct binds, active or unknown readers, incomplete visibility, dirty source and protected filesystem entries hold
+removal. Finish checks source before invoking Worktrunk; the blocking hook repeats the source check after its own
+Docker down. Once source is absent, finish verifies proof again and checks each remaining runtime path before removing
+it. After host and Docker observation, finish rechecks the exact local Git and retirement identity before
+removing the path or releasing the blocking hook. Remote proof, recursive filesystem checks and dirty-source
+checks stay ahead of the consumer observations. These checks are not atomic: activity or identity can still
+change after the final observation.
 All ignored files inside the delivered task checkout are disposable, including dependency installs and
 build output. Save anything needed for delivery in the PR or surviving outcome before running finish. It rechecks effective
-pre/post-remove hooks in both canonical and target contexts. Only absent hooks or the exact repository hook
-in `.config/wt.toml` are admitted; unknown/user/changed hooks retain source without suppressing Docker down.
+pre/post-remove hooks in both canonical and target contexts. The pre-remove hook must be absent in both or match
+the exact repository hook in `.config/wt.toml` in both. Unknown or changed hooks retain source without suppressing Docker down.
 Native per-invocation consent never persists trust or skips a hook. A canonical checkout missing the supported
 `bin/down` must adopt it through normal delivery before removal; do not patch an active main checkout to
 circumvent that hold.
@@ -192,10 +234,39 @@ Reobserve source, registration, ref and runtime before another removal attempt; 
 
 An open PR qualifies once it is ready for review and its exact head is published. Check status
 does not affect cleanup. A verified merged PR also qualifies.
-Finish removes the checkout with Worktrunk's ordinary clean-source check and uses its
-`--force-delete` branch option for the exact published local branch. The remote PR branch survives.
-Verify source, registration, local ref, runtime and generated config absence separately.
-After successful retirement, repeat using the original absolute path; do not redirect through a surviving ref.
+Finish uses Worktrunk's ordinary non-forced removal. It checks whether the exact local ref was deleted or
+retained as unmerged, and verifies the resulting OID. The remote PR head survives. If interrupted after Git
+removal, retry with the same absolute path and proof; the surviving locator pins the retirement identity.
+Verify source, registration, local ref outcome, runtime and generated config separately. Repeating after full
+retirement observes absence at that same original path; do not redirect through a surviving ref.
+
+For a disposable local fixture only, use `--fixture` instead of `--pr`. The branch must be named
+`fixture/task-NNNNN-<slug>`. Pass `--outcome` a JSON object in canonical `.runs/tasks/TASK-NNNNN/runs/`
+containing the exact `path`, `project`, `runtime`, full `ref` (`refs/heads/...`) and `oid` observed for the owned
+fixture. Use the same full OID with `--published-oid`. Fixture proof replaces only live publication verification;
+it does not bypass Docker, consumer, Git, hook or postcondition checks and must not be used for delivered work.
+
+### Isolated runtime and retirement flow
+
+Existing TASK-00251 implementation. Arrows show execution or data flow, not dependencies. Failed proof, identity
+or consumer checks stop the pending removal; the view omits individual checks, timeouts and local ref outcomes.
+
+```mermaid
+flowchart TD
+    Git["Exact Git registration and runtime locator"] --> Select["bin/runtime selects source and private runtime"]
+    Select -->|Prepare| Compose["Compose binds source and runtime output leaves separately"]
+    Select -->|Finish or exact-path retry| Proof["Docker down, then exact publication or fixture proof"]
+    Proof --> Source{"Original source still registered?"}
+    Source -->|Yes| Guard["Check consumers before Worktrunk, and again after hook down when present"]
+    Guard --> Remove["Non-forced Worktrunk source removal"]
+    Source -->|No, use surviving locator| State["Verify Git and Docker postconditions, then refresh proof"]
+    Remove --> State
+    State --> Runtime["Check consumers at each runtime path, remove it and verify absence"]
+```
+
+[`bin/.runtime-native`](../../bin/.runtime-native) selects the exact paths and composes the mounts.
+[`bin/.runtime-finish`](../../bin/.runtime-finish) owns proof, the blocking consumer check and exact-path retry.
+The retry can still need a separate native local-ref check before final runtime removal.
 
 ## macOS Docker Desktop retained-handle workaround
 

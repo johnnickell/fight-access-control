@@ -5,10 +5,11 @@ implementation, confirm its acceptance criteria, dependencies, branch, seams, an
 
 A TASK is executable only when its status is `ready-for-agent` and every `blocked_by` TASK is terminal. Use
 the purpose-named `.runs/` subdirectories in the [project profile](project-profile.md#tests-and-delivery) for scratch
-and copy durable outcomes back into the TASK. Create new TASK source worktrees at
-`<repo_path>/.runs/worktrees/<task-slug>/`, using the canonical base checkout resolved through Git metadata.
-Preserve existing registered paths. Run from the selected checkout and follow the ownership-qualified lifecycle and guarded removal instructions in
-[local tooling](../../docs/engineering/LOCAL_TOOLING.md).
+and copy durable outcomes back into the TASK. Reuse the operator-selected or existing registered checkout.
+For new isolated TASKs, follow the [allocation rule](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work)
+from the canonical main checkout resolved through Git. The sibling source and private runtime paths are separate;
+legacy registrations keep their existing paths. Run from the selected checkout and follow the target's guarded
+retirement procedure from canonical main.
 
 Keep the TASK, Board, parent TICKET, EPIC, and Roadmap synchronized. A TASK becomes `done` only after acceptance
 criteria pass, `./bin/planning-check` and `./bin/build` are green, durable evidence is recorded, and its board
