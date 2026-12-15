@@ -1,7 +1,8 @@
 # Local Docker, worktrees and build evidence
 
 Use these commands when preparing, validating or retiring this repository. The host wrappers require Bash, Git,
-Docker with native Compose `!override` support, and `jq` for native JSON inventories. Fresh preparation needs
+Docker with native Compose `!override` support, `jq` for native JSON inventories, and Perl with its core
+`Cwd` and `Errno` modules for host path inspection. Fresh preparation needs
 the package's normal dependency access. Guarded source removal also uses Worktrunk
 (`remove --foreground --format=json --yes`), `lsof` and, for publication proof, `gh`. Local package tooling
 needs neither host PHP nor Python. The separate [consumer docs workflow](../../CONTRIBUTING.md) still uses Python.
@@ -296,6 +297,9 @@ live PR, branch and published OID. For each path, finish checks filesystem prote
 before observing host consumers and then taking a fresh Docker inventory. It probes processes only in containers with
 overlapping parent mounts. For local bind-backed volumes, it uses the mounted subdirectory at the actual container
 destination. If that mapping is unknown and the backing path may overlap, finish holds removal.
+A running or stopped peer with a deleted bind path does not block cleanup if a resolved ancestor and the
+confirmed missing components place it outside the candidate. The same rule applies to the backing path of a
+bind-backed volume. An unreadable ancestor, unresolved link or non-directory component is not proof of absence.
 Direct binds, active or unknown readers, incomplete visibility, dirty source and protected filesystem entries hold
 removal. Finish checks source before invoking Worktrunk; the blocking hook repeats the source check after its own
 Docker down. Once source is absent, finish verifies proof again and checks each remaining runtime path before removing
@@ -320,10 +324,15 @@ Reobserve source, registration, ref and runtime before another removal attempt; 
 An open PR qualifies once it is ready for review and its exact head is published. Check status
 does not affect cleanup. A verified merged PR also qualifies.
 Finish uses Worktrunk's ordinary non-forced removal. It checks whether the exact local ref was deleted or
-retained as unmerged, and verifies the resulting OID. The remote PR head survives. If interrupted after Git
-removal, retry with the same absolute path and proof; the surviving locator pins the retirement identity.
-Verify source, registration, local ref outcome, runtime and generated config separately. Repeating after full
-retirement observes absence at that same original path; do not redirect through a surviving ref.
+retained as unmerged, and verifies the resulting OID. The remote PR head survives. After an interruption or hold,
+keep the original command arguments and outcome file outside disposable source and runtime. From canonical main,
+run `./bin/runtime inspect --worktree /absolute/original/path` and match the observed project, runtime, locator
+and any surviving Git registration to the original evidence. Verify Docker through a fresh inventory, including
+stopped containers, and verify source, local ref, runtime and generated config separately. If the hold can be cleared
+and the identity still matches, rerun the same `finish` command. If source is already absent, the surviving locator
+must match the original retirement proof before any remaining runtime can be removed. If proof is missing, retain
+remaining resources and record what could not be verified. Repeating after full retirement only observes absence
+at that original path; do not redirect through a surviving ref.
 
 For a disposable local fixture only, use `--fixture` instead of `--pr`. The branch must be named
 `fixture/task-NNNNN-<slug>`. Pass `--outcome` a JSON object in canonical `.runs/tasks/TASK-NNNNN/runs/`

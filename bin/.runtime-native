@@ -25,17 +25,28 @@ capture() {
     native_status "$status" "$@"
 }
 
-# Canonicalize existing prefixes without assuming GNU realpath -m on macOS.
+# Only ENOENT permits appending a missing component. Shell file tests also
+# return false for unreadable ancestors and non-directory traversal.
 canonical() {
-    local path="$1" base parent
-    if [[ -e "$path" || -L "$path" ]]; then
-        realpath "$path"
-    else
-        [[ "$path" == /* && "$path" != / ]] || return 1
-        parent=${path%/*}
-        base=$(canonical "${parent:-/}") || return
-        printf '%s/%s\n' "${base%/}" "${path##*/}"
-    fi
+    perl -MCwd=realpath -MErrno=ENOENT -e '
+        my ($path) = @ARGV;
+        exit 1 unless $path =~ m{\A/} && $path !~ /\n/;
+        my $suffix = "";
+        until (lstat($path)) {
+            exit 1 unless $! == ENOENT && $path =~ s{/([^/]+)\z}{};
+            my $leaf = $1;
+            exit 1 if $leaf eq "." || $leaf eq "..";
+            $suffix = "/$leaf$suffix";
+            $path = "/" if $path eq "";
+        }
+        # lstat can find a dangling link; it is not evidence of a missing leaf.
+        exit 1 unless stat($path);
+        exit 1 if length($suffix) && !-d _;
+        my $base = realpath($path);
+        exit 1 unless defined($base) && $base !~ /\n/;
+        $base = "" if $base eq "/" && length($suffix);
+        print "$base$suffix\n";
+    ' -- "$1"
 }
 
 registrations() (

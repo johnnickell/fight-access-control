@@ -130,8 +130,9 @@ check_docker_consumers() {
 check_mount_consumers() {
     local path="$1" kind="$2" mounts="$3" mount source subpath leaf target id
     while IFS= read -r mount; do
-        source=$(jq -er '.source | select(startswith("/"))' <<< "$mount") || hold 'Bind source identity unavailable'
-        source=$(canonical "$source") || hold 'Bind source identity unavailable'
+        source=$(jq -er '.source | select(startswith("/") and (contains("\n") | not))' <<< "$mount") ||
+            hold "Bind source path unavailable while checking candidate $kind"
+        source=$(canonical "$source") || hold "Bind source inspection failed while checking candidate $kind"
         if [[ "$source" != "$path" && "$source" != "$path"/* && "$path" != "${source%/}"/* ]]; then continue; fi
         # The volume leaf is mounted at the destination itself, not underneath it.
         subpath=$(jq -er '.subpath' <<< "$mount") || hold "Bind-backed volume mapping unavailable for candidate $kind"
