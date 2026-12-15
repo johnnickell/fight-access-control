@@ -33,7 +33,12 @@ canonical() {
         exit 1 unless $path =~ m{\A/} && $path !~ /\n/;
         my $suffix = "";
         until (lstat($path)) {
-            exit 1 unless $! == ENOENT && $path =~ s{/([^/]+)\z}{};
+            exit 1 unless $! == ENOENT;
+            # A trailing slash can hide a dangling symlink from lstat.
+            if ($path =~ s{/+\z}{} && $path ne "") {
+                exit 1 if lstat($path) || $! != ENOENT;
+            }
+            exit 1 unless $path =~ s{/([^/]+)\z}{};
             my $leaf = $1;
             exit 1 if $leaf eq "." || $leaf eq "..";
             $suffix = "/$leaf$suffix";
