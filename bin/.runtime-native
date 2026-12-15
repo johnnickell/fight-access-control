@@ -28,7 +28,7 @@ capture() {
 # Only ENOENT permits appending a missing component. Shell file tests also
 # return false for unreadable ancestors and non-directory traversal.
 canonical() {
-    perl -MCwd=realpath -MErrno=ENOENT -e '
+    perl -MErrno=ENOENT -e '
         my ($path) = @ARGV;
         exit 1 unless $path =~ m{\A/} && $path !~ /\n/;
         my $suffix = "";
@@ -45,10 +45,17 @@ canonical() {
             $path = "/" if $path eq "";
         }
         # lstat can find a dangling link; it is not evidence of a missing leaf.
-        exit 1 unless stat($path);
+        my @ancestor = stat($path);
+        exit 1 unless @ancestor;
         exit 1 if length($suffix) && !-d _;
-        my $base = realpath($path);
-        exit 1 unless defined($base) && $base !~ /\n/;
+        # Use the host resolver for the on-disk spelling of filesystem aliases.
+        open(my $resolver, "-|", "realpath", "-q", $path) or exit 1;
+        local $/;
+        my $base = <$resolver>;
+        exit 1 unless close($resolver) && defined($base) && $base =~ s/\n\z//;
+        exit 1 unless $base =~ m{\A/} && $base !~ /\n/;
+        my @resolved = stat($base);
+        exit 1 unless @resolved && $resolved[0] == $ancestor[0] && $resolved[1] == $ancestor[1];
         $base = "" if $base eq "/" && length($suffix);
         print "$base$suffix\n";
     ' -- "$1"

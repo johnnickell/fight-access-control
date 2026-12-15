@@ -1,8 +1,8 @@
 # Local Docker, worktrees and build evidence
 
 Use these commands when preparing, validating or retiring this repository. The host wrappers require Bash, Git,
-Docker with native Compose `!override` support, `jq` for native JSON inventories, and Perl with its core
-`Cwd` and `Errno` modules for host path inspection. Fresh preparation needs
+Docker with native Compose `!override` support, `jq` for native JSON inventories, and native `realpath`
+and Perl with its core `Errno` module for host path inspection. Fresh preparation needs
 the package's normal dependency access. Guarded source removal also uses Worktrunk
 (`remove --foreground --format=json --yes`), `lsof` and, for publication proof, `gh`. Local package tooling
 needs neither host PHP nor Python. The separate [consumer docs workflow](../../CONTRIBUTING.md) still uses Python.
@@ -298,8 +298,10 @@ before observing host consumers and then taking a fresh Docker inventory. It pro
 overlapping parent mounts. For local bind-backed volumes, it uses the mounted subdirectory at the actual container
 destination. If that mapping is unknown and the backing path may overlap, finish holds removal.
 A running or stopped peer with a deleted bind path does not block cleanup if a resolved ancestor and the
-confirmed missing components place it outside the candidate. The same rule applies to the backing path of a
-bind-backed volume. An unreadable ancestor, unresolved link or non-directory component is not proof of absence.
+confirmed missing components place it outside the candidate. The host resolves the existing ancestor's on-disk
+spelling before appending missing components, so equivalent paths are compared without lowercasing names.
+The same rule applies to the backing path of a bind-backed volume. An unreadable ancestor, unresolved link or
+non-directory component is not proof of absence.
 Direct binds, active or unknown readers, incomplete visibility, dirty source and protected filesystem entries hold
 removal. Finish checks source before invoking Worktrunk; the blocking hook repeats the source check after its own
 Docker down. Once source is absent, finish verifies proof again and checks each remaining runtime path before removing
