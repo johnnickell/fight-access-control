@@ -16,6 +16,8 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 9 | [TASK-00259](00259-TASK.md) | Reconcile historical Access Control run evidence | — (standalone chore) | ready-for-agent | [TASK-00254](00254-TASK.md) |  |
+| 10 | [TASK-00261](00261-TASK.md) | Trace AccessControl integrations and propose shared engineering rules | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | ready-for-agent | — | — |
+| 11 | [TASK-00262](00262-TASK.md) | Inventory managed AccessControl Permissions for naming review | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | ready-for-agent | — | — |
 
 ## Waiting
 
@@ -26,6 +28,7 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 5 | [TASK-00255](00255-TASK.md) | Retire the Fight Access Control file backlog at hosted activation | — (standalone chore) | needs-info | [TASK-00251](00251-TASK.md) |  |
+| 12 | [TASK-00263](00263-TASK.md) | Record the approved AccessControl baseline in the owning guides | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | needs-info | [TASK-00261](00261-TASK.md), [TASK-00262](00262-TASK.md) | — |
 
 ## Human Action
 

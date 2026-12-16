@@ -904,4 +904,5 @@ The EPIC's historical pre-v1.0.0 target is not an authorization to release v1.0.
 <!-- generated:epic-status:start -->
 | EPIC | Target | Status | Tickets | Tasks |
 | --- | --- | --- | --- | --- |
+| [EPIC-00022](epics/00022-EPIC.md) | unassigned | ready-for-agent | 1 | 3 |
 <!-- generated:epic-status:end -->
