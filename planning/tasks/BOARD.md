@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00262](00262-TASK.md) — Inventory managed AccessControl Permissions for naming review.
+Needs information: [TASK-00264](00264-TASK.md) — Adopt shared Docker resource lifecycle management in Fight AccessControl. This Task is not executable until the missing information is resolved.
 
 ## In Progress
 
@@ -13,9 +13,7 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
-| --- | --- | --- | --- | --- | --- | --- |
-| 11 | [TASK-00262](00262-TASK.md) | Inventory managed AccessControl Permissions for naming review | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | ready-for-agent | — | — |
+No Tasks are currently in this state.
 
 ## Waiting
 
@@ -51,3 +49,4 @@ No Tasks are currently in this state.
 | 8 | [TASK-00258](00258-TASK.md) | Qualify AccessControl v1 against existing consumer evidence | — (standalone chore) | done | [TASK-00256](00256-TASK.md), [TASK-00257](00257-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/368 |
 | 9 | [TASK-00259](00259-TASK.md) | Reconcile historical Access Control run evidence | — (standalone chore) | done | [TASK-00254](00254-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/372 |
 | 10 | [TASK-00261](00261-TASK.md) | Trace AccessControl integrations and propose shared engineering rules | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | done | — | https://github.com/johnnickell/fight-access-control/pull/370 |
+| 11 | [TASK-00262](00262-TASK.md) | Inventory managed AccessControl Permissions for naming review | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | done | — | — |
