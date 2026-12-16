@@ -11,10 +11,15 @@ Check the actual latest GitHub release, signed tags, Packagist projection and `C
 A missing network/authentication result means unknown, not unpublished. `composer.json` deliberately omits `version`:
 Composer derives the package version from Git tags. Use `X.Y.Z` for the tooling and `vX.Y.Z` for signed tags.
 
-For the pre-v1 line, required changes to consumer constructors, repository interfaces, payloads or persisted state
-belong in a new minor, not a patch. Do not infer v1.0.0 readiness from a completed Board; it requires the separate
-stability decision. Dependency constraints and schema/operation protocol versions have their own contracts and are
-not package-version fields.
+For the pre-v1 line, [ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md) remains in force. Required
+changes to consumer constructors, repository interfaces, payloads or persisted state belong in a new minor, not a
+patch. For `1.0.0` onward, use the [v1 compatibility contract](../planning/adr/0012-v1-compatibility-contract.md)
+to classify consumer-visible changes. Dependency constraints and schema/operation protocol versions have their
+own contracts and are not package-version fields.
+
+Before proposing `1.0.0`, confirm the optional support scope with John and use
+[TASK-00258's consumer evidence](../planning/tasks/00258-TASK.md) for the readiness recommendation. A package gate
+or a completed Board is not consumer qualification or release approval.
 
 ## Version inventory
 

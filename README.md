@@ -31,6 +31,8 @@ Use documentation from the tag matching your installed version. Repository guide
 include unreleased changes. The install constraint stays on this minor line. Pre-v1 minors can break API and
 persistence contracts; read the [Changelog](CHANGELOG.md) and the appropriate release overview before upgrading.
 The unreleased checkout uses [Fight Common `^2.0.0`](docs/common-v2.md); the panel above describes the published tag.
+The [v1 compatibility contract](planning/adr/0012-v1-compatibility-contract.md) describes what will be protected
+starting at `1.0.0`. It does not change pre-v1 support or announce a release.
 
 ## Integrate with your application
 
