@@ -16,6 +16,6 @@ The [Task Board](BOARD.md) is the operational projection.
 | 5 | [TASK-00255](00255-TASK.md) | Retire the Fight Access Control file backlog at hosted activation | — (standalone chore) | needs-info | [TASK-00251](00251-TASK.md) |  |
 | 6 | [TASK-00256](00256-TASK.md) | Align the active-session paging schema with Common 2 validation | — (standalone bug) | done | [TASK-00252](00252-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/364 |
 | 7 | [TASK-00257](00257-TASK.md) | Define the AccessControl v1 compatibility contract and support scope | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/367 |
-| 8 | [TASK-00258](00258-TASK.md) | Qualify AccessControl v1 against existing consumer evidence | — (standalone chore) | done | [TASK-00256](00256-TASK.md), [TASK-00257](00257-TASK.md) |  |
+| 8 | [TASK-00258](00258-TASK.md) | Qualify AccessControl v1 against existing consumer evidence | — (standalone chore) | done | [TASK-00256](00256-TASK.md), [TASK-00257](00257-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/368 |
 | 9 | [TASK-00259](00259-TASK.md) | Reconcile historical Access Control run evidence | — (standalone chore) | ready-for-agent | [TASK-00254](00254-TASK.md) |  |
 <!-- generated:task-index:end -->
