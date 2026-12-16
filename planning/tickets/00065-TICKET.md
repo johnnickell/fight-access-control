@@ -31,7 +31,7 @@ No product implementation, adapter migration, Permission rename, grant or tier c
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
 | 10 | [TASK-00261](../tasks/00261-TASK.md) | Trace AccessControl integrations and propose shared engineering rules | done |
-| 11 | [TASK-00262](../tasks/00262-TASK.md) | Inventory managed AccessControl Permissions for naming review | ready-for-agent |
+| 11 | [TASK-00262](../tasks/00262-TASK.md) | Inventory managed AccessControl Permissions for naming review | done |
 | 12 | [TASK-00263](../tasks/00263-TASK.md) | Record the approved AccessControl baseline in the owning guides | needs-info |
 ## Acceptance Evidence
 
