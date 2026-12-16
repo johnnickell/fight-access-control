@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00258](00258-TASK.md) — Qualify AccessControl v1 against existing consumer evidence.
+First ready Task: [TASK-00259](00259-TASK.md) — Reconcile historical Access Control run evidence.
 
 ## In Progress
 
@@ -15,7 +15,6 @@ No Tasks are currently in this state.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8 | [TASK-00258](00258-TASK.md) | Qualify AccessControl v1 against existing consumer evidence | — (standalone chore) | ready-for-agent | [TASK-00256](00256-TASK.md), [TASK-00257](00257-TASK.md) |  |
 | 9 | [TASK-00259](00259-TASK.md) | Reconcile historical Access Control run evidence | — (standalone chore) | ready-for-agent | [TASK-00254](00254-TASK.md) |  |
 
 ## Waiting
@@ -47,3 +46,4 @@ No Tasks are currently in this state.
 | 4 | [TASK-00254](00254-TASK.md) | Keep Fight Access Control run evidence in its owning workspace | — (standalone chore) | done | [TASK-00251](00251-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/362 |
 | 6 | [TASK-00256](00256-TASK.md) | Align the active-session paging schema with Common 2 validation | — (standalone bug) | done | [TASK-00252](00252-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/364 |
 | 7 | [TASK-00257](00257-TASK.md) | Define the AccessControl v1 compatibility contract and support scope | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/367 |
+| 8 | [TASK-00258](00258-TASK.md) | Qualify AccessControl v1 against existing consumer evidence | — (standalone chore) | done | [TASK-00256](00256-TASK.md), [TASK-00257](00257-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/368 |
