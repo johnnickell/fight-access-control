@@ -153,20 +153,63 @@ to make it fit. Ordinary AccessControl package commands require no provider inst
 
 ### Preview historical evidence separately
 
-First list only top-level path names and known owner references. Classify each group as **keep**, **relocate**
-(eligible only after separate selection and proof), **retire** (same condition), or **unresolved**. Split dated
-TASK scratch from dated release/CI evidence. Treat unknown entries as unresolved and leave them alone. Keep
-live/unknown readers, locks, registrations and pinned runtime, secrets, shared data, release history, consumer
-handoffs, independent reports and the isolated PHP verification receipt out of the batch.
+Use the Agent OS read-only inventory command only if it is qualified for the installed provider revision and
+this checkout. Otherwise use the local procedure below. A merged pilot or a disposable fixture is not an
+installed command or permission to apply it to history. Record the provider revision and qualification before
+any real batch.
 
-Do not run a move or deletion until the operator selects an exact inactive batch. For a preview, record the
-repository identity, exact old/new paths, modes and SHA-256 file digests, owner references and explicit
-exclusions in a manifest outside the batch. Check all parent paths, file types, aliases, mounts, writers and
-readers. Reject ambiguous ownership, collisions, incomplete visibility or any drift since preview; preview is
-not consent. For an authorized move, use an exact no-overwrite operation with a documented inverse, compare
-bytes and modes at the new paths, and verify the original citations still resolve by a recorded locator without
-rewriting historical records. Verify reversal on disposable data and run the inventory again with the new
-location recorded: the same item must not be proposed again. No automatic migration, archive, prune or upload.
+1. **Inventory without changing history.** At canonical main, list top-level names and file types without
+   following aliases. Use exact owner references and, where needed, names or metadata in a known group to
+   distinguish dated TASK scratch from release or CI evidence. Do not open transcript bodies. Record an owner
+   and reason per entry. Use **keep** for protected evidence; **relocate** or **retire** only for proposals with
+   established ownership and eligibility, pending separate selection; **unresolved** for anything else. A name,
+   date or completed TASK is not proof. Report counts and inaccessible views separately from empty results.
+2. **Keep each owner in charge.** Build/Sync, Work/Land and independent assessors keep their evidence in the
+   locations above, including locks and the isolated PHP verification receipt. The CI check owner retains CI
+   logs by check identity. The release owner retains version/commit certification, version-owned handoffs and
+   independent release Review/QA, including legacy and dated release evidence. Leave consumer handoffs,
+   credentials, shared data and unique history in place. The legacy `.runs/worktrees/` tree stays with the
+   registered worktree/runtime owner; [guarded runtime finish](#retire-docker-before-source) is the separate
+   retirement path. Historical inventory does not change ordinary Land.
+3. **Report and stop if no batch is selected.** Keep exact entries, holds and pending ownership decisions in
+   the private TASK run. Rehearse on disposable data only. Report disposition counts, completed timings and
+   blocked attempts separately. Listing or preview does not authorize a move, deletion, hosted import or upload.
+
+#### Check retained release acceptance
+
+Start a fresh reader at canonical main using the exact version and the release owner's saved ledger reference,
+not the newest dated folder. Apply the same path checks as [run recovery](#read-a-run-after-source-retirement).
+Follow the ledger to the frozen candidate and the exact independent Review and QA reports. Match repository,
+version, candidate revision, verdicts and recorded digests; use the original evidence contract for older versions.
+Check any claim of source retirement against the recorded cleanup result and current Git registrations. A release
+branch removed from canonical main is not a removed worktree. The [release certification](../releasing.md#check-and-certify)
+uses the final merge commit, which can differ from the accepted preparation candidate. Neither certifier output
+nor a published tag substitutes for the independent reports. If a reference, identity or digest cannot be verified,
+leave it in place and ask the release owner for the missing reference. Do not recreate the release source or
+rerun certification to recover a link.
+
+#### Rehearse the selected-batch procedure
+
+Use a disposable batch with two entries and a neighboring reader. Record repository and owner references, exact
+source/destination pairs, modes, SHA-256 file digests, empty directories and exclusions in a private manifest
+outside both endpoints. Preserve an original citation and an exact old-to-new locator; do not rewrite the citation
+or replace it with a symlink. For a real batch, also require explicit selection of those exact inactive paths.
+
+- Immediately before each effect, recheck ownership, registrations, locks, both endpoints and their parent paths,
+  file types, aliases and mounts. Compare exact, child and parent overlap with host handles and mounts of running
+  **and stopped** containers, including bind-backed volumes. Unknown visibility or an active reader holds the
+  item; a check that found no reader does not prove exclusivity. Recheck the manifest and destination vacancy
+  after these observations. Changed bytes, modes, permissions or identity, collisions and uncertain state hold.
+- Use a same-filesystem operation that refuses to overwrite the exact destination. Require an exclusive writer;
+  the observations do not lock the paths. After each move, compare bytes and modes and resolve the original
+  citation through the saved locator. Verify the neighbor is still usable.
+- Interrupt after one move and recheck both endpoints against the manifest. A matching source with an absent
+  destination is pending; an absent source with a matching destination is already moved. Both, neither, a
+  mismatch or uncertain absence means stop. Retry only pending moves. Record the verified destination so the next
+  inventory does not propose it again.
+- Undo with the same checks and no-overwrite rule in reverse order. If an original path is occupied, hold rather
+  than overwrite it. Verify the restored manifest and original citation, and repeat the read-only inventory.
+  Report what actually moved and what stayed in place. No automatic migration, archive or prune.
 
 ## Focused PHP commands
 
