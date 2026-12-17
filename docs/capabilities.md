@@ -6,8 +6,6 @@ Choose the capability that owns the behavior you want. The detailed composition 
 
 Start with [Users and sessions](users.md) for sign-in, refresh, logout, passwords and account onboarding. Use [credential expiry](https://github.com/johnnickell/fight-access-control/blob/develop/docs/credential-expiry.md) when scheduling cleanup of expired delivery work.
 
-Use [Super Admin bootstrap](super-admin-bootstrap.md) to wire first-account setup in a trusted local CLI. It prepares a pending account, not a session.
-
 ## Roles and Permissions
 
 Users get Permissions through Roles. Agents receive direct Permissions and have no Roles. Configure the policy that admits the real caller and target at every entry point; do not accept a caller-supplied Role or Permission snapshot. See [Permission tiers and managed policy](https://github.com/johnnickell/fight-access-control/blob/develop/docs/permission-tiers.md) and [HTTP admission](frameworks.md).
