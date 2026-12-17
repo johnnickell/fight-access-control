@@ -116,8 +116,11 @@ interface ActivationGrantRepository
      * The successor must be a pristine initial generation, belong to the same user, have fresh grant and delivery
      * identifiers, and use a digest absent from all history. Terminalization must be a valid aggregate transition from
      * the authoritative stored predecessor. The successor must preserve the bootstrap marker; a bootstrap successor
-     * also preserves the destination and requires a usable, permanently failed predecessor. Returns false without
-     * either write when any precondition or predecessor state is stale or fabricated.
+     * also preserves the destination and requires a usable, permanently failed predecessor. For bootstrap, check
+     * expiry against fresh authoritative time at the atomic replacement decision under the per-User write fence,
+     * after any wait that can delay the decision. A caller-supplied transition time or transaction/statement start
+     * time is not authoritative. Return false without either write at or after expiry, if fresh time cannot be
+     * established, or when any precondition or predecessor state is stale or fabricated.
      *
      * @throws Exception When an error occurs.
      */

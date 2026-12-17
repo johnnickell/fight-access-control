@@ -10,6 +10,7 @@ use Fight\AccessControl\Application\AccessControl\ActivationGrant\CommandHandler
 use Fight\AccessControl\Application\AccessControl\ActivationGrant\CommandHandler\RetryInvitationDeliveryHandler;
 use Fight\AccessControl\Application\AccessControl\CredentialDelivery\Service\CredentialDeliveryInvocation;
 use Fight\AccessControl\Application\AccessControl\CredentialDelivery\Service\CredentialDeliveryOutcome;
+use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\CorrectPendingInvitationHandler;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationCredential;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDeliveryId;
@@ -25,8 +26,10 @@ use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDelive
 use Fight\AccessControl\Domain\AccessControl\User\Command\CorrectPendingInvitation;
 use Fight\AccessControl\Domain\AccessControl\User\Query\GetUserById;
 use Fight\Common\Application\Error\Exception\StateConflict;
+use Fight\Common\Application\Repository\TransactionalUnitOfWork;
 use Fight\Common\Domain\Exception\DomainException;
 use Fight\Common\Domain\Messaging\Command\CommandMessage;
+use Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Repository\InMemoryActivationGrantRepository;
 use Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Service\FixedCredentialGenerator;
 use Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Service\PrefixInvitationDeliveryCipher;
 use Fight\Test\AccessControl\Application\AccessControl\CredentialDelivery\Service\RecordingCredentialDeliveryProvider;
@@ -127,6 +130,71 @@ final class BootstrapInvitationRecoveryTest extends TestCase
         self::assertFalse($fixture->users->hasRoleAssignment($fixture->superAdminRole->getId()));
         $this->assertRefused(static fn() => $fixture->bus()->execute($fixture->command('second@example.test')));
         self::assertCount(1, $fixture->users->all());
+    }
+
+    #[DataProvider('resendDelays')]
+    public function test_resend_crossing_expiry_leaves_bootstrap_generation_unchanged(bool $delayAtWriteFence): void
+    {
+        $fixture = new BootstrapFixture();
+        $command = $fixture->command();
+        $fixture->bus()->execute($command);
+        $deliveryId = $fixture->evidence->activationDeliveryId;
+        $this->worker($fixture, new RecordingCredentialDeliveryProvider([
+            CredentialDeliveryOutcome::PERMANENT_FAILURE
+        ]))->handle(CommandMessage::create(new DeliverUserInvitation(
+            $command->getSystemId(),
+            $command->getUserId(),
+            $deliveryId
+        )));
+        $predecessor = $fixture->grants->getByDeliveryId($deliveryId);
+        self::assertSame(CredentialDeliveryStatus::PERMANENT_FAILURE, $predecessor->getDelivery()->getStatus());
+        $expiry = $predecessor->getExpiresAt();
+        $now = $expiry->modify('-1 second');
+        $clock = $this->createStub(Clock::class);
+        $clock->method('now')->willReturnCallback(static function () use (&$now): DateTimeImmutable {
+            return $now;
+        });
+        $advanceToExpiry = static function () use (&$now, $expiry): void {
+            $now = $expiry;
+        };
+        $grants = new InMemoryActivationGrantRepository(
+            $fixture->unitOfWork,
+            activationGrantRepository: $fixture->grants,
+            beforeSuccessor: $delayAtWriteFence ? $advanceToExpiry : null,
+            clock: $clock
+        );
+        $unitOfWork = $this->createStub(TransactionalUnitOfWork::class);
+        $unitOfWork->method('commitTransactional')->willReturnCallback(static function (callable $operation) use (
+            $fixture,
+            $delayAtWriteFence,
+            $advanceToExpiry
+        ): mixed {
+            if (!$delayAtWriteFence) {
+                $advanceToExpiry();
+            }
+
+            return $fixture->unitOfWork->commitTransactional($operation);
+        });
+        $handler = new ResendInvitationDeliveryHandler(
+            $grants,
+            $unitOfWork,
+            new FixedCredentialGenerator('replacement-test-credential'),
+            new PrefixInvitationDeliveryCipher(),
+            $clock,
+            new InMemoryEventDispatcher()
+        );
+        $request = new ResendInvitationDelivery($command->getSystemId(), $command->getUserId(), $deliveryId);
+
+        $this->assertRefused(static fn() => $handler->handle(CommandMessage::create($request)));
+
+        self::assertSame($expiry, $now);
+        self::assertSame([$predecessor], $fixture->grants->all());
+    }
+
+    public static function resendDelays(): iterable
+    {
+        yield 'transaction entry reaches expiry' => [false];
+        yield 'write fence reaches expiry' => [true];
     }
 
     public function test_address_correction_does_not_retarget_a_bootstrap_invitation(): void

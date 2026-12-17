@@ -6,6 +6,7 @@ namespace Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Rep
 
 use Closure;
 use DateTimeImmutable;
+use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDeliveryId;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantId;
@@ -43,7 +44,8 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
         private readonly int $beforeReplaceOnCall = 1,
         private readonly bool $addSuccessorSucceeds = true,
         ?self $activationGrantRepository = null,
-        private readonly ?Closure $beforeSuccessor = null
+        private readonly ?Closure $beforeSuccessor = null,
+        private readonly ?Clock $clock = null
     ) {
         if ($activationGrantRepository instanceof self) {
             $this->activationGrants =& $activationGrantRepository->activationGrants;
@@ -215,10 +217,13 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
         ActivationGrant $successor
     ): bool {
         $this->beforeSuccessor?->__invoke();
+        if (!$this->holdWriteFence($predecessor->getUserId())) {
+            return false;
+        }
+
         $current = $this->getLatestByUserId($predecessor->getUserId());
         if (
-            !$this->holdWriteFence($predecessor->getUserId())
-            || !$this->replaceWithSuccessorSucceeds
+            !$this->replaceWithSuccessorSucceeds
             || !$current instanceof ActivationGrant
             || !$this->sameState($current, $predecessor)
             || $terminalPredecessor->isIssued()
@@ -240,6 +245,8 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
                 $revokedAt === null
                 || !$current->canResendAt($revokedAt)
                 || $destination !== $successor->getDelivery()->getEmail()->canonical()
+                || $this->clock === null
+                || !$current->canResendAt($this->clock->now())
             )
         ) {
             return false;
@@ -283,7 +290,7 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
 
     public function restart(): self
     {
-        $restartedActivationGrantRepository = new self($this->unitOfWork);
+        $restartedActivationGrantRepository = new self($this->unitOfWork, clock: $this->clock);
         foreach ($this->activationGrants as $grant) {
             $restartedActivationGrantRepository->activationGrants[] = ExtensibleActivationGrant::reconstitute(
                 ActivationOrigin::from($grant->getOrigin()->value),

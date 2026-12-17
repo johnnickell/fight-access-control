@@ -69,12 +69,10 @@ final readonly class ResendInvitationDeliveryHandler implements CommandHandler
         $command = $commandMessage->payload();
 
         try {
-            $issuedAt = $this->clock->now();
             /** @var ActivationDeliveryId $activationDeliveryId */
             $activationDeliveryId = $this->unitOfWork->commitTransactional(function () use (
                 $command,
-                $commandMessage,
-                $issuedAt
+                $commandMessage
             ): ActivationDeliveryId {
                 $predecessor = $this->activationGrantRepository->getLatestByUserId($command->getUserId());
                 if (
@@ -84,6 +82,7 @@ final readonly class ResendInvitationDeliveryHandler implements CommandHandler
                     throw new LogicException("The credential repository returned another User's generation.");
                 }
 
+                $issuedAt = $this->clock->now();
                 if (
                     !$predecessor instanceof ActivationGrant
                     || !$predecessor->matchesRecoveryTarget($command->getExpectedActivationDeliveryId())

@@ -65,7 +65,7 @@ final class BootstrapFixture implements BootstrapEvidenceRepository
         $this->users = new InMemoryUserRepository($this->unitOfWork);
         $this->roles = new InMemoryRoleRepository($this->unitOfWork);
         $this->permissions = new InMemoryPermissionRepository($this->unitOfWork);
-        $this->grants = new InMemoryActivationGrantRepository($this->unitOfWork);
+        $this->grants = new InMemoryActivationGrantRepository($this->unitOfWork, clock: new FixedClock(self::NOW));
         $this->baselinePermission = new ManagedPermissionDefinition(
             PermissionId::generate(),
             PermissionName::fromString('READ_OWN_SESSIONS'),
