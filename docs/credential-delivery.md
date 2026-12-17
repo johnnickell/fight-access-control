@@ -6,6 +6,17 @@ historical signature, row conversion or migration/backfill obligation. The old t
 and inferred claim/outcome calling forms are not supported. Current transaction, recovery, idempotency and stale-state
 rules still apply. This contract does not authorize a consumer upgrade, data reset or deployment.
 
+## Planned starter composition
+
+The [starter worker baseline](../planning/starter-api-and-adapters.md#starter-background-runtime) separates durable issuance
+from external delivery. Hosts schedule bounded discovery of committed due and expired work even if a queue wake-up is lost.
+Scale worker processes independently of the schedule. The transport can accelerate delivery, but cannot replace durable
+work discovery. A failed delivery attempt must not turn confirmed issuance into an HTTP failure or a claim that mail arrived.
+
+The [starter invitation API](../planning/starter-api-and-adapters.md#api-route-decisions) plans generation-checked address
+correction using the reviewed delivery ID. The check must hold through the correction transaction. That is a planned
+handler change, not a claim that current `CorrectPendingInvitation` accepts a delivery ID.
+
 ## Request and worker contracts (Unreleased)
 
 The eleven human request/delivery/retry/resend/cancellation/expiry handlers remain registered **void** Commands.

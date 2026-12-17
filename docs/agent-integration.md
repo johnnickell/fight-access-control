@@ -7,6 +7,14 @@ Use the [tagged docs](../README.md#release-and-installation) for an installed re
 API and persisted model: no legacy Agent adoption, historical reader, conversion/backfill or old-signature stub.
 Do not interpret this guide as permission to reset data.
 
+## Planned starter restore and fresh issuance
+
+The [starter API baseline](../planning/starter-api-and-adapters.md#api-route-decisions) separates restoring a soft-deleted
+Agent account from issuing fresh credential authority. Restoring keeps the `AgentId` without reviving old authentication
+material. Fresh issuance requires separate authorization and a new operation ID, then uses the existing delivery and status
+workflow. This is planned account lifecycle composition, not a new mode of `RotateAgentCredential`, which requires an
+active predecessor. It is distinct from the storage restoration safety rules in this guide.
+
 ## Integration order and ownership
 
 1. **Qualify one current composition before enablement.** Consumers own persistence/schema, authenticated context,

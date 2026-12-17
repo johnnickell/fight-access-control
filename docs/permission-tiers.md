@@ -12,6 +12,19 @@ reconciliation retain their declared tier. A custom Permission cannot become pro
 reconciliation; `getManagedTier()` is restricted to managed Permissions. Hydrators restore valid non-null tier and
 ownership, never default unknown state to an eligible Permission.
 
+## Planned shared starter catalog
+
+Use the [v1 Permission matrix](../planning/permission-matrix.md) for the planned names, fixed Permission and Role IDs,
+entry-point scope, and default grants. This is a starter and Agent OS adoption plan, not policy supplied by this package
+or evidence of installed grants. A named Permission never grants access by itself. `ADMIN_SAFE` permits eligible
+delegation, while `SUPER_ADMIN_ONLY` limits eligibility to the managed Super Admin Role. Changes to IDs or tiers
+require explicit handling of existing references; managed sync must not silently transfer or strip grants.
+
+The [bootstrap walkthrough](../planning/starter-api-and-adapters.md#bootstrap-reviewer-walkthrough) describes planned
+once-per-installation admission. The [protected Role rules](../planning/permission-matrix.md#human-accounts-sessions-roles-and-audit)
+separately govern later User lifecycle operations. Retiring `REMOVE_SUPER_ADMIN` does not add a removal path or a new
+last-admin guard.
+
 ## Authority and the Super Admin Role
 
 Exactly `ROLE_SUPER_ADMIN` is reserved for the authoritative managed Role. Custom Roles cannot use that name.

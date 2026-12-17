@@ -7,6 +7,15 @@ The supported JWT profile and existing token/conflict/void result shapes remain 
 [User and session wire and storage types](#user-and-session-wire-and-storage-types) describe current message validation, typed Role lists,
 hydration and integer-counter limits without changing these synchronous capability homes.
 
+## Planned starter HTTP composition
+
+The [starter API baseline](../planning/starter-api-and-adapters.md#api-route-decisions) defines the target browser endpoints;
+this package does not supply those routes. Protected API requests use JWT Bearer authentication; the refresh cookie does
+not authorize them. The planned bodyless refresh and logout routes use the host-only refresh cookie and an exact trusted
+`Origin` check. Login and activation produce token results through the synchronous services below; reset completion
+revokes sessions and does not sign the User in. Responders own the token envelope, no-store headers, and cookie issuance
+or clearing. Keep secret-bearing inputs and results out of the command bus, generated form metadata, and logs.
+
 ## User and session wire and storage types
 
 Decode identities, email, enums and text as strings without coercion. Preserve required nullable wire fields,
