@@ -64,8 +64,9 @@ From the selected isolated checkout, run:
 
 The build validates planning and reuses a qualifying application result. On a cache miss, it prepares the
 selected runtime and resolves Composer dependencies before running the gate. If the host lacks supported PHP
-(stable 8.5.12 or later on the 8.5 line) and the planning image is not already available, first run
-`./bin/up --build-only` from the canonical main checkout. This prepares the image without starting the main stack.
+(stable 8.5.14 or later on the 8.5 line) and needs the planning image, first run
+`./bin/up --build-only` from the canonical main checkout with updated tooling. This prepares or refreshes the
+image without starting the main stack.
 
 Use `./bin/build --force` instead of `./bin/build` when you deliberately want a fresh application gate.
 
@@ -254,7 +255,7 @@ removes only reserved task image tags, project containers, private networks and 
 Main down preserves named data volumes. Unknown resource labels and foreign consumers, including stopped
 containers, hold the affected teardown instead of being treated as disposable.
 
-`bin/build` uses host `php -n` for its evidence worker when stable PHP 8.5.12 or later on the 8.5 line is
+`bin/build` uses host `php -n` for its evidence worker when stable PHP 8.5.14 or later on the 8.5 line is
 available. It runs with your user permissions. Otherwise it uses the prepared package PHP image in a one-shot
 container with no Docker socket or network. If needed, prepare the image with `./bin/up --build-only` in main.
 A local worker failure is reported without retrying in Docker.
@@ -273,8 +274,9 @@ its guard as the final step of a verified passing build. This single rename both
 releases the lock. A pointer written before an interruption does not qualify, even after manual unlock.
 A fresh gate clears the previous pointer and completion marker before running. Reuse requires identical
 source, installed dependencies/lockfile, governing instructions and generated artifacts, plus unchanged
-original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
-values are not fingerprinted or queried for cache reuse. The generated docs preview under `site/` and the
+original evidence from the current PHP floor. Receipts from before the 8.5.14 floor do not qualify. Database
+contents/schema/identity, containers, runtime tools and inherited environment values are not fingerprinted or
+queried for cache reuse. The generated docs preview under `site/` and the
 checkout-local Python environment under `etc/docs-site/.venv/` are excluded. Tracked files in either
 location, documentation sources, docs tooling, configuration and lockfiles remain inputs. Creating the
 generated Python environment does not invalidate an otherwise qualifying receipt.
@@ -489,7 +491,7 @@ own checkout selection, Docker teardown and guarded source removal. The PHP work
 
 Validate these tools directly with native Compose/Worktrunk and normal gates, outside product test suites.
 
-AccessControl retains its stable PHP 8.5 security floor (minimum 8.5.12). Preparation refreshes the image and
+AccessControl retains its stable PHP 8.5 security floor (minimum 8.5.14). Preparation refreshes the image and
 checks the actual PHP version without a source mount before package work. An unavailable refresh or unsupported
 PHP stops preparation. Ordinary gate preparation retains `composer update`; `--latest` remains accepted. The
 library owns a CLI tooling service and requires no HTTP stack or application database.

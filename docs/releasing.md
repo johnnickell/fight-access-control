@@ -47,7 +47,7 @@ untracked release files in `git status` as well. Never globally replace every ol
 
 ## Check and certify
 
-Prepare the release-docs image once with `docker pull php:8.5-cli`. For planning validation and certification,
+Prepare or refresh the release-docs image with `docker pull php:8.5.14-cli`. For planning validation and certification,
 prepare the [package planning image](../planning/CONVENTIONS.md#offline-planning-toolchain) as well. From the selected checkout,
 substitute the approved version:
 
@@ -59,7 +59,7 @@ git diff --check
 ```
 
 `check-docs` is read-only and works on an uncommitted tree. It uses Docker with a local PHP CLI image
-(stable 8.5.12 or newer on the 8.5 line). It does not pull an image, use the network, start Compose, or need
+(stable 8.5.14 or newer on the 8.5 line). It does not pull an image, use the network, start Compose, or need
 Git, host PHP, Python, Composer or `vendor/`. The release-docs image can be selected with
 `FIGHT_ACCESS_CONTROL_RELEASE_DOCS_IMAGE`; it must already be local and meet the same PHP floor.
 It rejects a mismatched README panel/install command/runtime requirement, missing or invalid dated Changelog entry,
