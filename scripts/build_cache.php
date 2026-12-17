@@ -15,8 +15,8 @@ set_error_handler(static function (int $severity, string $message): never {
 try {
     umask(0077);
     BuildEvidence::require(
-        PHP_VERSION_ID >= 80512 && preg_match('/^8\.5\.[1-9][0-9]*$/D', PHP_VERSION) === 1,
-        'Rejected PHP version: require stable PHP 8.5.12 or newer on the supported 8.5 build line.'
+        PHP_VERSION_ID >= 80514 && preg_match('/^8\.5\.[1-9][0-9]*$/D', PHP_VERSION) === 1,
+        'Rejected PHP version: require stable PHP 8.5.14 or newer on the supported 8.5 build line.'
     );
     exit(BuildCache::run(getcwd(), array_slice($argv, 1)));
 } catch (Throwable $throwable) {

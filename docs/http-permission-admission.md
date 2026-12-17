@@ -335,7 +335,8 @@ Yii's fixture uses Slim's standalone PSR-7 implementation, not the Slim applicat
 Tag refs are verified against upstream and all installed `src/` or `Slim/` blobs plus Composer manifests match downloaded
 tag archives (803 files total). Exact locks, archive/source manifests and runtime identities are in the TASK Work
 receipt. Package PHP requirement remains 8.5+; that historical native lane used patched PHP **8.5.12** and Xdebug 3.5.3.
-The package's wrapper security floor is 8.5.12; the Composer platform emulation 8.5.4 is resolver metadata, not an
+See [local tooling](engineering/LOCAL_TOOLING.md#two-caches-with-different-lifetimes) for the current PHP floor.
+The Composer platform emulation 8.5.4 is resolver metadata, not an
 executed minimum-runtime result or a claim that older insecure patches were tested. Listed Yii components declare
 PHP through 8.5; future PHP lines require separate qualification. Semver ranges express support, not proof of every
 future release. Those historical selected minimums passed the actual native journeys, not only class-existence checks.

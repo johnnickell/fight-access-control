@@ -43,7 +43,7 @@ A cache hit skips preparation; report retained application evidence separately f
 
 On a cache miss, preparation refreshes the image, verifies the actual runtime before mounted package work and resolves
 dependencies. Focused Docker wrappers retain their runtime admission; they are not a cache or security-floor bypass.
-The supported CLI line is stable PHP 8.5, minimum 8.5.12. Refresh or admission failure stops execution without a silent
+The supported CLI line is stable PHP 8.5, minimum 8.5.14. Refresh or admission failure stops execution without a silent
 offline fallback. Restore the failed prerequisite before retrying. Consumer Composer requirements and separately
 controlled release image inputs are unchanged.
 

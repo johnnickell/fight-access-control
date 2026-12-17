@@ -1,8 +1,8 @@
-# Wrappers pull this supported line and verify actual PHP >= 8.5.12 before package work.
+# Wrappers pull this patched base and verify actual stable PHP >= 8.5.14 on the 8.5 line before package work.
 # Git 2.56.1 fixes the November 2026 Git security advisories. Debian's older
 # packages are still affected; build the verified upstream release on the same
 # base as the runtime so its HTTPS helper uses compatible shared libraries.
-FROM php:8.5-cli AS git-build
+FROM php:8.5.14-cli AS git-build
 RUN apt-get update \
     && apt-get install --no-install-recommends --yes \
         build-essential ca-certificates curl libcurl4-openssl-dev libexpat1-dev \
@@ -17,7 +17,7 @@ RUN apt-get update \
         NO_RUST=YesPlease NO_GETTEXT=YesPlease NO_TCLTK=YesPlease USE_LIBPCRE2=YesPlease \
         DESTDIR=/opt/git install
 
-FROM php:8.5-cli
+FROM php:8.5.14-cli
 
 COPY --from=git-build /opt/git/usr/local/ /usr/local/
 

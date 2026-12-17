@@ -68,8 +68,8 @@ evidence before classifying or releasing; do not assume a patch is safe.
 
 The intended package contract is **PHP 8.5+**, with [Composer](../../composer.json) declaring `php >=8.5`,
 Fight Common `^2.0.0`, `psr/http-message ^2.0` and `psr/http-server-middleware ^1.0`. Frameworks are not needed
-for the core. The local tooling admits stable PHP 8.5.12 or later on the 8.5 line; Composer's simulated platform
-`8.5.4` is a solver input, not a test result. The ordinary package gate has run on PHP 8.5.13, and
+for the core. [Local tooling](../../docs/engineering/LOCAL_TOOLING.md#two-caches-with-different-lifetimes) has a
+separate security floor; Composer's simulated platform `8.5.4` is a solver input, not a test result. The ordinary package gate has run on PHP 8.5.13, and
 [TASK-00252](../tasks/00252-TASK.md) separately resolved exact Common v2.0.0 on that PHP version. Neither proves
 every PHP patch or future minor, every allowed dependency solution, or any real host. Operators still run patched PHP.
 
