@@ -128,7 +128,9 @@ Use these fixed IDs for the two shared managed Roles. They were generated with `
 
 ## v1 CLI and MCP exposure
 
-The 16-command local CLI uses the host's native launcher. Symfony (`bin/console`) is the required launch reference; Slim targets `bin/console`, Laravel uses `bin/artisan`, Yii has `bin/console`, and CodeIgniter should adopt a thin `bin/spark` wrapper. The shared command names are:
+Before the initial `1.0.0` tag, include the atomic package `BootstrapSuperAdmin` operation and qualify all 16 shared CLI commands in Symfony (`bin/console`), including `access:bootstrap:admin` wired to that operation. Also settle and document which parts of the bootstrap contract consumers can rely on under [ADR 0012](adr/0012-v1-compatibility-contract.md). Do not tag while that public promise is unresolved; uncertainty about compatibility does not waive inclusion or Symfony qualification. See the [release boundary](starter-api-and-adapters.md#v1-decisions-and-adoption) for separate downstream adoption.
+
+The shared local CLI uses the host's native launcher. Slim targets `bin/console`, Laravel uses `bin/artisan`, Yii has `bin/console`, and CodeIgniter should adopt a thin `bin/spark` wrapper. The shared command names are:
 
 | Area | Commands |
 | --- | --- |
