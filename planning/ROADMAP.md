@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current planning handoff — BootstrapSuperAdmin
+
+Under [TICKET-00066](tickets/00066-TICKET.md), [TASK-00266](tasks/00266-TASK.md) owns the package candidate.
+Symfony qualification follows an installable candidate; the other [host adoption slices](tickets/00066-TICKET.md#host-adoption-handoffs)
+follow the qualified Symfony reference and still need their own records and evidence. Use the [Task Board](tasks/BOARD.md)
+for execution order. Other operations remain out of this slice.
+
 ## Pre-v1 documentation and developer tooling — complete
 
 All five [EPIC-00019](epics/archive/00019-EPIC.md) TICKETs are complete. That closes the approved scope; it does not authorize a release.
@@ -904,5 +911,5 @@ The EPIC's historical pre-v1.0.0 target is not an authorization to release v1.0.
 <!-- generated:epic-status:start -->
 | EPIC | Target | Status | Tickets | Tasks |
 | --- | --- | --- | --- | --- |
-| [EPIC-00022](epics/00022-EPIC.md) | unassigned | done | 1 | 3 |
+| [EPIC-00022](epics/00022-EPIC.md) | unassigned | done | 2 | 4 |
 <!-- generated:epic-status:end -->
