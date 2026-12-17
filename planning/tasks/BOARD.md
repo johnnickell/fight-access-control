@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00263](00263-TASK.md) — Record the approved AccessControl baseline in the owning guides.
+First ready Task: [TASK-00265](00265-TASK.md) — Require patched PHP 8.5.14 in Access Control tooling.
 
 ## In Progress
 
@@ -15,6 +15,7 @@ No Tasks are currently in this state.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
+| 1 | [TASK-00265](00265-TASK.md) | Require patched PHP 8.5.14 in Access Control tooling | — (standalone chore) | ready-for-agent | — |  |
 | 12 | [TASK-00263](00263-TASK.md) | Record the approved AccessControl baseline in the owning guides | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | ready-for-agent | [TASK-00261](00261-TASK.md), [TASK-00262](00262-TASK.md) | — |
 
 ## Waiting
