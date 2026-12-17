@@ -32,7 +32,7 @@ No product implementation, adapter migration, Permission rename, grant or tier c
 | --- | --- | --- | --- |
 | 10 | [TASK-00261](../tasks/00261-TASK.md) | Trace AccessControl integrations and propose shared engineering rules | done |
 | 11 | [TASK-00262](../tasks/00262-TASK.md) | Inventory managed AccessControl Permissions for naming review | done |
-| 12 | [TASK-00263](../tasks/00263-TASK.md) | Record the approved AccessControl baseline in the owning guides | needs-info |
+| 12 | [TASK-00263](../tasks/00263-TASK.md) | Record the approved AccessControl baseline in the owning guides | ready-for-agent |
 ## Acceptance Evidence
 
 - [ ] A source-linked inventory names the Commands, Queries, policies and managed Permissions examined, the revisions, and the real integration paths for all five starters, Agent OS and the relevant React Foundation surfaces. Missing evidence and existing work are explicit.

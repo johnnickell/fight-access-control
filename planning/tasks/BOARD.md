@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-Needs information: [TASK-00264](00264-TASK.md) — Adopt shared Docker resource lifecycle management in Fight AccessControl. This Task is not executable until the missing information is resolved.
+First ready Task: [TASK-00263](00263-TASK.md) — Record the approved AccessControl baseline in the owning guides.
 
 ## In Progress
 
@@ -13,7 +13,9 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12 | [TASK-00263](00263-TASK.md) | Record the approved AccessControl baseline in the owning guides | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | ready-for-agent | [TASK-00261](00261-TASK.md), [TASK-00262](00262-TASK.md) | — |
 
 ## Waiting
 
@@ -25,7 +27,6 @@ No Tasks are currently in this state.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [TASK-00264](00264-TASK.md) | Adopt shared Docker resource lifecycle management in Fight AccessControl | — (standalone chore) | needs-info | — |  |
 | 5 | [TASK-00255](00255-TASK.md) | Retire the Fight Access Control file backlog at hosted activation | — (standalone chore) | needs-info | [TASK-00251](00251-TASK.md) |  |
-| 12 | [TASK-00263](00263-TASK.md) | Record the approved AccessControl baseline in the owning guides | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | needs-info | [TASK-00261](00261-TASK.md), [TASK-00262](00262-TASK.md) | — |
 
 ## Human Action
 
