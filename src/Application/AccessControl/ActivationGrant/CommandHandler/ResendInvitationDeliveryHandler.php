@@ -86,7 +86,8 @@ final readonly class ResendInvitationDeliveryHandler implements CommandHandler
 
                 if (
                     !$predecessor instanceof ActivationGrant
-                    || $predecessor->isIssued() === false
+                    || !$predecessor->matchesRecoveryTarget($command->getExpectedActivationDeliveryId())
+                    || !$predecessor->canResendAt($issuedAt)
                 ) {
                     throw new StateConflict(
                         'The activation delivery cannot be resent.'
@@ -102,7 +103,8 @@ final readonly class ResendInvitationDeliveryHandler implements CommandHandler
                     $issuedAt,
                     $issuedAt->add(new DateInterval('P7D')),
                     $predecessor->getDelivery()->getEmail(),
-                    $this->invitationDeliveryCipher->encrypt($credential->toString())
+                    $this->invitationDeliveryCipher->encrypt($credential->toString()),
+                    bootstrap: $predecessor->isBootstrap()
                 );
                 if (
                     !$this->activationGrantRepository->replaceWithSuccessor(

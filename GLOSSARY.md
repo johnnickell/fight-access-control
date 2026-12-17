@@ -5,7 +5,7 @@
 - **User**: A stable human identity whose canonical email remains unique across pending, active, disabled and deleted states.
 - **Grant**: A purpose-bound, expiring, single-use credential for account activation, password reset or email change.
 - **Email-change request origin**: The original requester and protected canonical old mailbox retained on the exact email-change grant generation. [Composition](docs/credential-delivery.md#atomic-email-change-notification-intent-unreleased).
-- **Activation origin**: The distinction between a private invitation and self-registration that produced an activation grant and its delivery.
+- **Activation origin**: The distinction between a private invitation and self-registration that produced an activation grant and its delivery. First Super Admin bootstrap uses a private invitation with additional recovery restrictions.
 - **Recoverable credential delivery**: Retained activation, password-reset or email-change work that can resume after interruption without issuing another grant. [Composition](docs/credential-delivery.md).
 - **Refresh session**: The authoritative server-side session that owns refresh-credential rotation, revocation, activity, lifetime and coarse device information.
 - **Browser authentication response**: The authentication response containing access-token material and session metadata, but no refresh credential.
@@ -22,6 +22,7 @@
 - **Managed Permission / Managed Role**: A version-controlled authorization definition whose stable identity and declared state are reconciled by managed policy.
 - **Custom Permission**: A runtime-owned Permission with the `ADMIN_SAFE` tier, rather than a managed definition.
 - **Super Admin Role**: The authoritative managed Role named exactly `ROLE_SUPER_ADMIN`, the only Role eligible to hold protected managed Permissions.
+- **Bootstrap evidence**: The permanent installation record tying first Super Admin setup to the original User, activation delivery, System attribution and time. [Composition](docs/super-admin-bootstrap.md).
 - **Permission tier**: The distinction between `ADMIN_SAFE` authority eligible for delegation and `SUPER_ADMIN_ONLY` authority reserved for human Users through the Super Admin Role. [Policy](docs/permission-tiers.md).
 - **Protected managed Permission**: A managed Permission classified `SUPER_ADMIN_ONLY`, rather than an ordinary delegable Permission.
 - **Desired authorization state**: The requested membership set, where already-present grants and already-absent revocations are unchanged outcomes rather than new changes.

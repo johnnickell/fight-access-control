@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\User\Security\AccessToken;
 use Fight\AccessControl\Application\AccessControl\User\Security\TokenSet;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentState;
+use Fight\AccessControl\Domain\AccessControl\Bootstrap\Command\BootstrapSuperAdmin;
 use Fight\AccessControl\Domain\AccessControl\Feature\FeatureStatus;
 use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedPolicyChangeAction;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionTier;
@@ -41,6 +42,10 @@ final class PublicPayloadContractTest extends TestCase
                 '\\',
                 substr($path, strlen(dirname(__DIR__, 2).'/src/Domain/AccessControl/'), -4)
             );
+            if ($class === BootstrapSuperAdmin::class) {
+                continue; // A trusted local PHP command is not an OpenAPI payload.
+            }
+
             if (is_a($class, Command::class, true) || is_a($class, Query::class, true)) {
                 $actual[] = $class;
             }
@@ -247,7 +252,7 @@ final class PublicPayloadContractTest extends TestCase
         };
         $walk($document);
         foreach (
-            ['TokenSet', 'RefreshResult', 'CredentialDeliveryInvocation', 'AgentDeliveryWorkView',
+            ['TokenSet', 'RefreshResult', 'CredentialDeliveryInvocation', 'AgentDeliveryWorkView', 'BootstrapSuperAdmin',
             'AgentDeliveryMaterial', 'AgentCredentialOperation', 'Failure', 'Error'] as $internal
         ) {
             self::assertFalse(isset($document->components->schemas->{'Fight.AccessControl.'.$internal}), $internal);

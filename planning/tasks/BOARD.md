@@ -5,17 +5,17 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00266](00266-TASK.md) — Ship atomic BootstrapSuperAdmin in AccessControl.
+Active Task: [TASK-00266](00266-TASK.md) — Ship atomic BootstrapSuperAdmin in AccessControl.
 
 ## In Progress
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | [TASK-00266](00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | [TICKET-00066](../tickets/00066-TICKET.md) — Bootstrap the first Super Admin through one shared command | in-progress | — |  |
 
 ## Ready Frontier
 
-| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2 | [TASK-00266](00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | [TICKET-00066](../tickets/00066-TICKET.md) — Bootstrap the first Super Admin through one shared command | ready-for-agent | — |  |
+No Tasks are currently in this state.
 
 ## Waiting
 

@@ -801,6 +801,18 @@
       "reason": "Isolated values, transitions or application behavior with controlled in-memory repositories/security/clock/UoW ports; no real storage, network or process.",
       "methods": {}
     },
+    "Fight\\Test\\AccessControl\\Application\\AccessControl\\Bootstrap\\CommandHandler\\BootstrapInvitationRecoveryTest": {
+      "file": "tests/Application/AccessControl/Bootstrap/CommandHandler/BootstrapInvitationRecoveryTest.php",
+      "category": "Unit",
+      "reason": "Package behavior with modeled transaction and provider; no live storage, transport or CLI.",
+      "methods": {}
+    },
+    "Fight\\Test\\AccessControl\\Application\\AccessControl\\Bootstrap\\CommandHandler\\BootstrapSuperAdminHandlerTest": {
+      "file": "tests/Application/AccessControl/Bootstrap/CommandHandler/BootstrapSuperAdminHandlerTest.php",
+      "category": "Unit",
+      "reason": "Package behavior with modeled repositories and transaction; no live storage or CLI.",
+      "methods": {}
+    },
     "Fight\\Test\\AccessControl\\Application\\AccessControl\\CredentialDelivery\\QueryHandler\\CredentialDeliveryQueryHandlerTest": {
       "file": "tests/Application/AccessControl/CredentialDelivery/QueryHandler/CredentialDeliveryQueryHandlerTest.php",
       "category": "Unit",

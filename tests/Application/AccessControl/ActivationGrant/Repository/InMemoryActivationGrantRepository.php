@@ -227,6 +227,20 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
             || $terminalPredecessor->getRevision() !== $current->getRevision() + 1
             || !$this->isAllowedReplacement($current, $terminalPredecessor)
             || !$this->validSuccessor($current, $successor)
+            || $current->isBootstrap() !== $successor->isBootstrap()
+        ) {
+            return false;
+        }
+
+        $revokedAt = $terminalPredecessor->getRevokedAt();
+        $destination = $current->getDelivery()->getEmail()->canonical();
+        if (
+            $current->isBootstrap()
+            && (
+                $revokedAt === null
+                || !$current->canResendAt($revokedAt)
+                || $destination !== $successor->getDelivery()->getEmail()->canonical()
+            )
         ) {
             return false;
         }
@@ -280,7 +294,8 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
                 clone $grant->getDelivery(),
                 $grant->getConsumedAt(),
                 $grant->getRevokedAt(),
-                $grant->getRevision()
+                $grant->getRevision(),
+                $grant->isBootstrap()
             );
         }
 
@@ -493,6 +508,7 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
         return $replacement->getId()->equals($predecessor->getId())
             && $replacement->getUserId()->equals($predecessor->getUserId())
             && $replacement->getOrigin() === $predecessor->getOrigin()
+            && $replacement->isBootstrap() === $predecessor->isBootstrap()
             && $replacement->getCredentialHash() === $predecessor->getCredentialHash()
             && $replacement->getExpiresAt() == $predecessor->getExpiresAt()
             && $replacement->getDelivery()->getId()->equals($predecessor->getDelivery()->getId())
@@ -514,6 +530,7 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
         return $this->sameRevision($current, $predecessor)
             && $current->getUserId()->equals($predecessor->getUserId())
             && $current->getOrigin() === $predecessor->getOrigin()
+            && $current->isBootstrap() === $predecessor->isBootstrap()
             && $current->getCredentialHash() === $predecessor->getCredentialHash()
             && $current->getExpiresAt() == $predecessor->getExpiresAt()
             && $current->getConsumedAt() == $predecessor->getConsumedAt()

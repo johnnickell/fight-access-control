@@ -43,7 +43,7 @@ Each host Engineer runs the shared acceptance scenarios on its actual CLI and di
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 2 | [TASK-00266](../tasks/00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | ready-for-agent |
+| 2 | [TASK-00266](../tasks/00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | in-progress |
 ## Acceptance Evidence
 
 - [ ] Package checks show the full committed state, refusal without writes on ineligible or conflicting state, full rollback on a write failure, and delivery only after commit.
