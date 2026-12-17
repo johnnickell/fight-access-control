@@ -16,6 +16,7 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [TASK-00265](00265-TASK.md) | Require patched PHP 8.5.14 in Access Control tooling | — (standalone chore) | ready-for-agent | — |  |
+| 2 | [TASK-00266](00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | [TICKET-00066](../tickets/00066-TICKET.md) — Bootstrap the first Super Admin through one shared command | ready-for-agent | — |  |
 
 ## Waiting
 
