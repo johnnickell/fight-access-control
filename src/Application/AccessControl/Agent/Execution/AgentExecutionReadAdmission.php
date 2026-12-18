@@ -54,7 +54,7 @@ final readonly class AgentExecutionReadAdmission implements ExecutionReadAdmissi
         $principal = $this->provider->resolve($this->request, $this->correlationId);
         if (
             !array_all(
-                $this->readDeclaration->requirements,
+                $this->readDeclaration->getRequirements(),
                 static fn(PermissionName $permission): bool => $principal->hasPermission($permission)
             )
         ) {
@@ -64,7 +64,7 @@ final readonly class AgentExecutionReadAdmission implements ExecutionReadAdmissi
         $access = $this->scope->currentAccess($principal, $selection);
         if (
             array_all(
-                $this->referenceDeclaration->requirements,
+                $this->referenceDeclaration->getRequirements(),
                 static fn(PermissionName $permission): bool => $principal->hasPermission($permission)
             )
         ) {

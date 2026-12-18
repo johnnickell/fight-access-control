@@ -15,13 +15,29 @@ use Fight\Common\Domain\Value\Internet\EmailAddress;
  */
 final readonly class EmailChangeRequestOrigin
 {
-    public string $oldMailbox;
+    private string $oldMailbox;
 
     /**
      * Constructs EmailChangeRequestOrigin
      */
-    public function __construct(public UserId $requesterId, EmailAddress $oldMailbox)
+    public function __construct(private UserId $requesterId, EmailAddress $oldMailbox)
     {
         $this->oldMailbox = $oldMailbox->canonical();
+    }
+
+    /**
+     * Returns the original requester identifier
+     */
+    public function getRequesterId(): UserId
+    {
+        return $this->requesterId;
+    }
+
+    /**
+     * Returns the canonical old mailbox
+     */
+    public function getOldMailbox(): string
+    {
+        return $this->oldMailbox;
     }
 }

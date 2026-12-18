@@ -30,7 +30,7 @@ final class InMemoryEmailChangeTransitionParticipant implements EmailChangeTrans
             throw new LogicException('Consumer intent must use the active transaction.');
         }
 
-        $key = $transition->grantId->toString().':'.$transition->stage->value;
+        $key = $transition->getGrantId()->toString().':'.$transition->getStage()->value;
         if (isset($this->intents[$key])) {
             throw new LogicException('Duplicate intent for this grant and stage.');
         }

@@ -13,6 +13,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   use positive page and size values, a representable offset, and `ASC` or `DESC` directions. Use `null`, not
   zero, for Common's defaults. Valid request and result shapes are unchanged. See the
   [Common 2 integration notes](docs/common-v2.md) for the package and host responsibilities.
+- Five PHP classes now keep their state private. Direct property access breaks when upgrading to this version.
+  Replace reads (and the PSR-15 state write, if used) as follows. Constructors, canonical payloads and stored fields
+  are unchanged.
+
+  | Class | Old property → replacement |
+  | --- | --- |
+  | [`PermissionDeclaration`](docs/http-permission-admission.md#inward-contract-and-trusted-composition) | `mode` → `getMode()`; `requirements` → `getRequirements()` |
+  | [`EmailChangeTransition`](docs/credential-delivery.md#atomic-email-change-notification-intent-unreleased) | `stage` → `getStage()`; `userId` → `getUserId()`; `grantId` → `getGrantId()`; `reservationRevision` → `getReservationRevision()`; `origin` → `getOrigin()`; `occurredAt` → `getOccurredAt()`; `confirmationActorId` → `getConfirmationActorId()` |
+  | [`EmailChangeRequestOrigin`](docs/credential-delivery.md#atomic-email-change-notification-intent-unreleased) | `requesterId` → `getRequesterId()`; `oldMailbox` → `getOldMailbox()` |
+  | [`NativeDiagnostic`](docs/codeigniter-permission-admission.md) | `nativeMessage` → `getNativeMessage()`; `nativeContext` → `getNativeContext()` |
+  | `RequestAuthenticationState` (PSR-15 chain state) | `context` → `getContext()`; replace non-null assignments with `establishContext($context)` and leave the existing context alone on a null gate result |
+
+  Known consumers are the CodeIgniter starter's password filter (declaration mode and requirements) and Fight Agent OS's
+  email-change origin persistence (requester ID and old mailbox reads in record mapping and expected-state comparisons).
+  Update callers and the AccessControl dependency together when each consumer is ready. Existing pins keep working;
+  no data migration is needed for this change.
 
 ## [0.12.0] - 2026-12-11
 

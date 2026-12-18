@@ -39,6 +39,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
+use Slim\Psr7\Factory\ServerRequestFactory;
 use Throwable;
 
 #[CoversClass(PermissionMiddleware::class)]
@@ -102,6 +103,51 @@ final class IsolatedAdmissionTest extends TestCase
 
         $gate->process($request, $handler);
         self::assertSame(0, $calls);
+    }
+
+    public function test_null_gate_preserves_the_exact_context_only_until_the_chain_ends(): void
+    {
+        $context = new AdmissionEnvironment()->user()->resolve();
+        $request = new ServerRequestFactory()->createServerRequest('GET', '/');
+        $authentication = new RequestAuthentication(static fn(): null => null);
+        $noContext = static fn(): null => null;
+        $response = $this->createStub(ResponseInterface::class);
+        $terminal = $this->createMock(RequestHandlerInterface::class);
+        $terminal->expects(self::once())->method('handle')->willReturnCallback(
+            static function (ServerRequestInterface $next) use ($context, $response): ResponseInterface {
+                self::assertSame($context, $next->getAttribute(SecurityContext::class));
+
+                return $response;
+            }
+        );
+        $forwarded = null;
+        $nested = $this->createStub(RequestHandlerInterface::class);
+        $nested->method('handle')->willReturnCallback(static function (ServerRequestInterface $next) use (
+            $authentication,
+            $terminal,
+            $noContext,
+            &$forwarded
+        ): ResponseInterface {
+            $forwarded = $next;
+
+            return $authentication->admit($next, $terminal, $noContext, false);
+        });
+
+        self::assertSame(
+            $response,
+            $authentication->admit($request, $nested, static fn(): SecurityContext => $context, false)
+        );
+        self::assertSame($context, $forwarded->getAttribute(SecurityContext::class));
+
+        $fresh = $this->createMock(RequestHandlerInterface::class);
+        $fresh->expects(self::once())->method('handle')->willReturnCallback(
+            static function (ServerRequestInterface $next) use ($response): ResponseInterface {
+                self::assertNull($next->getAttribute(SecurityContext::class));
+
+                return $response;
+            }
+        );
+        self::assertSame($response, $authentication->admit($forwarded, $fresh, $noContext, false));
     }
 
     /** @return iterable<string, array{Throwable, class-string<Throwable>}> */

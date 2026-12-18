@@ -41,13 +41,13 @@ final class EmailChangeParticipationTest extends TestCase
         $original->requestEmail(participant: $participant, requesterId: $requester);
         $grant = $original->emailChangeGrantRepository->all()[0];
         $requested = $participant->intents[$grant->getId()->toString().':requested'];
-        self::assertSame(EmailChangeTransitionStage::REQUESTED, $requested->stage);
-        self::assertEquals($original->now, $requested->occurredAt);
-        self::assertEquals($original->userId, $requested->userId);
-        self::assertEquals($requester, $requested->origin->requesterId);
-        self::assertSame('recovery@example.test', $requested->origin->oldMailbox);
-        self::assertSame(1, $requested->reservationRevision);
-        self::assertNull($requested->confirmationActorId);
+        self::assertSame(EmailChangeTransitionStage::REQUESTED, $requested->getStage());
+        self::assertEquals($original->now, $requested->getOccurredAt());
+        self::assertEquals($original->userId, $requested->getUserId());
+        self::assertEquals($requester, $requested->getOrigin()->getRequesterId());
+        self::assertSame('recovery@example.test', $requested->getOrigin()->getOldMailbox());
+        self::assertSame(1, $requested->getReservationRevision());
+        self::assertNull($requested->getConfirmationActorId());
         self::assertInstanceOf(EmailChangeRequested::class, $original->eventDispatcher->events()[0]);
         self::assertEquals($requester, $original->auditEvidenceRepository->all()[0]->actorId());
 
@@ -60,14 +60,14 @@ final class EmailChangeParticipationTest extends TestCase
         $restored->emailChangeConfirmation($completion)->confirmEmail($restored->userId, 'email-fixture', $proof);
 
         $confirmed = $completion->intents[$grant->getId()->toString().':confirmed'];
-        self::assertSame(EmailChangeTransitionStage::CONFIRMED, $confirmed->stage);
-        self::assertEquals($requested->grantId, $confirmed->grantId);
-        self::assertEquals($requested->userId, $confirmed->userId);
-        self::assertSame($requested->reservationRevision, $confirmed->reservationRevision);
-        self::assertEquals($requested->origin, $confirmed->origin);
-        self::assertEquals($proof, $confirmed->confirmationActorId);
+        self::assertSame(EmailChangeTransitionStage::CONFIRMED, $confirmed->getStage());
+        self::assertEquals($requested->getGrantId(), $confirmed->getGrantId());
+        self::assertEquals($requested->getUserId(), $confirmed->getUserId());
+        self::assertSame($requested->getReservationRevision(), $confirmed->getReservationRevision());
+        self::assertEquals($requested->getOrigin(), $confirmed->getOrigin());
+        self::assertEquals($proof, $confirmed->getConfirmationActorId());
         self::assertEquals($proof, $restored->auditEvidenceRepository->all()[0]->actorId());
-        self::assertEquals($restored->now, $confirmed->occurredAt);
+        self::assertEquals($restored->now, $confirmed->getOccurredAt());
         self::assertSame('destination@example.test', $restored->user()->getEmail()->canonical());
         self::assertInstanceOf(EmailChangeConfirmed::class, $restored->eventDispatcher->events()[0]);
         foreach ([$requested, $confirmed, $restored->auditEvidenceRepository->all()[0]->toArray()] as $facts) {
@@ -102,13 +102,13 @@ final class EmailChangeParticipationTest extends TestCase
         /** @var list<EmailChangeTransition> $intents */
         $intents = array_values($participant->intents);
         self::assertCount(4, $intents);
-        self::assertNotEquals($intents[0]->grantId, $intents[2]->grantId);
-        self::assertEquals($intents[1]->grantId, $intents[2]->grantId);
-        self::assertSame(3, $intents[2]->reservationRevision);
-        self::assertEquals($fixture->userId, $intents[2]->origin->requesterId);
-        self::assertNull($intents[2]->confirmationActorId);
-        self::assertSame('recovery@example.test', $intents[2]->origin->oldMailbox);
-        self::assertSame('destination@example.test', $intents[3]->origin->oldMailbox);
+        self::assertNotEquals($intents[0]->getGrantId(), $intents[2]->getGrantId());
+        self::assertEquals($intents[1]->getGrantId(), $intents[2]->getGrantId());
+        self::assertSame(3, $intents[2]->getReservationRevision());
+        self::assertEquals($fixture->userId, $intents[2]->getOrigin()->getRequesterId());
+        self::assertNull($intents[2]->getConfirmationActorId());
+        self::assertSame('recovery@example.test', $intents[2]->getOrigin()->getOldMailbox());
+        self::assertSame('destination@example.test', $intents[3]->getOrigin()->getOldMailbox());
         self::assertCount(1, $fixture->auditEvidenceRepository->all()); // Cancellation only.
     }
 

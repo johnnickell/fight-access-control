@@ -123,9 +123,10 @@ safe. MCP/OAuth retain their own envelopes outside this ordinary boundary.
 
 Pass the **same RequestAuthentication object** as the Permission middleware's `authority` argument and Feature
 middleware's `authentication`. Install the gates adjacently, before request-rewriting validators or action middleware.
-Either order is supported. The private WeakMap follows only the exact forwarded PSR request object during the active
-chain; it never trusts transferable request attributes. PUBLIC Permission admission skips authentication but does not
-erase a context selected by another cooperating gate. Both restrictions still apply: ON cannot bypass Permission.
+Either order is supported. Each independent chain starts without a trusted context. The private WeakMap follows
+only the exact forwarded PSR request object during the active chain; it never trusts transferable request attributes.
+A gate's non-null context is passed downstream. A null result (for example, PUBLIC Permission admission) does not
+erase a context already established by another cooperating gate. Both restrictions still apply: ON cannot bypass Permission.
 Actual providers cache one request snapshot, so a second gate does not replay a signed Agent nonce.
 
 Do not interpose middleware that clones/rewrites the PSR request between these gates: such a request intentionally

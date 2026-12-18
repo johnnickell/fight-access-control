@@ -54,7 +54,7 @@ final readonly class AgentDetailReadAdmission implements DetailReadAdmission
         $principal = $this->provider->resolve($this->request, $this->correlationId);
         if (
             !array_all(
-                $this->metadataDeclaration->requirements,
+                $this->metadataDeclaration->getRequirements(),
                 static fn(PermissionName $permission): bool => $principal->hasPermission($permission)
             )
         ) {
@@ -64,7 +64,7 @@ final readonly class AgentDetailReadAdmission implements DetailReadAdmission
         $access = $this->scope->currentAccess($principal, $selection);
         if (
             array_all(
-                $this->bodyDeclaration->requirements,
+                $this->bodyDeclaration->getRequirements(),
                 static fn(PermissionName $permission): bool => $principal->hasPermission($permission)
             )
         ) {

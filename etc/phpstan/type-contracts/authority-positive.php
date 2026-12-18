@@ -54,7 +54,7 @@ function authorityContracts(
         RequestAuthority::user($user)
     ));
     $declaration = new PermissionDeclaration(AdmissionMode::PROTECTED, [PermissionName::fromString('READ_ITEM')]);
-    \PHPStan\dumpType($declaration->requirements);
+    \PHPStan\dumpType($declaration->getRequirements());
     \PHPStan\dumpType($agent->continuationContext());
     \PHPStan\dumpType($binding->getContext());
     \PHPStan\dumpType($handoff->verify());

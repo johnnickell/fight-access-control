@@ -100,17 +100,18 @@ intent is staged, or throws an internal write fault. It must not publish, send m
 commit independently. Consumers own intent storage, protected recipient handling, uniqueness, scheduling, templates,
 provider delivery and recovery. Verify actual rollback and commit with the consumer adapters before enabling the journey.
 
-The facts contain the target User ID, exact grant ID and accepted reservation revision, `REQUESTED` or `CONFIRMED`,
-the trusted reservation or confirmation time, and the original requester User ID and canonical old mailbox.
+Read the transition facts with `getUserId()`, `getGrantId()`, `getReservationRevision()`, `getStage()`
+(`REQUESTED` or `CONFIRMED`), `getOccurredAt()` (trusted reservation or confirmation time), and `getOrigin()`.
 On confirmation, stage means that valid purpose-bound credential proof was accepted; possession identifies no human.
-`confirmationActorId` is separately supplied trusted attribution (nullable when audit is off), never inferred from
-the target or original requester. Do not put these protected facts in public messages, safe Views, audit or logs.
+`getConfirmationActorId()` returns separately supplied trusted attribution (nullable when audit is off), never
+inferred from the target or original requester. Do not put these protected facts in public messages, safe Views,
+audit or logs.
 The participant receives no raw credential, digest, ciphertext, link or provider diagnostics.
 
 Persist/hydrate the required `EmailChangeRequestOrigin` on each `EmailChangeGrant`, even without participation:
-store its requester `UserId` and canonical old mailbox together with the immutable reservation revision and grant
-identity. `EmailChangeGrant::issue()` requires the origin after the reservation revision. Repository mappers must
-restore both origin fields and include them in complete expected-state comparison and same-generation preservation,
+store its requester `UserId` from `getRequesterId()` and canonical old mailbox from `getOldMailbox()` together
+with the immutable reservation revision and grant identity. `EmailChangeGrant::issue()` requires the origin after
+the reservation revision. Repository mappers must restore both origin fields and include them in complete expected-state comparison and same-generation preservation,
 including delivery and terminal revisions. Do not recover the old recipient from the current User, destination,
 audit record or timestamp. There is no historical hydration, default or backfill contract.
 

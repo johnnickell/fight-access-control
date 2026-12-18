@@ -37,11 +37,11 @@ final readonly class PermissionRequirements
             return;
         }
 
-        if ($route !== null && $route->mode !== AdmissionMode::PROTECTED) {
+        if ($route !== null && $route->getMode() !== AdmissionMode::PROTECTED) {
             throw new InvalidArgumentException('Explicit admission mode conflicts with required Permissions.');
         }
 
-        foreach ($route->requirements ?? [] as $name) {
+        foreach ($route?->getRequirements() ?? [] as $name) {
             $names[$name->toString()] = $name;
         }
 

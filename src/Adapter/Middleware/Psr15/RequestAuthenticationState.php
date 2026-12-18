@@ -18,7 +18,7 @@ use Throwable;
  */
 final class RequestAuthenticationState
 {
-    public ?SecurityContext $context = null;
+    private ?SecurityContext $context = null;
 
     private bool $selected = false;
 
@@ -51,5 +51,21 @@ final class RequestAuthenticationState
         }
 
         return $this->authority;
+    }
+
+    /**
+     * Returns the established context for this chain
+     */
+    public function getContext(): ?SecurityContext
+    {
+        return $this->context;
+    }
+
+    /**
+     * Records the context supplied by an admitting gate
+     */
+    public function establishContext(SecurityContext $context): void
+    {
+        $this->context = $context;
     }
 }

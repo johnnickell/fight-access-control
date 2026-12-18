@@ -15,14 +15,14 @@ use InvalidArgumentException;
 final readonly class PermissionDeclaration
 {
     /** @var list<PermissionName> */
-    public array $requirements;
+    private array $requirements;
 
     /**
      * Constructs PermissionDeclaration
      *
      * @phpstan-param array<array-key, mixed> $requirements
      */
-    public function __construct(public AdmissionMode $mode, array $requirements = [])
+    public function __construct(private AdmissionMode $mode, array $requirements = [])
     {
         if (!array_is_list($requirements) || ($mode === AdmissionMode::PROTECTED) !== ($requirements !== [])) {
             throw new InvalidArgumentException('Invalid permission declaration.');
@@ -40,5 +40,23 @@ final readonly class PermissionDeclaration
         }
 
         $this->requirements = $validated;
+    }
+
+    /**
+     * Returns the admission mode
+     */
+    public function getMode(): AdmissionMode
+    {
+        return $this->mode;
+    }
+
+    /**
+     * Returns the distinct required permissions in declared order
+     *
+     * @phpstan-return list<PermissionName>
+     */
+    public function getRequirements(): array
+    {
+        return $this->requirements;
     }
 }
