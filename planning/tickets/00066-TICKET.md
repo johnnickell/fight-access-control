@@ -2,7 +2,7 @@
 id: TICKET-00066
 epic: EPIC-00022
 title: Bootstrap the first Super Admin through one shared command
-status: ready-for-agent
+status: done
 ---
 
 # Bootstrap the first Super Admin through one shared command
@@ -26,7 +26,7 @@ No redesign of ordinary invitations, later Super Admin appointment, or recovery 
 
 ## Host Adoption Handoffs
 
-[TASK-00266](../tasks/00266-TASK.md) owns the package candidate. Each host owns its adoption TASK, PR, and evidence; the local child list does not track downstream completion. Host records and implementation are not authorized by this decomposition. Link each owner’s accepted record and evidence here when available.
+[TASK-00266](../tasks/00266-TASK.md) records the accepted package candidate. Each host owns its adoption TASK, PR, and evidence; the local child list does not track downstream completion. Host records and implementation are not authorized by this decomposition. Link each owner’s accepted record and evidence here when available.
 
 | Host | Prerequisite | Adoption outcome |
 | --- | --- | --- |
@@ -43,10 +43,10 @@ Each host Engineer runs the shared acceptance scenarios on its actual CLI and di
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 2 | [TASK-00266](../tasks/00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | ready-for-agent |
+| 2 | [TASK-00266](../tasks/00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | done |
 ## Acceptance Evidence
 
-- [ ] Package checks show the full committed state, refusal without writes on ineligible or conflicting state, full rollback on a write failure, and delivery only after commit.
+- [x] Package checks show the full committed state, refusal without writes on ineligible or conflicting state, full rollback on a write failure, and delivery only after commit.
 - [ ] Symfony and each adopting host show native CLI admission and safe output, no remote entry, and real PostgreSQL contention where competing attempts with different emails cannot both commit.
 - [ ] Host checks cover confirmed rollback and rerun, a lost commit acknowledgement and exact-target inspection, and permanent delivery failure with safe replacement. None reopens bootstrap after a commit or exposes credentials.
 - [ ] Document the public contract and record adoption evidence per host, including which callers moved, which safeguards remain, and any gaps. Do not use package tests or guidance changes as proof of host adoption.

@@ -69,12 +69,10 @@ final readonly class ResendInvitationDeliveryHandler implements CommandHandler
         $command = $commandMessage->payload();
 
         try {
-            $issuedAt = $this->clock->now();
             /** @var ActivationDeliveryId $activationDeliveryId */
             $activationDeliveryId = $this->unitOfWork->commitTransactional(function () use (
                 $command,
-                $commandMessage,
-                $issuedAt
+                $commandMessage
             ): ActivationDeliveryId {
                 $predecessor = $this->activationGrantRepository->getLatestByUserId($command->getUserId());
                 if (
@@ -84,9 +82,11 @@ final readonly class ResendInvitationDeliveryHandler implements CommandHandler
                     throw new LogicException("The credential repository returned another User's generation.");
                 }
 
+                $issuedAt = $this->clock->now();
                 if (
                     !$predecessor instanceof ActivationGrant
-                    || $predecessor->isIssued() === false
+                    || !$predecessor->matchesRecoveryTarget($command->getExpectedActivationDeliveryId())
+                    || !$predecessor->canResendAt($issuedAt)
                 ) {
                     throw new StateConflict(
                         'The activation delivery cannot be resent.'
@@ -102,7 +102,8 @@ final readonly class ResendInvitationDeliveryHandler implements CommandHandler
                     $issuedAt,
                     $issuedAt->add(new DateInterval('P7D')),
                     $predecessor->getDelivery()->getEmail(),
-                    $this->invitationDeliveryCipher->encrypt($credential->toString())
+                    $this->invitationDeliveryCipher->encrypt($credential->toString()),
+                    bootstrap: $predecessor->isBootstrap()
                 );
                 if (
                     !$this->activationGrantRepository->replaceWithSuccessor(

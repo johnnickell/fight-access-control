@@ -7,6 +7,9 @@ The supported JWT profile and existing token/conflict/void result shapes remain 
 [User and session wire and storage types](#user-and-session-wire-and-storage-types) describe current message validation, typed Role lists,
 hydration and integer-counter limits without changing these synchronous capability homes.
 
+[Super Admin bootstrap](super-admin-bootstrap.md) prepares a pending first account. Activation still uses the
+synchronous User authentication boundary; bootstrap does not authenticate the operator or create a session.
+
 ## Planned starter HTTP composition
 
 The [starter API baseline](../planning/starter-api-and-adapters.md#api-route-decisions) defines the target browser endpoints;

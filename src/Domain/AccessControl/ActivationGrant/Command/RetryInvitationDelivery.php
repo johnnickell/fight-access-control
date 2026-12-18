@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fight\AccessControl\Domain\AccessControl\ActivationGrant\Command;
 
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDeliveryId;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
 use Fight\AccessControl\Domain\AccessControl\Audit\AnonymousId;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditActorKind;
@@ -26,7 +27,8 @@ final readonly class RetryInvitationDelivery implements Command
      */
     public function __construct(
         private UserId|AgentId|SystemId|AnonymousId $actorId,
-        private UserId $userId
+        private UserId $userId,
+        private ?ActivationDeliveryId $expectedActivationDeliveryId = null
     ) {
     }
 
@@ -48,24 +50,49 @@ final readonly class RetryInvitationDelivery implements Command
 
         $kind = AuditActorKind::tryFrom($data['actor_kind']) ?? throw new DomainException('Unsupported actor kind.');
 
+        $expectedActivationDeliveryId = null;
+        if (array_key_exists('expected_activation_delivery_id', $data)) {
+            if (!is_string($data['expected_activation_delivery_id'])) {
+                throw new DomainException('Invalid expected activation delivery ID.');
+            }
+
+            $expectedActivationDeliveryId = ActivationDeliveryId::fromString($data['expected_activation_delivery_id']);
+        }
+
         return new static(
             $kind->idFromString($data['actor_id']),
-            UserId::fromString($data['user_id'])
+            UserId::fromString($data['user_id']),
+            $expectedActivationDeliveryId
         );
     }
 
     /**
      * Returns the canonical retry command payload
      *
-     * @phpstan-return array{actor_kind: string, actor_id: string, user_id: string}
+     * @phpstan-return array{
+     *     actor_kind: string, actor_id: string, user_id: string, expected_activation_delivery_id?: string
+     * }
      */
     public function toArray(): array
     {
-        return [
+        $data = [
             'actor_kind' => AuditActorKind::forId($this->actorId)->value,
             'actor_id'   => $this->actorId->toString(),
             'user_id'    => $this->userId->toString()
         ];
+        if ($this->expectedActivationDeliveryId !== null) {
+            $data['expected_activation_delivery_id'] = $this->expectedActivationDeliveryId->toString();
+        }
+
+        return $data;
+    }
+
+    /**
+     * Returns the exact delivery generation expected during recovery
+     */
+    public function getExpectedActivationDeliveryId(): ?ActivationDeliveryId
+    {
+        return $this->expectedActivationDeliveryId;
     }
 
     /**

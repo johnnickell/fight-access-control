@@ -25,6 +25,10 @@ is not by itself an offer of support.
 | Behavior and failures | Documented success, refusal, absence, validation and typed exceptions or error categories; authorization and transaction, recovery and publication behavior. Preserve documented safe status, header and error mappings only where an explicitly supported optional adapter owns them. Private exception prose, debug details, logs and unspecified failure ordering are not compatibility contracts. |
 | Wire and distribution | Published canonical value and safe result projections, and the component names, references and validation shapes in the opt-in [`Fight.AccessControl.*` OpenAPI catalog](../../docs/openapi-composition.md). Preserve secret exclusion and distinct browser and portable token projections. The documented package name, production autoload, exported integration entry points (including [`openapi/bootstrap.php`](../../openapi/bootstrap.php)), and runtime/dependency support are part of the contract. Schema anchor class names and arbitrary PHP object-to-JSON casts are not. |
 
+The [first Super Admin composition guide](../../docs/super-admin-bootstrap.md) identifies the intended stable
+PHP bootstrap message, handler registration, evidence/eligibility port, transaction, failure and recovery promises.
+This is not a native CLI or PostgreSQL adapter promise, and package checks do not qualify a host.
+
 Private helpers, `@internal` classes, undocumented wiring and extension hooks, test doubles, tools and generator
 internals remain outside the promise. Hosts still own routes, entry-point and record/tenant authorization,
 framework bootstrap, persistence schemas and transactions, queues, keys and sinks, deployment, and any HTTP or

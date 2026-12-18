@@ -388,6 +388,7 @@ separate from redemption authority; consumers qualify their actual all-writer tr
 
 `ActivationOrigin` is a required, non-sensitive business fact on `ActivationGrant`, shared by its exact owned
 activation delivery generation. Its only serialized values are `private_invitation` and `registration`.
+[Bootstrap](super-admin-bootstrap.md#delivery-and-exact-invitation-recovery) uses private invitation delivery with a separate stored recovery marker.
 `activation` remains the credential purpose for both; origin is not authorization, template content, historical
 User classification or evidence of activation. Reset and email-change work have no activation origin.
 
@@ -420,9 +421,10 @@ both are advisory, not recovery or dispatch authority.
 Immediate direct dispatch and event-triggered dispatch use that same worker. Both origins are delivered
 outside transactions; provider success still does not activate the pending User.
 
-`ResendInvitationDelivery` preserves the latest issued generation's origin in its fresh successor, including after
-expiry; it cannot reclassify one origin as the other. `CorrectPendingInvitation` rejects registration-origin grants
-before User mutation; valid private correction creates another private invitation. Administrator restore of a
+`ResendInvitationDelivery` preserves the latest issued generation's origin in its fresh successor. Ordinary resend
+may run after expiry; bootstrap replacement requires recorded permanent failure on the exact, still-unexpired
+invitation. `CorrectPendingInvitation` accepts only ordinary private invitations, not bootstrap or registration;
+valid correction creates another ordinary private invitation. Administrator restore of a
 **deleted** User to pending creates a new private invitation regardless of earlier registration origin. It does not
 recover a pending registration; use distinct authorized
 [administrator registration recovery](registration-recovery.md) for that pending identity.

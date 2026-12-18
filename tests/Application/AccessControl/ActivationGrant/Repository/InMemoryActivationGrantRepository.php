@@ -6,6 +6,7 @@ namespace Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Rep
 
 use Closure;
 use DateTimeImmutable;
+use Fight\AccessControl\Application\AccessControl\Timing\Service\Clock;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDeliveryId;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantId;
@@ -43,7 +44,8 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
         private readonly int $beforeReplaceOnCall = 1,
         private readonly bool $addSuccessorSucceeds = true,
         ?self $activationGrantRepository = null,
-        private readonly ?Closure $beforeSuccessor = null
+        private readonly ?Closure $beforeSuccessor = null,
+        private readonly ?Clock $clock = null
     ) {
         if ($activationGrantRepository instanceof self) {
             $this->activationGrants =& $activationGrantRepository->activationGrants;
@@ -215,10 +217,13 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
         ActivationGrant $successor
     ): bool {
         $this->beforeSuccessor?->__invoke();
+        if (!$this->holdWriteFence($predecessor->getUserId())) {
+            return false;
+        }
+
         $current = $this->getLatestByUserId($predecessor->getUserId());
         if (
-            !$this->holdWriteFence($predecessor->getUserId())
-            || !$this->replaceWithSuccessorSucceeds
+            !$this->replaceWithSuccessorSucceeds
             || !$current instanceof ActivationGrant
             || !$this->sameState($current, $predecessor)
             || $terminalPredecessor->isIssued()
@@ -227,6 +232,22 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
             || $terminalPredecessor->getRevision() !== $current->getRevision() + 1
             || !$this->isAllowedReplacement($current, $terminalPredecessor)
             || !$this->validSuccessor($current, $successor)
+            || $current->isBootstrap() !== $successor->isBootstrap()
+        ) {
+            return false;
+        }
+
+        $revokedAt = $terminalPredecessor->getRevokedAt();
+        $destination = $current->getDelivery()->getEmail()->canonical();
+        if (
+            $current->isBootstrap()
+            && (
+                $revokedAt === null
+                || !$current->canResendAt($revokedAt)
+                || $destination !== $successor->getDelivery()->getEmail()->canonical()
+                || $this->clock === null
+                || !$current->canResendAt($this->clock->now())
+            )
         ) {
             return false;
         }
@@ -269,7 +290,7 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
 
     public function restart(): self
     {
-        $restartedActivationGrantRepository = new self($this->unitOfWork);
+        $restartedActivationGrantRepository = new self($this->unitOfWork, clock: $this->clock);
         foreach ($this->activationGrants as $grant) {
             $restartedActivationGrantRepository->activationGrants[] = ExtensibleActivationGrant::reconstitute(
                 ActivationOrigin::from($grant->getOrigin()->value),
@@ -280,7 +301,8 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
                 clone $grant->getDelivery(),
                 $grant->getConsumedAt(),
                 $grant->getRevokedAt(),
-                $grant->getRevision()
+                $grant->getRevision(),
+                $grant->isBootstrap()
             );
         }
 
@@ -493,6 +515,7 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
         return $replacement->getId()->equals($predecessor->getId())
             && $replacement->getUserId()->equals($predecessor->getUserId())
             && $replacement->getOrigin() === $predecessor->getOrigin()
+            && $replacement->isBootstrap() === $predecessor->isBootstrap()
             && $replacement->getCredentialHash() === $predecessor->getCredentialHash()
             && $replacement->getExpiresAt() == $predecessor->getExpiresAt()
             && $replacement->getDelivery()->getId()->equals($predecessor->getDelivery()->getId())
@@ -514,6 +537,7 @@ final class InMemoryActivationGrantRepository implements ActivationGrantReposito
         return $this->sameRevision($current, $predecessor)
             && $current->getUserId()->equals($predecessor->getUserId())
             && $current->getOrigin() === $predecessor->getOrigin()
+            && $current->isBootstrap() === $predecessor->isBootstrap()
             && $current->getCredentialHash() === $predecessor->getCredentialHash()
             && $current->getExpiresAt() == $predecessor->getExpiresAt()
             && $current->getConsumedAt() == $predecessor->getConsumedAt()

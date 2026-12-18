@@ -2,8 +2,8 @@
 
 ## Current planning handoff — BootstrapSuperAdmin
 
-Under [TICKET-00066](tickets/00066-TICKET.md), [TASK-00266](tasks/00266-TASK.md) owns the package candidate.
-Symfony qualification follows an installable candidate; the other [host adoption slices](tickets/00066-TICKET.md#host-adoption-handoffs)
+[TASK-00266](tasks/00266-TASK.md) records the accepted package revision and its Symfony handoff.
+Symfony must qualify that revision before cutover. The other [host adoption slices](tickets/00066-TICKET.md#host-adoption-handoffs)
 follow the qualified Symfony reference and still need their own records and evidence. Use the [Task Board](tasks/BOARD.md)
 for execution order. Other operations remain out of this slice.
 
