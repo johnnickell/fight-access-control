@@ -20,8 +20,8 @@ or evidence of installed grants. A named Permission never grants access by itsel
 delegation, while `SUPER_ADMIN_ONLY` limits eligibility to the managed Super Admin Role. Changes to IDs or tiers
 require explicit handling of existing references; managed sync must not silently transfer or strip grants.
 
-The [bootstrap walkthrough](../planning/starter-api-and-adapters.md#bootstrap-reviewer-walkthrough) describes planned
-once-per-installation admission. The [protected Role rules](../planning/permission-matrix.md#human-accounts-sessions-roles-and-audit)
+The [bootstrap composition](super-admin-bootstrap.md) describes the package's once-per-installation operation and
+what each trusted host CLI must enforce before adoption. The [protected Role rules](../planning/permission-matrix.md#human-accounts-sessions-roles-and-audit)
 separately govern later User lifecycle operations. Retiring `REMOVE_SUPER_ADMIN` does not add a removal path or a new
 last-admin guard.
 

@@ -22,7 +22,8 @@ final class ExtensibleActivationGrant extends ActivationGrant
         ActivationDelivery $delivery,
         ?DateTimeImmutable $consumedAt = null,
         ?DateTimeImmutable $revokedAt = null,
-        int $revision = 0
+        int $revision = 0,
+        bool $bootstrap = false
     ): self {
         return new self(
             $origin,
@@ -33,7 +34,8 @@ final class ExtensibleActivationGrant extends ActivationGrant
             $delivery,
             $consumedAt,
             $revokedAt,
-            $revision
+            $revision,
+            $bootstrap
         );
     }
 }

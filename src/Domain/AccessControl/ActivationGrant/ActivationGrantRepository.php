@@ -19,9 +19,9 @@ use Fight\AccessControl\Domain\AccessControl\User\UserId;
  * state with that stored generation, never PHP object identity or identifier and revision alone, and validate the next
  * transition from stored state. Every write returns false without mutation when its latest-generation precondition or
  * state comparison loses. Same-generation replacement is allowed only for a valid next revision of the same grant,
- * credential digest, expiry, user, immutable activation origin, and owned delivery generation. Origin is required on
- * hydration via ActivationOrigin::from() (unsupported values reject); never infer it from events or User history.
- * Persist it on the grant as part of its owned delivery generation, including after material destruction.
+ * credential digest, expiry, user, immutable activation origin and bootstrap marker, and owned delivery generation.
+ * Hydrate the origin via ActivationOrigin::from() (unsupported values reject). Persist and hydrate the explicit
+ * bootstrap marker alongside it, including after material destruction. Never infer either from events or User history.
  * Credential digests remain unique across the user's complete generation history.
  *
  * Implementations participate in the caller's transactional unit of work: writes are staged until commit and are
@@ -115,8 +115,12 @@ interface ActivationGrantRepository
      * The terminal predecessor must be the predecessor's next revision with no issued authority or retryable delivery.
      * The successor must be a pristine initial generation, belong to the same user, have fresh grant and delivery
      * identifiers, and use a digest absent from all history. Terminalization must be a valid aggregate transition from
-     * the authoritative stored predecessor. Returns false without either write when any precondition or predecessor
-     * state is stale or fabricated.
+     * the authoritative stored predecessor. The successor must preserve the bootstrap marker; a bootstrap successor
+     * also preserves the destination and requires a usable, permanently failed predecessor. For bootstrap, check
+     * expiry against fresh authoritative time at the atomic replacement decision under the per-User write fence,
+     * after any wait that can delay the decision. A caller-supplied transition time or transaction/statement start
+     * time is not authoritative. Return false without either write at or after expiry, if fresh time cannot be
+     * established, or when any precondition or predecessor state is stale or fabricated.
      *
      * @throws Exception When an error occurs.
      */

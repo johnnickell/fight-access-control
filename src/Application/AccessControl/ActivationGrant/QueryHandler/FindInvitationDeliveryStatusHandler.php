@@ -59,6 +59,10 @@ final readonly class FindInvitationDeliveryStatusHandler implements QueryHandler
             throw new LogicException('Invalid invitation status repository result.');
         }
 
-        return InvitationDeliveryStatusView::fromWork($delivery, $activationGrant->getOrigin());
+        return InvitationDeliveryStatusView::fromWork(
+            $delivery,
+            $activationGrant->getOrigin(),
+            $activationGrant->isBootstrap()
+        );
     }
 }

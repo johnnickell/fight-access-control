@@ -29,16 +29,32 @@ final readonly class InvitationDeliveryStatusView implements Arrayable
         private CredentialDeliveryStatus $status,
         private DateTimeImmutable $expiresAt,
         private ActivationDeliveryId $activationDeliveryId,
-        private ActivationOrigin $origin
+        private ActivationOrigin $origin,
+        private bool $bootstrap = false
     ) {
     }
 
     /**
      * Creates the safe view from delivery work without exposing credential material
      */
-    public static function fromWork(ActivationDelivery $work, ActivationOrigin $origin): self
+    public static function fromWork(ActivationDelivery $work, ActivationOrigin $origin, bool $bootstrap = false): self
     {
-        return new self($work->getUserId(), $work->getStatus(), $work->getExpiresAt(), $work->getId(), $origin);
+        return new self(
+            $work->getUserId(),
+            $work->getStatus(),
+            $work->getExpiresAt(),
+            $work->getId(),
+            $origin,
+            $bootstrap
+        );
+    }
+
+    /**
+     * Returns whether the current invitation is subject to bootstrap recovery rules
+     */
+    public function isBootstrap(): bool
+    {
+        return $this->bootstrap;
     }
 
     /**

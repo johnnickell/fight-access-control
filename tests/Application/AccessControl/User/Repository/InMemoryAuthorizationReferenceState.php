@@ -147,6 +147,10 @@ final class InMemoryAuthorizationReferenceState
     /** @param list<Role> $expectedRoles */
     public function roleSnapshotsAreAuthoritative(array $expectedRoles): bool
     {
+        $designated = array_find(
+            $this->roles,
+            static fn(Role $role): bool => $role->getName()->toString() === Role::SUPER_ADMIN_NAME
+        );
         $seen = [];
         foreach ($expectedRoles as $expected) {
             $id = $expected->getId()->toString();
@@ -155,7 +159,7 @@ final class InMemoryAuthorizationReferenceState
                 return false;
             }
 
-            $expected->assertConsistentWithSuperAdmin(null);
+            $expected->assertConsistentWithSuperAdmin($designated);
             $matches = array_filter(
                 $this->roles,
                 static fn(Role $role): bool => $role->getName()->equals($expected->getName())

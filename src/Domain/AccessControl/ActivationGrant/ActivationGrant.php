@@ -9,6 +9,7 @@ use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Exception\Activatio
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Exception\ActivationGrantException;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryClaimToken;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryFailure;
+use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\Exception\CredentialDeliveryTransitionException;
 use Fight\AccessControl\Domain\AccessControl\User\Exception\RegistrationRecoveryException;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
@@ -37,8 +38,12 @@ class ActivationGrant
         private readonly ActivationDelivery $delivery,
         private readonly ?DateTimeImmutable $consumedAt = null,
         private readonly ?DateTimeImmutable $revokedAt = null,
-        private readonly int $revision = 0
+        private readonly int $revision = 0,
+        private readonly bool $bootstrap = false
     ) {
+        if ($bootstrap && $origin !== ActivationOrigin::PRIVATE_INVITATION) {
+            throw new ActivationGrantException('Bootstrap requires private invitation delivery.');
+        }
     }
 
     /**
@@ -51,7 +56,8 @@ class ActivationGrant
         DateTimeImmutable $issuedAt,
         DateTimeImmutable $expiresAt,
         EmailAddress $email,
-        string $ciphertext
+        string $ciphertext,
+        bool $bootstrap = false
     ): static {
         if ($expiresAt <= $issuedAt) {
             throw new ActivationGrantException(
@@ -72,7 +78,8 @@ class ActivationGrant
                 $ciphertext,
                 $expiresAt,
                 $issuedAt
-            )
+            ),
+            bootstrap: $bootstrap
         );
     }
 
@@ -86,6 +93,7 @@ class ActivationGrant
             && hash_equals($this->credentialHash, $other->credentialHash)
             && $this->expiresAt == $other->expiresAt
             && $this->origin === $other->origin
+            && $this->bootstrap === $other->bootstrap
             && $this->consumedAt == $other->consumedAt
             && $this->revokedAt == $other->revokedAt
             && $this->revision === $other->revision
@@ -98,6 +106,14 @@ class ActivationGrant
     public function getOrigin(): ActivationOrigin
     {
         return $this->origin;
+    }
+
+    /**
+     * Returns whether bootstrap recovery restrictions apply to this generation
+     */
+    public function isBootstrap(): bool
+    {
+        return $this->bootstrap;
     }
 
     /**
@@ -165,6 +181,29 @@ class ActivationGrant
             && $this->delivery->getUserId()->equals($userId)
             && $this->delivery->getId()->equals($deliveryId)
             && $this->delivery->getExpiresAt() == $this->expiresAt;
+    }
+
+    /**
+     * Matches the intended recovery target, requiring an exact delivery for bootstrap
+     */
+    public function matchesRecoveryTarget(?ActivationDeliveryId $expectedActivationDeliveryId): bool
+    {
+        if ($expectedActivationDeliveryId === null) {
+            return !$this->bootstrap;
+        }
+
+        return $this->ownsDelivery($expectedActivationDeliveryId, $this->userId);
+    }
+
+    /**
+     * Returns whether this invitation can be replaced
+     */
+    public function canResendAt(DateTimeImmutable $at): bool
+    {
+        return $this->isIssued() && (
+            !$this->bootstrap
+            || ($at < $this->expiresAt && $this->delivery->getStatus() === CredentialDeliveryStatus::PERMANENT_FAILURE)
+        );
     }
 
     /**
@@ -257,7 +296,8 @@ class ActivationGrant
             $this->delivery->invalidate(),
             $at,
             $this->revokedAt,
-            $this->revision + 1
+            $this->revision + 1,
+            $this->bootstrap
         );
     }
 
@@ -279,7 +319,8 @@ class ActivationGrant
             $this->delivery->invalidate(),
             $this->consumedAt,
             $at,
-            $this->revision + 1
+            $this->revision + 1,
+            $this->bootstrap
         );
     }
 
@@ -378,7 +419,8 @@ class ActivationGrant
             $delivery,
             $this->consumedAt,
             $this->revokedAt,
-            $this->revision + 1
+            $this->revision + 1,
+            $this->bootstrap
         );
     }
 }
