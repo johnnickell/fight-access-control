@@ -16,6 +16,7 @@ The [Task Board](BOARD.md) is the operational projection.
 | 2 | [TASK-00266](00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | [TICKET-00066](../tickets/00066-TICKET.md) — Bootstrap the first Super Admin through one shared command | done | — | https://github.com/johnnickell/fight-access-control/pull/379 |
 | 3 | [TASK-00253](00253-TASK.md) | Generate clean empty planning indexes | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/357 |
 | 4 | [TASK-00254](00254-TASK.md) | Keep Fight Access Control run evidence in its owning workspace | — (standalone chore) | done | [TASK-00251](00251-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/362 |
+| 4 | [TASK-00268](00268-TASK.md) | Qualify AccessControl lifecycle with the v3 ingress supplier | — (standalone chore) | needs-info | [TASK-00264](00264-TASK.md) |  |
 | 5 | [TASK-00255](00255-TASK.md) | Retire the Fight Access Control file backlog at hosted activation | — (standalone chore) | needs-info | [TASK-00251](00251-TASK.md) |  |
 | 6 | [TASK-00256](00256-TASK.md) | Align the active-session paging schema with Common 2 validation | — (standalone bug) | done | [TASK-00252](00252-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/364 |
 | 6 | [TASK-00267](00267-TASK.md) | Replace legacy public PHP properties with accessors | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/380 |
