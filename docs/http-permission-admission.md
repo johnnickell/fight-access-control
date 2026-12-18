@@ -94,6 +94,7 @@ MCP/OAuth keep their own envelopes. For the package evidence reconciliation, see
 | `AUTHENTICATED` | Empty | Require one complete actual User or Agent authority, without a Permission grant. |
 | `PROTECTED` | Nonempty list of distinct `PermissionName` values | Require every named Permission. |
 
+Read a declaration's mode with `getMode()` and its ordered list of Permission names with `getRequirements()`.
 The constructor rejects wrong types, associative arrays, duplicate names, empty protected requirements and
 requirements on other modes. Permission names retain their existing canonical validation. Pure optional
 [PermissionRequirements](permission-requirements.md) composes portable Attributes using the shared selected-action

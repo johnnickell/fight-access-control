@@ -121,7 +121,7 @@ final readonly class PermissionSubscriber implements EventSubscriberInterface
 
         $authority = $this->authentication->authority(
             $event,
-            $declaration !== null && $declaration->mode !== AdmissionMode::PUBLIC
+            $declaration !== null && $declaration->getMode() !== AdmissionMode::PUBLIC
         );
         $context = $this->admission->admit($declaration, $authority);
         $this->authentication->publish($event, $context);

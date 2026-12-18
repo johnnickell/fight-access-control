@@ -48,12 +48,13 @@ final readonly class RequestAuthentication
         );
         $context = $admit($authenticate ? $state->authority() : null);
         if ($context !== null) {
-            $state->context = $context;
+            $state->establishContext($context);
         }
 
         $next = $request->withoutAttribute(SecurityContext::class);
-        if ($state->context !== null) {
-            $next = $next->withAttribute(SecurityContext::class, $state->context);
+        $context = $state->getContext();
+        if ($context !== null) {
+            $next = $next->withAttribute(SecurityContext::class, $context);
         }
 
         $previous = $this->active[$next] ?? null;

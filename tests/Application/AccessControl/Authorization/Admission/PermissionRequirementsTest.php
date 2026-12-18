@@ -43,7 +43,7 @@ final class PermissionRequirementsTest extends TestCase
     {
         $action = SelectedAction::method(ChildPermissionAction::class, 'execute');
         $requirements = new PermissionRequirements($action);
-        self::assertSame(AdmissionMode::PROTECTED, $requirements->getDeclaration($action)?->mode);
+        self::assertSame(AdmissionMode::PROTECTED, $requirements->getDeclaration($action)?->getMode());
         self::assertSame([
             'PARENT_CLASS', 'DUPLICATE', 'PARENT_METHOD', 'CHILD_CLASS', 'CHILD_METHOD'
         ], $this->names($requirements, $action));
@@ -283,7 +283,7 @@ final class PermissionRequirementsTest extends TestCase
     {
         return array_map(
             static fn(PermissionName $name): string => $name->toString(),
-            $requirements->getDeclaration($action)->requirements ?? []
+            $requirements->getDeclaration($action)?->getRequirements() ?? []
         );
     }
 }

@@ -17,8 +17,8 @@ final class FabricatedEmailChangeGrant extends EmailChangeGrant
 {
     public static function rehydrateIssued(EmailChangeGrant $grant): self
     {
-        $requesterId = $grant->getRequestOrigin()->requesterId->toString();
-        $oldMailbox = $grant->getRequestOrigin()->oldMailbox;
+        $requesterId = $grant->getRequestOrigin()->getRequesterId()->toString();
+        $oldMailbox = $grant->getRequestOrigin()->getOldMailbox();
 
         return new self(
             EmailChangeGrantId::fromString($grant->getId()->toString()),

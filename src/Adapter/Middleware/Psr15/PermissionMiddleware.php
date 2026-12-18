@@ -63,7 +63,7 @@ final readonly class PermissionMiddleware implements MiddlewareInterface
             $handler,
             fn(?RequestAuthority $authority): ?SecurityContext =>
                 $this->admission->admit($declaration, $authority),
-            $declaration !== null && $declaration->mode !== AdmissionMode::PUBLIC
+            $declaration !== null && $declaration->getMode() !== AdmissionMode::PUBLIC
         );
     }
 }

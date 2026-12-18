@@ -34,7 +34,7 @@ use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
 $policy = new PermissionDeclaration(AdmissionMode::PROTECTED, [
     PermissionName::fromString('ORDERS_READ'),
 ]);
-echo $policy->mode->name, PHP_EOL;
+echo $policy->getMode()->name, PHP_EOL;
 ```
 
 ## Choose one first use case
