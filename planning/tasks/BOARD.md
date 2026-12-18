@@ -24,6 +24,7 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [TASK-00264](00264-TASK.md) | Adopt shared Docker resource lifecycle management in Fight AccessControl | — (standalone chore) | needs-info | — |  |
+| 4 | [TASK-00268](00268-TASK.md) | Qualify AccessControl lifecycle with the v3 ingress supplier | — (standalone chore) | needs-info | [TASK-00264](00264-TASK.md) |  |
 | 5 | [TASK-00255](00255-TASK.md) | Retire the Fight Access Control file backlog at hosted activation | — (standalone chore) | needs-info | [TASK-00251](00251-TASK.md) |  |
 
 ## Human Action
