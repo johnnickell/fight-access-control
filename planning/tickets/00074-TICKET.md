@@ -13,7 +13,7 @@ A host authenticates Agents through the supported package contract. Authorized c
 
 ## Use cases
 
-Planned TASK priorities 62–79, in order: provision an Agent; check credential-operation status; authenticate an Agent; read and update own Agent profile; list and read Agents; update Agent metadata; rotate and revoke credentials; delete and restore an Agent; issue a fresh credential; view, grant, revoke and replace direct Permissions; list credential-operation history.
+Planned TASK priorities 63–80, in order: provision an Agent; check credential-operation status; authenticate an Agent; read and update own Agent profile; list and read Agents; update Agent metadata; rotate and revoke credentials; delete and restore an Agent; issue a fresh credential; view, grant, revoke and replace direct Permissions; list credential-operation history.
 
 ## Acceptance evidence
 

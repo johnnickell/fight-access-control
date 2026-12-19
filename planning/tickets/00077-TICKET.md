@@ -13,7 +13,7 @@ Host workers and schedulers deliver and recover eligible committed credential wo
 
 ## Use cases
 
-Start after priority 91. Before assigning TASK numbers, inventory distinct delivery, due-work recovery, expiry, and cleanup operations in the [human](../../docs/credential-delivery.md) and [Agent](../../docs/agent-credential-delivery.md) contracts. Give each independently observable operation a TASK; do not create one per queue adapter or combine unrelated maintenance effects. Allocate later integration priorities after this count is known.
+Start after priority 92. Before assigning TASK numbers, inventory distinct delivery, due-work recovery, expiry, and cleanup operations in the [human](../../docs/credential-delivery.md) and [Agent](../../docs/agent-credential-delivery.md) contracts. Give each independently observable operation a TASK; do not create one per queue adapter or combine unrelated maintenance effects. Allocate later integration priorities after this count is known.
 
 ## Acceptance evidence
 

@@ -13,7 +13,7 @@ An authorized caller can read bounded audit evidence or private API documentatio
 
 ## Use cases
 
-Planned TASK priorities 89–91: list scoped audit evidence; filter audit evidence by actor; read private API documentation.
+Planned TASK priorities 90–92: list scoped audit evidence; filter audit evidence by actor; read private API documentation.
 
 ## Acceptance evidence
 

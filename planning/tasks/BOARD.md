@@ -45,8 +45,35 @@ No Tasks are currently in this state.
 | 18 | [TASK-00276](00276-TASK.md) | Qualify and align listing pending self-registrations | [TICKET-00068](../tickets/00068-TICKET.md) — Qualify self-registration and pending-registration recovery | needs-triage | — | — |
 | 19 | [TASK-00277](00277-TASK.md) | Qualify and align correcting a pending registration address | [TICKET-00068](../tickets/00068-TICKET.md) — Qualify self-registration and pending-registration recovery | needs-triage | — | — |
 | 20 | [TASK-00278](00278-TASK.md) | Qualify and align reissuing expired registration activation | [TICKET-00068](../tickets/00068-TICKET.md) — Qualify self-registration and pending-registration recovery | needs-triage | — | — |
+| 21 | [TASK-00281](00281-TASK.md) | Qualify and align sign-in | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 22 | [TASK-00282](00282-TASK.md) | Qualify and align current-session refresh | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 23 | [TASK-00283](00283-TASK.md) | Qualify and align current-session sign-out | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 24 | [TASK-00284](00284-TASK.md) | Qualify and align reading the current signed-in identity | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 25 | [TASK-00285](00285-TASK.md) | Qualify and align viewing one's own profile | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 26 | [TASK-00286](00286-TASK.md) | Qualify and align changing one's own password | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 27 | [TASK-00287](00287-TASK.md) | Qualify and align requesting a password reset | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 28 | [TASK-00288](00288-TASK.md) | Qualify and align completing a password reset | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 29 | [TASK-00289](00289-TASK.md) | Qualify and align requesting an email change | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 30 | [TASK-00290](00290-TASK.md) | Qualify and align viewing the current email-change request | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 31 | [TASK-00291](00291-TASK.md) | Qualify and align confirming an email change | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 32 | [TASK-00292](00292-TASK.md) | Qualify and align cancelling an email-change request | [TICKET-00069](../tickets/00069-TICKET.md) — Qualify sign-in and self-service account changes | needs-triage | — | — |
+| 33 | [TASK-00294](00294-TASK.md) | Qualify and align listing one's own active sessions | [TICKET-00070](../tickets/00070-TICKET.md) — Qualify viewing and revoking selected sessions | needs-triage | — | — |
+| 34 | [TASK-00295](00295-TASK.md) | Qualify and align revoking one's own other session | [TICKET-00070](../tickets/00070-TICKET.md) — Qualify viewing and revoking selected sessions | needs-triage | — | — |
+| 35 | [TASK-00296](00296-TASK.md) | Qualify and align listing another User's active sessions | [TICKET-00070](../tickets/00070-TICKET.md) — Qualify viewing and revoking selected sessions | needs-triage | — | — |
+| 36 | [TASK-00297](00297-TASK.md) | Qualify and align revoking another User's selected session | [TICKET-00070](../tickets/00070-TICKET.md) — Qualify viewing and revoking selected sessions | needs-triage | — | — |
+| 37 | [TASK-00300](00300-TASK.md) | Qualify and align listing Users | [TICKET-00071](../tickets/00071-TICKET.md) — Qualify the Users directory and account lifecycle administration | needs-triage | — | — |
+| 38 | [TASK-00301](00301-TASK.md) | Qualify and align reading one User administratively | [TICKET-00071](../tickets/00071-TICKET.md) — Qualify the Users directory and account lifecycle administration | needs-triage | — | — |
+| 39 | [TASK-00302](00302-TASK.md) | Qualify and align enabling a User | [TICKET-00071](../tickets/00071-TICKET.md) — Qualify the Users directory and account lifecycle administration | needs-triage | — | — |
+| 40 | [TASK-00303](00303-TASK.md) | Qualify and align disabling a User | [TICKET-00071](../tickets/00071-TICKET.md) — Qualify the Users directory and account lifecycle administration | needs-triage | — | — |
+| 41 | [TASK-00304](00304-TASK.md) | Qualify and align deleting a User | [TICKET-00071](../tickets/00071-TICKET.md) — Qualify the Users directory and account lifecycle administration | needs-triage | — | — |
+| 42 | [TASK-00305](00305-TASK.md) | Qualify and align restoring a User | [TICKET-00071](../tickets/00071-TICKET.md) — Qualify the Users directory and account lifecycle administration | needs-triage | — | — |
 | 200 | [TASK-00279](00279-TASK.md) | Refresh invitation status views through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | — | — |
 | 201 | [TASK-00280](00280-TASK.md) | Refresh pending self-registrations through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00276](00276-TASK.md) | — |
+| 202 | [TASK-00293](00293-TASK.md) | Refresh the current email-change view through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00290](00290-TASK.md) | — |
+| 203 | [TASK-00298](00298-TASK.md) | Refresh one's own sessions view through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00294](00294-TASK.md) | — |
+| 204 | [TASK-00299](00299-TASK.md) | Refresh another User's sessions view through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00296](00296-TASK.md) | — |
+| 205 | [TASK-00306](00306-TASK.md) | Refresh the Users directory through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00300](00300-TASK.md) | — |
+| 206 | [TASK-00307](00307-TASK.md) | Refresh administrative User detail through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00301](00301-TASK.md) | — |
 
 ## Recently Done
 

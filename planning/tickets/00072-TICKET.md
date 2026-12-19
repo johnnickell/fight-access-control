@@ -13,7 +13,7 @@ Authorized administrators can manage Role definitions, Role memberships and elig
 
 ## Use cases
 
-Planned TASK priorities 42–59, in order:
+Planned TASK priorities 43–60, in order:
 
 - List, read, create, update and delete Roles.
 - View a User's Roles; assign, remove and replace Role memberships; appoint a Super Admin through its distinct flow.

@@ -13,7 +13,7 @@ Authorized callers manage Feature flags. Operators can prepare and validate a de
 
 ## Use cases
 
-Planned TASK priorities 80–88: list, read and create Features; change status; change Permission binding; delete; provision declared Features; validate a deployment candidate; enforce Feature availability.
+Planned TASK priorities 81–89: list, read and create Features; change status; change Permission binding; delete; provision declared Features; validate a deployment candidate; enforce Feature availability.
 
 ## Acceptance evidence
 

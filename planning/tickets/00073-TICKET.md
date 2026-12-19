@@ -13,7 +13,7 @@ A trusted local operator previews the code-defined policy and can explicitly app
 
 ## Use cases
 
-Planned TASK priorities 60–61: preview a managed-policy sync; apply a managed-policy sync.
+Planned TASK priorities 61–62: preview a managed-policy sync; apply a managed-policy sync.
 
 ## Acceptance evidence
 
