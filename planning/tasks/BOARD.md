@@ -33,7 +33,20 @@ No Tasks are currently in this state.
 
 ## Triage
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11 | [TASK-00269](00269-TASK.md) | Qualify and align inviting an ordinary User | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
+| 12 | [TASK-00270](00270-TASK.md) | Qualify and align inspecting invitation delivery | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
+| 13 | [TASK-00271](00271-TASK.md) | Qualify and align retrying invitation delivery | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
+| 14 | [TASK-00272](00272-TASK.md) | Qualify and align resending an invitation | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
+| 15 | [TASK-00273](00273-TASK.md) | Qualify and align correcting an invitation address | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
+| 16 | [TASK-00274](00274-TASK.md) | Qualify and align activating an account | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
+| 17 | [TASK-00275](00275-TASK.md) | Qualify and align public self-registration | [TICKET-00068](../tickets/00068-TICKET.md) — Qualify self-registration and pending-registration recovery | needs-triage | — | — |
+| 18 | [TASK-00276](00276-TASK.md) | Qualify and align listing pending self-registrations | [TICKET-00068](../tickets/00068-TICKET.md) — Qualify self-registration and pending-registration recovery | needs-triage | — | — |
+| 19 | [TASK-00277](00277-TASK.md) | Qualify and align correcting a pending registration address | [TICKET-00068](../tickets/00068-TICKET.md) — Qualify self-registration and pending-registration recovery | needs-triage | — | — |
+| 20 | [TASK-00278](00278-TASK.md) | Qualify and align reissuing expired registration activation | [TICKET-00068](../tickets/00068-TICKET.md) — Qualify self-registration and pending-registration recovery | needs-triage | — | — |
+| 200 | [TASK-00279](00279-TASK.md) | Refresh invitation status views through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | — | — |
+| 201 | [TASK-00280](00280-TASK.md) | Refresh pending self-registrations through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00276](00276-TASK.md) | — |
 
 ## Recently Done
 
