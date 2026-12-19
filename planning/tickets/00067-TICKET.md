@@ -19,6 +19,8 @@ An authorized inviter can issue an ordinary invitation, check delivery, and reco
 - Check success, refusal and relevant recovery using synthetic accounts. Reuse matching evidence, document exceptions, and make the smallest standards repair where needed. An evidence-only closeout still requires independent assessment. Keep package and host build evidence separate.
 - HTTP is part of the relevant use case. Qualify eligible MCP tools in separate follow-ups, not by widening an HTTP Permission. [TASK-00279](../tasks/00279-TASK.md) owns private Mercure refresh of invitation status views. The core use cases do not publish directly to Mercure.
 
+[TASK-00403](../tasks/00403-TASK.md) adds the bounded pending ordinary invitation list under the Super Admin `MANAGE_USER_INVITATIONS` scope. It does not widen exact-record delivery authority. The list is the authoritative refetch for the directory Mercure view.
+
 Bootstrap cutover and self-registration are separate. Keep the [local-only bootstrap recovery rules](00066-TICKET.md) distinct from ordinary invitation administration. No release, deployment, stored authority migration, or MySQL data work is included.
 
 ## Child Tasks
@@ -31,3 +33,4 @@ Bootstrap cutover and self-registration are separate. Keep the [local-only boots
 | 14 | [TASK-00272](../tasks/00272-TASK.md) | Qualify and align resending an invitation | needs-triage |
 | 15 | [TASK-00273](../tasks/00273-TASK.md) | Qualify and align correcting an invitation address | needs-triage |
 | 16 | [TASK-00274](../tasks/00274-TASK.md) | Qualify and align activating an account | needs-triage |
+| 127 | [TASK-00403](../tasks/00403-TASK.md) | Qualify and align listing pending ordinary invitations | needs-triage |
