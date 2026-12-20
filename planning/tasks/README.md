@@ -166,6 +166,6 @@ The [Task Board](BOARD.md) is the operational projection.
 | 148 | [TASK-00406](00406-TASK.md) | Shorten agent intake and default fresh work to isolation | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/385 |
 | 149 | [TASK-00407](00407-TASK.md) | Shorten maintainer runbooks and unify verification guidance | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/386 |
 | 150 | [TASK-00408](00408-TASK.md) | Reconcile current AccessControl consumer guides | [TICKET-00054](../tickets/archive/00054-TICKET.md) — Publish and streamline consumer documentation | done | — | https://github.com/johnnickell/fight-access-control/pull/387 |
-| 151 | [TASK-00409](00409-TASK.md) | Remove repeated planning and release prose | — (standalone chore) | done | — | — |
+| 151 | [TASK-00409](00409-TASK.md) | Remove repeated planning and release prose | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/388 |
 | 152 | [TASK-00410](00410-TASK.md) | Generate one complete TASK table on the Board | — (standalone chore) | ready-for-agent | — | — |
 <!-- generated:task-index:end -->
