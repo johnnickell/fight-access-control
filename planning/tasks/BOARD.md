@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-First ready Task: [TASK-00410](00410-TASK.md) — Generate one complete TASK table on the Board.
+Needs information: [TASK-00264](00264-TASK.md) — Adopt shared Docker resource lifecycle management in Fight AccessControl. This Task is not executable until the missing information is resolved.
 
 ## In Progress
 
@@ -13,9 +13,7 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
-| --- | --- | --- | --- | --- | --- | --- |
-| 152 | [TASK-00410](00410-TASK.md) | Generate one complete TASK table on the Board | — (standalone chore) | ready-for-agent | — | — |
+No Tasks are currently in this state.
 
 ## Waiting
 
@@ -198,3 +196,4 @@ No Tasks are currently in this state.
 | 149 | [TASK-00407](00407-TASK.md) | Shorten maintainer runbooks and unify verification guidance | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/386 |
 | 150 | [TASK-00408](00408-TASK.md) | Reconcile current AccessControl consumer guides | [TICKET-00054](../tickets/archive/00054-TICKET.md) — Publish and streamline consumer documentation | done | — | https://github.com/johnnickell/fight-access-control/pull/387 |
 | 151 | [TASK-00409](00409-TASK.md) | Remove repeated planning and release prose | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/388 |
+| 152 | [TASK-00410](00410-TASK.md) | Generate one complete TASK table on the Board | — (standalone chore) | done | — | — |
