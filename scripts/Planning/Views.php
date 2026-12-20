@@ -26,7 +26,6 @@ final readonly class Views
         $views = [
             "$this->planning/epics/README.md"   => $this->index('epics', 'EPICs', $epics),
             "$this->planning/tickets/README.md" => $this->index('tickets', 'TICKETs', $tickets),
-            "$this->planning/tasks/README.md"   => $this->taskIndex($tasks),
             "$this->planning/tasks/BOARD.md"    => $this->board($tasks),
             "$this->planning/ROADMAP.md"        => $this->roadmap($live, $epics)
         ];
@@ -126,29 +125,6 @@ final readonly class Views
         }
 
         return preg_replace_callback($pattern, static fn (): string => $replacement, $text);
-    }
-
-    private function taskIndex(array $tasks): string
-    {
-        $columns = self::TASK_COLUMNS;
-        $rows = $this->taskRows($tasks);
-        $standalone = 'standalone bugs and chores leave `ticket` empty and declare `kind`.';
-        $projection = 'generated index is a projection; Task records are canonical';
-
-        return <<<MARKDOWN
-            # Tasks
-
-            Tasks are executable vertical slices. Their `ticket` frontmatter normally connects them to a parent Ticket;
-            $standalone `blocked_by` contains only Task IDs. This
-            $projection for scope, dependencies, acceptance, and verification.
-            The [Task Board](BOARD.md) is the operational projection.
-
-            <!-- generated:task-index:start -->
-            $columns
-            $rows
-            <!-- generated:task-index:end -->
-
-            MARKDOWN;
     }
 
     private function taskRows(array $tasks): string

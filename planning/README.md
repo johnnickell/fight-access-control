@@ -8,7 +8,7 @@ missing inputs governed by [planning conventions](CONVENTIONS.md#workflow-contin
 - [ROADMAP.md](ROADMAP.md) records strategy and generated EPIC status.
 - [epics/](epics/) describes business destinations.
 - [tickets/](tickets/) holds coherent product requirements under EPICs.
-- [tasks/](tasks/) contains executable vertical slices and the generated execution Board.
+- [Task Board](tasks/BOARD.md) lists all live Tasks by status; [tasks/](tasks/) holds the canonical records.
 - [adr/](adr/) records architectural decisions.
 - [agents/](agents/) holds project-specific working guidance.
 - [wayfinder/](wayfinder/) holds planning-only investigation maps, decision tickets, and research.
