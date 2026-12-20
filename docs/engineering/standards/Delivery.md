@@ -57,9 +57,15 @@ Libraries do not use hotfix branches. Do not commit directly to protected integr
 
 Find an existing PR at workflow entry and immediately before PR creation. Establish unique ownership using repo, branch, TASK and recorded SUBTASK relationship, base, and remote head. A similar title alone is insufficient. Reuse the matching PR, including review repairs. If ownership is ambiguous, stop publication with the candidates and missing fact. A closed/merged PR is not silently reopened; distinguish follow-up work.
 
-PR descriptions explain the final behavior/problem, verification and material limitations, and include the Before/After evidence section required by [Testing](Testing.md). Verify the published evidence, not just local captures. Preserve a history of first failures and later successful gates in evidence. Do not expose private reference identities, local credentials, or private research. Honor hosted branch protection when landing. Follow [Testing](Testing.md#gate-boundaries) for implementation’s local-gate boundary: builders verify publication without monitoring hosted CI; Land marks the TASK `done`, refreshes planning, and publishes the subject PR ready for human review. Convert an existing draft to ready. Verify the published head and ready state, report hosted CI as observed, and remove eligible task resources and the worktree in the same session. Required hosted checks gate merge.
+PR descriptions explain the change, verification and limitations, and include [Before/After evidence](Testing.md#evidence).
+Do not expose private reference identities, credentials or private research. Land marks the TASK `done`, refreshes
+planning and publishes the subject PR ready for human review (convert an existing draft). Read back the exact
+published head, ready state and description; verify links and images as published. Report hosted results under
+[Testing's hosted-check policy](Testing.md#hosted-checks), then verify eligible retirement in the same session.
 
-Before any PR merge, require an independent `accept` verdict for the current content under [Review](Review.md). Local verification must satisfy [Testing](Testing.md#gate-boundaries), including its documented evidence-reuse and private-repository rules. Private-repository readiness does not require successful hosted CI. Treat any contrary host enforcement as a configuration blocker under Testing, not a review failure. Release preparation does not waive this requirement. If the change or base has moved, reconcile the evidence before proceeding.
+Before merge, require independent `accept` for current content under [Review](Review.md), applicable QA,
+[required local proof](Testing.md#gate-boundaries) and any actual hosted merge requirements. Release preparation
+waives none of these. If the change or base moved, reconcile the evidence before proceeding.
 
 ## Delivery chronology
 
@@ -67,7 +73,11 @@ Tracked completion notes describe implementation and verification at an explicit
 
 Record a verified PR URL in TASK metadata once it exists; never predict a PR number or require publication details before publication. Include an existing PR link before the final gate where possible. When first publication requires a follow-up metadata/view change, verify and deliver that change through normal project gates. This does not require another tracked update to describe the metadata commit itself.
 
-After commit/push/PR creation, record the actual resulting commit, PR, publication outcome and verification references in ignored run/handoff artifacts. Use Git to verify publication; Land reports hosted results separately from local verification. Builders report hosted CI as unchecked unless explicitly tasked with checking it. A pre-commit gate identifies the tested tree or content snapshot; after committing, link that evidence to the resulting commit after confirming the tested content was preserved, or document the input equivalence and targeted checks required by Testing’s documentation-only evidence-reuse rule. A tracked file must never be required to contain its own enclosing commit hash or future CI outcome. Do not create recursive bookkeeping commits merely to restate each new head. Real content changes still require applicable verification and review.
+After commit/push/PR creation, record the actual commit, PR, publication outcome and verification references in
+ignored run/handoff artifacts. Verify publication against the live remote ref and PR. Follow
+[Testing's receipt rules](Testing.md#local-proof-and-private-repositories) to map proof to the resulting commit;
+real content changes still require applicable verification and Review. Do not require a tracked file to contain
+its own enclosing commit hash or future CI result, or create bookkeeping commits merely to restate a new head.
 
 ## Signed library releases
 
