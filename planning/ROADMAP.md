@@ -579,10 +579,12 @@ John subsequently authorized commit, push and a planning-only PR to develop. No 
 implementation, merge, release or consumer adoption were authorized by that request. The
 [v0.8.0 release closeout](#v080-published-release-closeout) was unchanged at that checkpoint.
 
-## Current release handoff — v0.12.0 published
+## Current release handoff — v0.13.0 preparation
 
-See the [v0.12.0 overview](../docs/release-0.12.0.md) for verified publication and outstanding consumer checks.
-The [Released](#released) table links prior versions and their evidence.
+The [v0.13.0 overview](../docs/release-0.13.0.md) records the candidate scope and outstanding consumer checks.
+Independent Review, QA, main integration, final-commit certification, signing, and publication remain separate.
+At this checkpoint, [v0.12.0](../docs/release-0.12.0.md) was the latest published release. The [Released](#released)
+table links published versions and their evidence.
 
 ## Historical v0.9.0 preparation checkpoint
 
