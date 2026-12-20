@@ -15,7 +15,7 @@ The ten canonical standards below are copied into this checkout for self-contain
 | [HTTP](standards/HTTP.md) | `456f7161f08bdd23063bab934ba9a26fb178f0e1ad35e0d898255dd9702626c9` | `456f7161f08bdd23063bab934ba9a26fb178f0e1ad35e0d898255dd9702626c9` |
 | [Naming](standards/Naming.md) | `783c67a53b62f9a1576a3a0c00a6438f1b6c40b0df84f268874689b715e74907` | `bf99eba3569eb7d0a3defc053bf209614fe41798715f29fbbbce262436f348dd` |
 | [PHP](standards/PHP.md) | `b102071e4939424796e4edc20d0b46373210634189c8f024038214e0e18cf623` | `8c948208cc882f1d14db436a954187fb63c58256dca6e31c68df56708d508a2b` |
-| [Planning](standards/Planning.md) | `616c8e3a793e200747a98b9b918ed921ac17708f4e08b0925a94bd04a79a1bd1` | `ec87830d1037e31aa2c4b3af537b1628e18ea1693da428c851ed2996a1c9777d` |
+| [Planning](standards/Planning.md) | `616c8e3a793e200747a98b9b918ed921ac17708f4e08b0925a94bd04a79a1bd1` | `659a3436fb1e91a28ec35ab80c479cb18e237b58345f0bfad7eef821375be6f4` |
 | [Review](standards/Review.md) | `46b53d075a5cae328391eb57d645404c3fb55bc76aee461def94aa123f04ea35` | `912303e69da5731421566ba37632fc0a6ac5bfe8755710bf9a384e1a16928ee0` |
 | [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `ae3c10f1c9b64fd132ff8ec91e3dffb5fd356889baf34a451d72d90d527475ba` |
 
@@ -201,7 +201,8 @@ Build's open-PR authority does not extend to merge, release, deployment or restr
 ## Test clarity and coverage amendment — 2026-11-12
 
 John required 100% Unit-only line coverage and practical guidance for clear assertions, useful DTO tests,
-tautologies, focused mutation analysis and suite balance. The local Testing standard owns the policy and
-discloses current enforcement limits. Root instructions add plain-language output guidance. Existing statement
-gates, product contracts and build/cache reuse rules remain in force. Installed hashes reflect these local
-edits; source/baseline hashes and historical acceptance remain provenance, not a claim of earlier adoption.
+tautologies, focused mutation analysis and suite balance. At that checkpoint, the gate enforced all-suite
+statement coverage, not separate Unit-only line coverage. [Testing](standards/Testing.md#test-quality-and-suite-balance)
+owns current enforcement and keeps the two measures separate. Root instructions added plain-language output
+guidance. Product contracts and build/cache reuse rules remained in force. Installed hashes identify local
+text; source/baseline hashes and historical acceptance remain provenance, not a claim of earlier adoption.

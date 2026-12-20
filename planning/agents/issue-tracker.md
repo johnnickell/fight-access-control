@@ -3,14 +3,7 @@
 Resolve work from the canonical TASK file in `planning/tasks/`, never from an inferred TICKET or GitHub number. Before
 implementation, confirm its acceptance criteria, dependencies, branch, seams, and verification commands.
 
-A TASK is executable only when its status is `ready-for-agent` and every `blocked_by` TASK is terminal. Use
-the [canonical TASK run](../../docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery) for scratch
-and copy durable outcomes back into the TASK. Reuse the operator-selected or existing registered checkout.
-For new isolated TASKs, follow the [allocation rule](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work)
-from the canonical main checkout resolved through Git. The sibling source and private runtime paths are separate;
-legacy registrations keep their existing paths. Run from the selected checkout and follow the target's guarded
-retirement procedure from canonical main.
-
-Keep the TASK, Board, parent TICKET, EPIC, and Roadmap synchronized. A TASK becomes `done` only after acceptance
-criteria pass, `./bin/planning-check` and `./bin/build` are green, durable evidence is recorded, and its board
-projection is synchronized.
+Use the [TASK lifecycle](../CONVENTIONS.md#task-frontmatter-and-lifecycle) to decide whether work is executable.
+Follow [local tooling](../../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work) to select the
+checkout and [publication closeout](../CONVENTIONS.md#publication-closeout) for required proof, evidence and
+planning updates.
