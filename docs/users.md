@@ -7,10 +7,10 @@ Use this path for human accounts. For machine authentication and credential deli
 Wire `UserAuthentication` with the repositories, password verification, throttling, token and session ports required by the [authentication composition guide](https://github.com/johnnickell/fight-access-control/blob/develop/docs/user-authentication.md#explicit-composition). Then call it synchronously from your sign-in entry point:
 
 ```php-inline
-$tokens = $userAuthentication->login($email, $plainPassword, $remember);
+$tokens = $userAuthentication->login($email, $plainPassword);
 ```
 
-`$email` is a Fight Common `EmailAddress`. The password and returned `TokenSet` are sensitive: keep them out of serialized messages, logs and error responses. Select the documented browser or portable response shape instead of returning the token object as-is.
+`$email` is a string. The optional `remember` argument defaults to `false`; pass `true` to request a remembered session. The password and returned `TokenSet` are sensitive: keep them out of serialized messages, logs and error responses. Select the documented browser or portable response shape instead of returning the token object as-is.
 
 ## Manage the session
 

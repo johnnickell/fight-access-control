@@ -1,13 +1,12 @@
-# User lifecycle Application contracts (Unreleased)
+# User lifecycle Application contracts
 
-The eight account handlers remain registered, success-only **void** Commands. Use their `commandRegistration()`
+The eight account handlers are registered, success-only **void** Commands. Use their `commandRegistration()`
 with Common's configured command router/bus; canonical message decoding does not grant permission or prove commit.
-This correction changes intentional Application failure categories, not wire fields, Domain repository nullability,
-account policy or the separate generic Command/Event inference contract.
+For an installed version, use the [matching tagged guides](../README.md#release-and-installation).
 
 ## Optional account audit composition
 
-Unreleased TASK-00123 changes all eight constructors to a last nullable
+All eight constructors take a last nullable
 `?AuditEvidenceRepository $auditEvidenceRepository = null`. Omitted and explicit null both disable durable audit;
 there is no no-op repository, enable flag or later backfill. Supplied evidence storage remains required within the
 handler's actual mutation transaction/connection. A failing configured writer cannot downgrade to disabled mode.
@@ -17,7 +16,7 @@ The preceding required arguments, in order, are:
 | Handler | Required arguments before optional audit |
 | --- | --- |
 | InvitePendingUser | userRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher |
-| RegisterUser | userRepository, roleRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher, defaultRoleNames |
+| RegisterUser | userRepository, roleRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher, nonempty `list<string> $defaultRoleNames` |
 | CorrectPendingInvitation | userRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher |
 | RecoverPendingRegistration | userRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher |
 | EnableUser | userRepository, unitOfWork, eventDispatcher, clock |
@@ -78,9 +77,9 @@ rethrown diagnostics or infer rollback from an HTTP failure.
 
 ## Preserved effects
 
-- Registration resolves nonempty trusted default Role names on each execution, excludes the reserved Super Admin
-  name, and commits the exact pending User/Role references, registration-origin grant/delivery and adopted audit.
-  Private invitation remains a separate origin. All-state canonical-email and reservation uniqueness remain atomic.
+- Follow the [registration creation contract](user-registration.md#creation-time-persistence-contract) for exact
+  Role references, all-state canonical-email/reservation uniqueness and registration-origin activation. Private
+  invitation retains a separate origin.
 - Registration recovery retains the User and exact Roles. Same-canonical-email recovery at/after expiry leaves User
   state unchanged but intentionally issues a new generation and records recovery; before expiry it refuses. Private
   correction still refuses the same address and never corrects registration-origin work. No synthetic no-op fact is added.

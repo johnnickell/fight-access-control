@@ -1,18 +1,14 @@
 # Recoverable Agent rotation
 
-[TASK-00048](../planning/tasks/archive/00048-TASK.md) replaces raw-return rotation with an authorized, retained-key
-operation. It consumes [provisioning correlation](agent-provisioning-operations.md),
-[atomic predecessor retirement](agent-credential-retirement.md) and the existing
-[protected delivery attempt](agent-credential-delivery.md). Compose [restart recovery](agent-delivery-recovery.md),
-[maintenance](agent-delivery-maintenance.md), [cohort guards](agent-operation-cohorts.md) and
-[restoration guards](agent-restoration-safety.md) together. Run the [consumer checks](agent-integration.md#restoration-and-consumer-evidence-handoff)
-on real adapters; the package tests do not qualify a deployment.
+Rotation replaces an exact active credential, using [atomic predecessor retirement](agent-credential-retirement.md)
+and [protected delivery](agent-credential-delivery.md). It does not restore an Agent account or issue for a
+restored account. Follow the [integration guide](agent-integration.md) to compose and qualify the actual adapters;
+use the [matching tagged guides](../README.md#release-and-installation) for an installed version.
 
 ## Public API and composition
 
-TASK-00182 replaces the direct service/result API with immutable `RotateAgentCredential(key, request)` and
-registered void `RotateAgentCredentialHandler` as an **unreleased breaking caller-contract change**. Persist the key
-and original request **before** dispatch. The request contains the target Agent ID, original expected credential ID and revision,
+Register the void `RotateAgentCredentialHandler` to handle immutable `RotateAgentCredential(key, request)` Commands.
+Persist the key and original request **before** dispatch. The request contains the target Agent ID, original expected credential ID and revision,
 and a registered destination identity/binding revision. The scope comes from trusted authenticated context. No raw
 secret, URL, path, caller-computed digest or implicit operation identity is accepted.
 

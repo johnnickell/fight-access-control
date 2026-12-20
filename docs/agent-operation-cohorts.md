@@ -1,10 +1,9 @@
-# Agent credential-operation cohorts (v0.5.0)
+# Agent credential-operation cohorts
 
-[TASK-00056](../planning/tasks/archive/00056-TASK.md) adds persisted compatibility enforcement to the replacement Agent
-protocol. This is a breaking v0.5.0 repository contract, not a migration tool, deployment command, release receipt,
-old-binary fence or consumer qualification. Only the [current Agent model](agent-current-contract.md) applies;
-there is no legacy mode or adoption transition. The [canonical request and name contract](agent-integration.md#canonical-request-and-name) is supplied by TASK-00057;
-[restoration reconciliation](agent-restoration-safety.md) is supplied by TASK-00058 at the package boundary.
+Use one qualified persisted cohort for the [current Agent model](agent-current-contract.md). The package enforces
+the cohort contract; it is not a migration tool or a way to stop a bypassing binary. Follow
+[restoration safety](agent-restoration-safety.md) for evidence outside restored storage. For an installed version,
+use the [matching tagged guides](../README.md#release-and-installation).
 
 ## Composition and persisted meaning
 
@@ -12,7 +11,7 @@ there is no legacy mode or adoption transition. The [canonical request and name 
 `AgentCredentialOperationReadRepository` extend Domain `AgentOperationContractRepository`, now under
 `Domain\AccessControl\AgentCredentialOperation`. The read repository retains cohort observation for operational
 selection/count checks without material-bearing lookup or write APIs; status still grants no writer admission.
-See the [ownership map](agent-integration.md#operation-ownership-and-readwrite-composition-unreleased). Implement `getOperationContract(): AgentOperationContract` against one
+See the [ownership map](agent-integration.md#operation-ownership-and-readwrite-composition). Implement `getOperationContract(): AgentOperationContract` against one
 shared authoritative cohort record, qualified against the **actual local composition**. Do not synthesize a current
 record when storage is absent, copy a startup-ready boolean, or infer compatibility from implemented PHP interfaces.
 

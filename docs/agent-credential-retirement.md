@@ -1,11 +1,8 @@
-# Agent credential retirement (v0.5.0)
+# Agent credential retirement
 
-[TASK-00050](../planning/tasks/archive/00050-TASK.md) implements revocation and the shared predecessor-retirement contract.
-It does **not** itself implement recoverable rotation, delivery workers, a protected sink or consumer persistence.
-TASK-00051 now supplies protected delivery and TASK-00048 supplies recoverable rotation using this seam. This
-composition belongs to v0.5.0. Package restoration is implemented; the [integration guide](agent-integration.md)
-identifies real consumer qualification gates and distinguishes them from release certification/publication.
-No real database/sink/consumer pass is claimed.
+Revocation and [rotation](agent-rotation-operations.md) share atomic predecessor retirement. This guide owns that
+cancellation and its writer fences. The [integration guide](agent-integration.md) covers consumer qualification;
+for an installed version, use the [matching tagged guides](../README.md#release-and-installation).
 
 ## Public lifecycle and writer inventory
 
@@ -69,7 +66,9 @@ Agent/credential tuple, destination binding/write order and issuance time. It re
 successor's secret or metadata. Already-retired credential transitions reject; stale whole-record writes lose.
 `retireMaterial()` also advances the revision, so cleanup cannot leave old delivery snapshots writable.
 
-## Optional atomic revocation audit (Unreleased)
+<a name="optional-atomic-revocation-audit-unreleased"></a>
+
+## Optional atomic revocation audit
 
 Construct the current service with `AgentRepository`, `Clock`, `TransactionalUnitOfWork`, `EventDispatcher`, then
 optional last nullable `AuditEvidenceRepository`. For example:
@@ -146,7 +145,7 @@ caller authority or a delivery capability. Cancellation does not require the ori
 a currently authorized maintainer must be able to revoke even after that grant or destination access has gone away.
 It still participates in the shared fences; it never materializes secrets.
 
-The unreleased [worker failure boundaries](agent-integration.md#worker-failures) classify authoritative absence as Common Application
+The [worker failure boundaries](agent-integration.md#worker-failures) classify authoritative absence as Common Application
 `ResourceNotFound`, and already-retired state or lost expected-state replacement as `StateConflict`. A wrong returned
 Agent identity remains internal and cannot reach retirement. Consumer entry authorization is unchanged.
 
