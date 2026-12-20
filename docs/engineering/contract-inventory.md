@@ -97,9 +97,9 @@ complete. TASK-00152 owns final integrated reconciliation, not this structural f
 
 Keep detailed inventories, judgments and diagnostics in ignored task-owned evidence. Structural inventory
 is not semantic correction or review; no correction-batch brief is needed for inventory. For affected semantic
-work, follow the [correction-batch entry](../../planning/tasks/archive/00077-TASK.md#what-to-build). Never copy
-restricted criteria, credentials, runtime secrets or private findings into tracked configuration, public logs
-or PR prose. Review detailed artifacts before any authorized disclosure.
+work, follow the [correction-batch entry](../../planning/tickets/archive/00001-TICKET.md#approved-correction-batch-amendment).
+Never copy restricted criteria, credentials, runtime secrets or private findings into tracked configuration,
+public logs or PR prose. Review detailed artifacts before any authorized disclosure.
 
 ## Explicit tooling qualification
 

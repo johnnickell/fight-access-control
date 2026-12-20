@@ -14,8 +14,8 @@ condition is satisfied; the TASKs themselves remain unfinished.
 ## Publication boundary
 
 This is the approved public planning summary. Restricted source assessments, detailed scenarios and execution briefs
-remain with maintainers under [SECURITY.md](../../../../SECURITY.md). Authorized implementation and independent review
-must obtain the applicable full brief; lack of access is a private handoff, not permission to weaken acceptance.
+remain with maintainers. The [TICKET-00001 amendment](../../../tickets/archive/00001-TICKET.md#approved-correction-batch-amendment)
+owns the shared brief entry for affected correction work; the Role caller-concurrency capability keeps its separate owner below.
 This map makes no affected-version, impact, exploitability or newly executed behavioral-verification claim.
 
 ## Decisions

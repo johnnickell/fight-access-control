@@ -46,6 +46,16 @@ This adoption does not certify all existing code against the baseline. Its compa
   [TASK-00184](../../planning/tasks/archive/00184-TASK.md). Only local adopted guidance changes; provider resources and source
   baseline digests remain untouched. Installed Architecture, Naming and Governance digests identify the amended bytes.
 
+### AccessControl checkout selection — TASK-00406
+
+- **Rule:** [Delivery](standards/Delivery.md#worktree-and-resource-ownership) defaults fresh Build and Work to an
+  eligible registered isolated checkout instead of asking the operator to choose. Honor explicit eligible
+  selections (including main only when explicitly selected) and resume the exact existing run. Never fall back to main.
+- **Scope:** AccessControl checkout selection only. Ownership checks and delivery authority are unchanged.
+- **Rationale:** Let approved work start without another checkout decision while protecting main and preserving run ownership.
+- **Approval/reference:** [TASK-00406](../../planning/tasks/00406-TASK.md) approves the local default. The installed
+  Delivery digest identifies the local text; the source digest and adoption history still describe the baseline.
+
 ### AccessControl run layout
 
 - **Rule:** Use the [canonical evidence owners and run paths](LOCAL_TOOLING.md#run-evidence-and-recovery).
