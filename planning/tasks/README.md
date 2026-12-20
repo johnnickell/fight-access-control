@@ -164,7 +164,7 @@ The [Task Board](BOARD.md) is the operational projection.
 | 146 | [TASK-00364](00364-TASK.md) | Refresh the Features directory through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00355](00355-TASK.md) | — |
 | 147 | [TASK-00365](00365-TASK.md) | Refresh Feature detail through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select and qualify private Mercure notification flows | needs-triage | [TASK-00356](00356-TASK.md) | — |
 | 148 | [TASK-00406](00406-TASK.md) | Shorten agent intake and default fresh work to isolation | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/385 |
-| 149 | [TASK-00407](00407-TASK.md) | Shorten maintainer runbooks and unify verification guidance | — (standalone chore) | done | — | — |
+| 149 | [TASK-00407](00407-TASK.md) | Shorten maintainer runbooks and unify verification guidance | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/386 |
 | 150 | [TASK-00408](00408-TASK.md) | Reconcile current AccessControl consumer guides | [TICKET-00054](../tickets/archive/00054-TICKET.md) — Publish and streamline consumer documentation | ready-for-agent | — | — |
 | 151 | [TASK-00409](00409-TASK.md) | Remove repeated planning and release prose | — (standalone chore) | ready-for-agent | — | — |
 | 152 | [TASK-00410](00410-TASK.md) | Generate one complete TASK table on the Board | — (standalone chore) | ready-for-agent | — | — |
