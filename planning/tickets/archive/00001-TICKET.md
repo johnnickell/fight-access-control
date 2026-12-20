@@ -226,9 +226,13 @@ published immutable release.
 
 John approved the [correction map](../../wayfinder/archive/maps/access-control-correction-batch-map.md)'s consolidated requirement
 and TASK handoffs. This public summary records ownership and sequencing, not a released-version assessment.
-The complete approved contract, transition matrices and restricted evidence remain in the maintainer brief under
-[SECURITY.md](../../../SECURITY.md). Obtain that brief before authorized implementation or independent review;
-if access is unavailable, request it privately rather than infer or weaken acceptance.
+Before authorized implementation or independent review of any affected correction slice, obtain the full
+approved maintainer brief and applicable amendments through the existing private handoff under
+[SECURITY.md](../../../SECURITY.md). Resolve canonical main from Git metadata before looking up the handoff.
+A missing file in a linked checkout, silence in public records or prior access does not establish current access.
+If the brief is unavailable, hold only the affected work and request the exact missing input privately. Do not
+infer or weaken acceptance. General intake and structural inventory do not need the brief. Keep restricted
+criteria and detailed evidence out of tracked files, public logs and PR prose.
 
 | Area | Approved outcome | TASK | Blockers |
 | --- | --- | --- | --- |

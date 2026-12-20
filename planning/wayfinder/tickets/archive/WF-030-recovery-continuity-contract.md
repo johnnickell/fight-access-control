@@ -13,10 +13,9 @@ John approved the complete package recovery-lifecycle contract, including the bo
 preservation of supported recovery journeys. [TICKET-00007](../../../tickets/archive/00007-TICKET.md)'s delivery boundary and
 consumer-owned persistence, transport and worker responsibilities remain intact.
 
-The detailed transition matrix, accepted criteria and source assessment remain in the maintainer brief under
-[SECURITY.md](../../../../SECURITY.md). This public summary neither narrows those requirements nor assesses a released
-version. Implementation and independent review must use the full brief; unavailable access is a private handoff,
-not permission to infer missing requirements.
+The detailed transition matrix, accepted criteria and source assessment remain in the private maintainer brief.
+This public summary neither narrows those requirements nor assesses a released version. The owning TICKET-00001
+amendment linked below also owns the shared brief entry.
 
 ## Handoff
 

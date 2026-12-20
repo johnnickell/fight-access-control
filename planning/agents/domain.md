@@ -1,57 +1,44 @@
-# Domain and Engineering Rules
+# Domain and contract lookup
 
-When placing a class or choosing a dependency, read the normative
-[Architecture rules](../../docs/engineering/standards/Architecture.md#accesscontrol-placement-and-dependency-rules),
-[Naming](../../docs/engineering/standards/Naming.md#descriptive-collaborators-and-collections) and
-[project profile](project-profile.md#package-boundary-and-contracts). They codify EPIC-00015's approved target.
-The earlier two-production-layer/no-Adapter summary is superseded by WF-035 and EPIC-00015, not erased history;
-[ADR 0001](../adr/0001-domain-application-package-boundary.md) retains the original decision and scoped amendments.
+Use this page when tracing a domain boundary or a Fight Common dependency. It is not required intake.
 
-Current source has Domain/Application plus opt-in PSR-15, Symfony and Agent MCP adapters. TASK-00108 moves MCP
-presentation/bindings/availability to `Adapter/Mcp/{Tool,Resource,Skill}/Agent`; authentication, Permission policy and
-synchronized continuation stay inward. TASK-00109 groups Agent capabilities, Feature Discovery and authorization
-Admission with descriptive collaborators; see the
-[current composition map](../../docs/agent-integration.md#public-composition-map). Secret-bearing User operations
-now use [direct authentication/session/password/email-confirmation capabilities](../../docs/user-authentication.md)
-under TASK-00112, without the retired broad service. TASK-00107 changed guidance only. Consumers retain persistence,
-policy/grants/target scope, route/bootstrap/key/queue/runtime composition and actual integration qualification.
-A persistence placement pattern is not permission to implement production persistence here.
+- Use the [glossary](../../GLOSSARY.md) for terms and [ADRs](../adr/README.md) for decisions. Follow the
+  [Architecture placement rules](../../docs/engineering/standards/Architecture.md#accesscontrol-placement-and-dependency-rules)
+  and [Naming](../../docs/engineering/standards/Naming.md#descriptive-collaborators-and-collections). They describe the
+  approved target; inspect current source and tests before claiming a capability is shipped or qualified.
+- Use [CQRS](../../docs/engineering/standards/Architecture.md#cqrs-and-persistence),
+  [repository and transaction ownership](../../docs/engineering/standards/Architecture.md#repository-capability-is-not-transaction-ownership)
+  and [transaction and event ordering](../../docs/engineering/standards/Architecture.md#transactions-and-events)
+  for business changes. Repositories do not own the Application unit of work; preserve actual atomic capabilities.
+- Apply [ADR 0011](../adr/0011-pre-v1-current-contract-only.md) for pre-v1 current-contract policy. Do not restore
+  retired APIs or historical data paths, or weaken current authorization, atomicity or recovery to remove them.
+
+## Capability contracts
+
+| Concern | Owning guides |
+| --- | --- |
+| Caller authorization and presentation | [Permission tiers](../../docs/permission-tiers.md), [HTTP admission](../../docs/http-permission-admission.md), [Prompt authorization](../../docs/agent-prompt-authorization.md) |
+| Authentication and lifecycle | [User authentication](../../docs/user-authentication.md), [credential delivery](../../docs/credential-delivery.md), [expiry](../../docs/credential-expiry.md) |
+| Agent composition and recovery | [Agent integration](../../docs/agent-integration.md), [current Agent contract](../../docs/agent-current-contract.md), [cohorts and writer fences](../../docs/agent-operation-cohorts.md), [restoration safety](../../docs/agent-restoration-safety.md) |
+| Transactions and safe outcomes | [Operation outcomes](../../docs/operation-outcomes.md), [atomic audit and explicit optionality](../../docs/audit-evidence.md#atomicity-and-explicit-optionality), [Role revisions](../../docs/role-revisions.md) |
+| Other composition | [Capability index](../../docs/capabilities.md) and [framework guides](../../docs/frameworks.md) |
+
+Check the guide's qualification boundary. Package tests do not certify a consumer's storage, runtime,
+authorization, delivery or restoration. Keep historical decisions and acceptance in their original records.
 
 ## Consumed Common contracts
 
-The [Common adoption record](../tasks/archive/00110-TASK.md) owns TASK-00110's canonical spelling,
-getter, construction/serialization/error semantics and future-feature boundaries. [Composer](../../composer.json)
-now requires `johnnickell/fight-common: ^2.0.0`; see the [Common 2 integration notes](../../docs/common-v2.md).
-Exact-minimum and ordinary composition are qualified separately; a manifest alone does not prove consumer readiness.
-The [execution guide](../../docs/agent-execution-reads.md) records the scoped activity correction first used at
-Common v1.5.1. Previous qualification retains its original subject. Commands still return void and UoW returns mixed.
+Check the [Composer constraint](../../composer.json), [Common 2 integration notes](../../docs/common-v2.md) and
+[adoption evidence](../tasks/archive/00110-TASK.md) before changing a consumed API. A manifest alone does not
+qualify exact-minimum, ordinary or real consumer composition. Common owns neutral ports, protocol engines and
+its own use cases; do not copy them or substitute deprecated bridges. A missing supplier capability holds only
+the dependent work.
 
-| Current AccessControl source | Actually consumed Common contracts | Coordination boundary |
-| --- | --- | --- |
-| [UserId](../../src/Domain/AccessControl/User/UserId.php), [UserRepository](../../src/Domain/AccessControl/User/UserRepository.php) | Domain UniqueId, EmailAddress, Pagination, ResultSet | Reuse low-level primitives; preserve repository atomic capabilities. No new local Store or UoW/repository combination. |
-| [UserAuthentication](../../src/Application/AccessControl/User/Authentication/UserAuthentication.php), [TokenIssuer](../../src/Application/AccessControl/User/Authentication/TokenIssuer.php), [PasswordManagement](../../src/Application/AccessControl/User/PasswordManagement.php), [SessionLifecycle](../../src/Application/AccessControl/RefreshSession/SessionLifecycle.php), [EmailChangeConfirmation](../../src/Application/AccessControl/EmailChangeGrant/EmailChangeConfirmation.php) | Application Auth Security PasswordHasher/PasswordValidator/TokenEncoder, Repository TransactionalUnitOfWork, Messaging EventDispatcher | Keep supported synchronous sensitive inputs, actual transactions and post-commit policy. Native mixed UoW return plus known-local-callback @var is sufficient; no generic supplier wait. |
-| [GetAgentProfileTool](../../src/Adapter/Mcp/Tool/Agent/GetAgentProfileTool.php), [UpdateAgentProfileTool](../../src/Adapter/Mcp/Tool/Agent/UpdateAgentProfileTool.php) | Application McpTool/McpToolInfo/McpToolOutput, McpProgressReporter, ApplicationData and QueryBus/SynchronousCommandBus | Adapter protocol presentation dispatches existing use cases through actual buses, without copied schemas or handler bypass. Common 2 declares the canonical progress type at Application/Mcp/Tool/McpProgressReporter. |
-| [AgentToolPermissionCatalog](../../src/Adapter/Mcp/Tool/Agent/AgentToolPermissionCatalog.php) | McpToolRegistry, McpToolAvailability and exact immutable McpToolInfo identity | Common owns registry/protocol identity; AccessControl binds conjunctive Permission policy. Construction-only enumeration is not request authorization. |
-| [Resource catalog](../../src/Adapter/Mcp/Resource/Agent/AgentResourcePermissionCatalog.php), [Resource availability](../../src/Adapter/Mcp/Resource/Agent/AgentResourceAvailability.php) | McpReadableResourceProvider, McpResourceInfo, McpResourceAvailability and Domain StrictJson | Preserve descriptor/provider identity, independent read admission and request-local authority; operational faults are not successful empty catalogs. |
-| [Skill catalog](../../src/Adapter/Mcp/Skill/Agent/AgentSkillPermissionCatalog.php), [Skill availability](../../src/Adapter/Mcp/Skill/Agent/AgentSkillAvailability.php) | McpSkillRevision, McpSkillAvailability and Domain StrictJson | Whole-Skill and Resource admission stay independent; preserve revision binding and shared request-local authentication. |
-
-[TASK-00110](../tasks/archive/00110-TASK.md) owns the inventory, canonical adoption, supported minimum and ordinary/minimum
-composition evidence. Its historical supplier hold is resolved by the published v1.5.0 evidence, not planning status. Common owns neutral ports, protocol engines and existing execution/Task/Notice
-use cases; AccessControl must not copy them, introduce shadow lifecycle facades or use deprecated bridges as its
-target. Common's released 1.x compatibility obligations remain upstream, not AccessControl aliases under ADR 0011.
-
-[EPIC-00015's external observations](../epics/archive/00015-EPIC.md#common-coordination-and-external-evidence) retain the
-historical Common snapshot and planned foundation/Task/Notice/identity/Tool refactors. Those historical sibling plans are
-not local blocked_by IDs; the current inventory distinguishes now-released supplier APIs from unimplemented local
-features. Each future MCP family owns its
-additional operation APIs and qualification. An unavailable contract holds only affected adoption; TASK-00108/00109
-can use existing qualified APIs. John amended the separate Agent conversion to void Commands and independent
-outcome Queries, invocable sync or async without transport assumptions; no result-return Common API is required.
-[TICKET-00053](../tickets/archive/00053-TICKET.md)/[TASK-00182](../tasks/archive/00182-TASK.md) own conversion, while TASK-00130 separately
-qualifies exact Command/Query typing. Original-key recovery and current execution/read authority remain required.
-Do not implement conversion, guess a Common version or edit Common merely through this guidance amendment.
-
-All production statements retain exact coverage, including Adapter; shipped OpenAPI contract integration tests
-remain in the default suite. Current audit, independent authorization, atomicity, recovery and publication
-obligations remain under the profile; approved future audit changes do not rewrite present source. Run the local
-planning/documentation checks and canonical build under [Testing](../../docs/engineering/standards/Testing.md).
+| AccessControl source | Common contracts and boundary |
+| --- | --- |
+| [UserId](../../src/Domain/AccessControl/User/UserId.php), [UserRepository](../../src/Domain/AccessControl/User/UserRepository.php) | UniqueId, EmailAddress, Pagination and ResultSet; retain repository atomic behavior. |
+| [UserAuthentication](../../src/Application/AccessControl/User/Authentication/UserAuthentication.php), [TokenIssuer](../../src/Application/AccessControl/User/Authentication/TokenIssuer.php), [PasswordManagement](../../src/Application/AccessControl/User/PasswordManagement.php), [SessionLifecycle](../../src/Application/AccessControl/RefreshSession/SessionLifecycle.php), [EmailChangeConfirmation](../../src/Application/AccessControl/EmailChangeGrant/EmailChangeConfirmation.php) | PasswordHasher, PasswordValidator, TokenEncoder, TransactionalUnitOfWork and EventDispatcher; preserve synchronous sensitive inputs and actual commit ordering. |
+| [GetAgentProfileTool](../../src/Adapter/Mcp/Tool/Agent/GetAgentProfileTool.php), [UpdateAgentProfileTool](../../src/Adapter/Mcp/Tool/Agent/UpdateAgentProfileTool.php) | McpTool, McpToolInfo, McpToolOutput, McpProgressReporter, ApplicationData and QueryBus/SynchronousCommandBus; dispatch existing use cases through the buses. |
+| [AgentToolPermissionCatalog](../../src/Adapter/Mcp/Tool/Agent/AgentToolPermissionCatalog.php) | McpToolRegistry, McpToolAvailability and immutable McpToolInfo identity; enumeration is not request authorization. |
+| [Resource catalog](../../src/Adapter/Mcp/Resource/Agent/AgentResourcePermissionCatalog.php), [Resource availability](../../src/Adapter/Mcp/Resource/Agent/AgentResourceAvailability.php) | McpReadableResourceProvider, McpResourceInfo, McpResourceAvailability and StrictJson; retain identity and independent read admission. |
+| [Skill catalog](../../src/Adapter/Mcp/Skill/Agent/AgentSkillPermissionCatalog.php), [Skill availability](../../src/Adapter/Mcp/Skill/Agent/AgentSkillAvailability.php) | McpSkillRevision, McpSkillAvailability and StrictJson; preserve independent family admission and revision binding. |

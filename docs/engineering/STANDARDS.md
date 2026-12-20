@@ -8,8 +8,8 @@ The ten canonical standards below are copied into this checkout for self-contain
 
 | Standard | Source SHA-256 | Installed SHA-256 |
 | --- | --- | --- |
-| [Architecture](standards/Architecture.md) | `3937a128e280f93bb9eece8dea9f612f02a63fdd79bd0f7d63b41a167e190980` | `61a98fe4e0d76d8b11b6e7df8c12160719b5e866d5311a8f9ea69badf636547a` |
-| [Delivery](standards/Delivery.md) | `f846b7dbb8977d7ef195cdbd339ce91a1632691a7664455ebdd2067de4ad925e` | `fa91f6431f00c4d0e944a8ff8790f4152a56ebb4bbe4c55b98568fd04ef57ba6` |
+| [Architecture](standards/Architecture.md) | `3937a128e280f93bb9eece8dea9f612f02a63fdd79bd0f7d63b41a167e190980` | `a9677ac7e44cc1a1119403e63e908c30c1a71ae43e581576750ded3ce0c4a38f` |
+| [Delivery](standards/Delivery.md) | `f846b7dbb8977d7ef195cdbd339ce91a1632691a7664455ebdd2067de4ad925e` | `e39a49d2556743e1618e584fe2cc99a65fd2fa63f8cc5ce6546534a00585d33f` |
 | [Frontend](standards/Frontend.md) | `236d9fae3bd94af3a22b6158953979be04c0c8e388f62d56461579d58e9eb8ec` | `236d9fae3bd94af3a22b6158953979be04c0c8e388f62d56461579d58e9eb8ec` |
 | [Governance](standards/Governance.md) | `b15f5ccc7804f0c3a7745aa0d7ba9f200c24f7652e81883217ae80aa7e37b81d` | `d9843d7aaae83a74d04d1e7a4f0aa4cd17654431b6cebca119ca09f72236bdc6` |
 | [HTTP](standards/HTTP.md) | `456f7161f08bdd23063bab934ba9a26fb178f0e1ad35e0d898255dd9702626c9` | `456f7161f08bdd23063bab934ba9a26fb178f0e1ad35e0d898255dd9702626c9` |
@@ -17,7 +17,7 @@ The ten canonical standards below are copied into this checkout for self-contain
 | [PHP](standards/PHP.md) | `b102071e4939424796e4edc20d0b46373210634189c8f024038214e0e18cf623` | `8c948208cc882f1d14db436a954187fb63c58256dca6e31c68df56708d508a2b` |
 | [Planning](standards/Planning.md) | `616c8e3a793e200747a98b9b918ed921ac17708f4e08b0925a94bd04a79a1bd1` | `ec87830d1037e31aa2c4b3af537b1628e18ea1693da428c851ed2996a1c9777d` |
 | [Review](standards/Review.md) | `46b53d075a5cae328391eb57d645404c3fb55bc76aee461def94aa123f04ea35` | `d9b77bb05bc04176f323a6c86cd1af76eb4edf76ddec3cd1df01a5ba86e4bfd5` |
-| [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `48012ce95ba79adfd92d355a5cd4c563f40921d253f24a225e92a66abd60fd0c` |
+| [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `f74e95a5e7f0fd3f9590184aa2f427f00fd41ee3fb2e0ce8f8e96e4195b066b3` |
 
 ## Link transformations
 
@@ -45,6 +45,16 @@ This adoption does not certify all existing code against the baseline. Its compa
 - **Approval/reference:** John explicitly selected a strict domain glossary and approved the bounded migration in
   [TASK-00184](../../planning/tasks/archive/00184-TASK.md). Only local adopted guidance changes; provider resources and source
   baseline digests remain untouched. Installed Architecture, Naming and Governance digests identify the amended bytes.
+
+### AccessControl checkout selection — TASK-00406
+
+- **Rule:** [Delivery](standards/Delivery.md#worktree-and-resource-ownership) defaults fresh Build and Work to an
+  eligible registered isolated checkout instead of asking the operator to choose. Honor explicit eligible
+  selections (including main only when explicitly selected) and resume the exact existing run. Never fall back to main.
+- **Scope:** AccessControl checkout selection only. Ownership checks and delivery authority are unchanged.
+- **Rationale:** Let approved work start without another checkout decision while protecting main and preserving run ownership.
+- **Approval/reference:** [TASK-00406](../../planning/tasks/00406-TASK.md) approves the local default. The installed
+  Delivery digest identifies the local text; the source digest and adoption history still describe the baseline.
 
 ### AccessControl run layout
 

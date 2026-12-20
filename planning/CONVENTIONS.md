@@ -27,8 +27,9 @@ still apply when the selected workflow is invoked.
    metadata/bindings; load its full instructions and references when invoked, not merely to recommend it.
 
 Prefer heading searches and bounded section reads. Aim to retrieve no more than about 24,000 characters
-of routing evidence; stop with a precise unresolved input before exceeding that scope unless the user requests
-a deeper audit. Do not read append-only task histories, other worktrees' entire tasks, general architecture,
+of routing evidence unless the user requests a deeper audit. If a fact cannot be verified within that budget,
+report it as unverified in this pass; ask for a human decision only when one is actually missing. Do not read
+append-only task histories, other worktrees' entire tasks, general architecture,
 or all receiving skills to produce a recommendation. Return TASK, WAYFINDER, and relevant PLANNING/HUMAN INPUT;
 stop without invoking a workflow or changing files. Missing indexes are reported, not fabricated.
 
@@ -67,7 +68,8 @@ the shared revision allowance. Preserve canonical reports and previous attempts 
 Finish each stage with outcome, subject, verification/limitations, durable evidence pointer and an explicit `Next:`
 command or concrete prerequisite. Do not replace a known continuation with generic `/skill:next`. Planning handoffs
 name the accepted phase and actual EPIC/TICKET/map target; unresolved approval stays human input. The workflow
-binding owns invocation authority, target substitutions and evidence locations.
+binding explains optional Agent OS use; [Delivery](../docs/engineering/standards/Delivery.md#workflow-authority)
+owns effect limits and [local tooling](../docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery) owns run paths.
 
 This repository's durable planning model is **EPIC → TICKET → TASK**. It is the local authority for planning
 structure, lifecycle, generated views, Wayfinder continuity, and the explicit archive operation.
