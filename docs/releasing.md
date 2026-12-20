@@ -115,8 +115,8 @@ merge, tag, push or publication and cannot replace independent acceptance.
    authority; never move or recreate a published tag.
 3. Verify the remote tag/peeled commit, GitHub release and Packagist version/source/dist references independently.
    Publication notes come from the matching Changelog/overview, not unrelated Unreleased entries.
-4. In an authorized documentation follow-up, reconcile the README's publication status, release overview, Roadmap
-   and Context with the observed facts. The signed tag retains its truthful pre-publication snapshot; do not retag
+4. In an authorized documentation follow-up, reconcile the README's publication status, the release overview and
+   the Roadmap with the observed facts. The signed tag retains its truthful pre-publication snapshot; do not retag
    merely to change a status sentence. Re-run `check-docs` and documentation/planning checks on the follow-up.
 5. Complete authorized main-to-develop merge-back and owned branch cleanup, preserving release evidence. Record the
    actual outcomes in the release ledger; do not leave completed actions as current handoffs.

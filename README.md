@@ -45,14 +45,6 @@ configuration. Your app owns persistence, wiring, and admission at its entry poi
 Start with [Users and sessions](docs/users.md), browse [Agents, Roles, Permissions, Feature flags and OpenAPI](docs/capabilities.md),
 or go straight to [framework setup](docs/frameworks.md) for Slim, Yii 3, Symfony, Laravel, or CodeIgniter 4.
 
-### Released in v0.9.0
-
-See the [v0.9.0 integration overview](docs/release-0.9.0.md) for atomic audit, HTTP admission, and breaking changes.
-
-### Released in v0.8.0
-
-See the [v0.8.0 integration overview](docs/release-0.8.0.md) for Role revisions and recovery changes.
-
 ## Development and contributions
 
 See [Contributing](CONTRIBUTING.md) for local setup, builds, and review.

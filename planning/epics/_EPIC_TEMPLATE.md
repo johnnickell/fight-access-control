@@ -17,7 +17,7 @@ Describe the durable outcome and the boundary of this epic.
 
 ## Child Tickets
 
-- TICKET-NNNNN — Title
+Generated from child TICKET frontmatter by `./bin/planning-check --write`.
 
 ## Progress
 

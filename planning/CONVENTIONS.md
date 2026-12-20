@@ -71,8 +71,8 @@ name the accepted phase and actual EPIC/TICKET/map target; unresolved approval s
 binding explains optional Agent OS use; [Delivery](../docs/engineering/standards/Delivery.md#workflow-authority)
 owns effect limits and [local tooling](../docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery) owns run paths.
 
-This repository's durable planning model is **EPIC → TICKET → TASK**. It is the local authority for planning
-structure, lifecycle, generated views, Wayfinder continuity, and the explicit archive operation.
+These conventions own local planning structure, lifecycle, generated views, Wayfinder continuity and archiving.
+The durable planning model is **EPIC → TICKET → TASK**.
 
 ## Publication closeout
 
@@ -84,7 +84,13 @@ tracked marker/table or persistent pending-merge queue. Human merge remains sepa
 planning maintenance or remote-head deletion. Historical acceptance/publication checkpoints and independent
 reports remain evidence, not current instructions. A TASK's `pr` is publication history, not live merge proof.
 
-`./bin/planning-check` and `--write` stay offline. Routing does not scan historical PRs or dispatch delivery.
+Before marking a TASK `done`, require independent acceptance, applicable QA, and the checks that
+[Testing assigns to its diff](../docs/engineering/standards/Testing.md#gate-boundaries). When a prose-only TASK
+limits verification to focused checks and changes no build inputs, do not add a product build just to close.
+Record durable outcomes in the TASK and keep the run evidence in the [canonical ignored directory](../docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery).
+Use the [generated-view procedure](#generated-planning-views) for the closeout update.
+
+Routing does not scan historical PRs or dispatch delivery.
 Land completes eligible owned local Git/Docker/storage retirement with preserved creation provenance, fresh
 identity/all-consumer qualification and verified absence/preservation; unknown/shared/durable resources hold.
 No force/prune, shared shutdown, suppressed cleanup errors or guessed success.
@@ -113,9 +119,7 @@ no separate assessment, independent review, QA, confirmation, or skill invocatio
 an unfinished child rather than a separate parent-closeout gate. Parent status does not assert review, merge,
 release, deployment or publication, and completion never archives records automatically.
 
-Run `./bin/planning-check --write` during completion; it closes eligible parents and refreshes views.
-Then run the read-only `./bin/planning-check`. Read-only validation never writes completion metadata.
-
+Apply completion and update the views together using the [generated-view procedure](#generated-planning-views).
 
 ## Records and naming
 
@@ -126,8 +130,9 @@ Then run the read-only `./bin/planning-check`. Read-only validation never writes
 | TASK | TASK-NNNNN | planning/tasks/NNNNN-TASK.md | ticket: TICKET-NNNNN, or standalone bug/chore |
 | Wayfinder decision | WF-NNN | planning/wayfinder/tickets/WF-NNN-*.md | its map |
 
-Each level owns an independent five-digit sequence. Preserve numbers, gaps, terminal records, and legacy_id
-metadata. Historic PRD-NNNNN and T-NNNNN names are provenance only; see [MIGRATION.md](MIGRATION.md).
+Each durable level has its own sequence. Check live and archived records before allocating an ID. Preserve
+numbers, gaps, terminal records and `legacy_id` metadata. Historic PRD-NNNNN and T-NNNNN names are provenance
+only; see [MIGRATION.md](MIGRATION.md). Do not reopen archived parents for unrelated work.
 
 Every record directory keeps a copy-ready template beginning with _. Templates are not records and never receive
 an identifier.
@@ -143,8 +148,19 @@ an identifier.
     blocked_by: TASK-00033
     ---
 
-Valid statuses are needs-triage, needs-info, ready-for-agent, ready-for-human, in-progress, done, and wontfix.
-Blocking is derived from unfinished blocked_by TASK edges, not stored as a status.
+| TASK status | Meaning |
+| --- | --- |
+| `needs-triage` | Not yet classified. |
+| `needs-info` | A decision or evidence is missing. |
+| `ready-for-agent` | Decisions are complete; executable only when every `blocked_by` TASK is terminal. |
+| `ready-for-human` | Human judgment or an external action is next. |
+| `in-progress` | Actively being changed. |
+| `done` | Acceptance and required verification are complete; not merge or deployment. |
+| `wontfix` | Intentionally closed without implementation. |
+
+Keep `blocked_by` TASK edges after completion. Derive blocking from unfinished dependencies; never store
+`blocked` as a status. Record an external blocker as a decision or evidence requirement, not a fictitious
+TASK ID. Use `order` for execution priority (lower first); stable IDs only break display ties.
 
 TASKs normally declare a live or archived `ticket: TICKET-NNNNN` parent. A standalone repair that does not belong
 to an existing Ticket leaves `ticket` empty and declares `kind: bug` or `kind: chore`; it retains the normal TASK
@@ -194,28 +210,34 @@ checkout without local work or a dependency tree; never apply an archive to live
 
 ## Generated planning views
 
-Task frontmatter is canonical. planning/tasks/README.md, planning/tasks/BOARD.md, EPIC/TICKET child lists, and the
-Roadmap record-status projection are deterministic views. After a planning-record edit, run:
+Record frontmatter is canonical. The TASK index and Board, EPIC/TICKET child lists and Roadmap record-status
+projection are generated. Roadmap strategy is authored. After a planning-record edit, run
+`./bin/planning-check --write` to close eligible parents and regenerate the views. Then validate. If
+`./bin/build` is the applicable gate, its fresh planning phase supplies that validation; otherwise run
+`./bin/planning-check` directly.
 
-    ./bin/planning-check --write
-    ./bin/planning-check
-
-The write form closes eligible parents and regenerates views; the read-only form validates IDs, parents, dependencies and cycles, local links,
-ignored run space, and view freshness. On a stale-view failure, the check lists affected paths and the checked
-working tree's Git HEAD. In pull request CI, that revision can be a test merge commit rather than the branch tip.
+Both forms stay offline. Read-only validation checks IDs, parents, dependencies and cycles, local links,
+ignored run space and view freshness without writing completion metadata. On a stale-view failure, the check
+lists affected paths and the checked working tree's Git HEAD. In pull request CI, that can be a test merge
+commit rather than the branch tip.
 Integrate the intended base locally, regenerate the views, and review the diff before committing. Do not hand-edit
 generated rows or regenerate them in CI.
 
-The Board has the contract used by /ask-matt: surface a current human decision first and the active TASK when one
-exists; otherwise surface the active TASK, first executable ready TASK, first needs-info TASK, first needs-triage
-TASK, then the empty-portfolio fallback. Needs-info and needs-triage TASKs are not executable. It separates In
-Progress, Ready Frontier, Waiting, Needs Info, Human Action, Triage, and Recently Done records.
+The Board separates In Progress, Ready Frontier, Waiting, Needs Info, Human Action, Triage and Recently Done.
+Its rows use **Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR**. Parent and blocker links
+show real IDs; parent links also show titles.
+
+For next work, surface current human decisions and active work first, then the first executable ready TASK.
+Otherwise show the first `needs-info` or first `needs-triage` TASK in that order and say what is missing;
+neither is executable. If only dependency-blocked unfinished work remains, report waiting and its unmet blockers.
+Say there is no unfinished work only when all TASKs are terminal or the portfolio is empty.
 
 ## Wayfinder
 
-Wayfinder maps document uncertainty before implementation. They link decision tickets under
-planning/wayfinder/tickets/, contain one authored frontier, and produce an EPIC/TICKET/TASK handoff when closed.
-Wayfinder decision tickets are planning records, not executable TASKs.
+Wayfinder maps link every owned decision under `planning/wayfinder/tickets/`, including closed decisions, in a
+**Decision ID | Title | Type | Mode | Status | Depends on** table. One authored frontier names the next uncertainty
+and must agree with decision status and dependencies. Wayfinder decision tickets are planning records, not
+implementation TICKETs or executable TASKs. A closed map links its EPIC/TICKET/TASK handoff.
 
 ## Archive operation — explicit command only
 
@@ -232,12 +254,15 @@ review the dry run, then use --apply only after the proposed moves are correct:
 The tool fails closed unless selected records are terminal: a TICKET also requires terminal child TASKs, an EPIC also
 requires terminal child TICKETs and TASKs, and a Wayfinder map requires closed decisions, an empty frontier, and an
 implementation handoff. When applying, the tool repairs maintained Markdown links. Archive link repair deliberately
-leaves `.runs`, `var`, and `graphify-out` untouched, so links there may still point to old paths. After an applied
-archive, regenerate and validate planning views before committing the move.
+leaves `.runs`, `var`, and `graphify-out` untouched, so links there may still point to old paths. Immutable
+receipts keep original identities with a migration map; archiving run artifacts is separate from archiving
+planning records. After an applied archive, follow the
+[generated-view procedure](#generated-planning-views) before committing the move.
 
 ## Delivery hygiene
 
 - Branch feature work from develop; never commit directly to develop or main.
 - Keep run coordination in ignored .runs/; preserve it until separate cleanup authorization.
-- Before a feature PR, update the owning TASK, generated views, parent TICKET/EPIC progress, Roadmap if strategic
-  progress changed, and verify no downstream blocked_by edge remains unfinished.
+- Before a feature PR, record the outcome in the TASK and update applicable parent progress and Roadmap strategy.
+  Use the [generated-view procedure](#generated-planning-views) and verify no downstream `blocked_by` edge
+  remains unfinished.
