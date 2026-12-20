@@ -5,7 +5,7 @@ dependencies, acceptance, and verification.
 
 ## What's Next?
 
-Needs information: [TASK-00264](00264-TASK.md) — Adopt shared Docker resource lifecycle management in Fight AccessControl. This Task is not executable until the missing information is resolved.
+First ready Task: [TASK-00406](00406-TASK.md) — Shorten agent intake and default fresh work to isolation.
 
 ## In Progress
 
@@ -13,7 +13,13 @@ No Tasks are currently in this state.
 
 ## Ready Frontier
 
-No Tasks are currently in this state.
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 148 | [TASK-00406](00406-TASK.md) | Shorten agent intake and default fresh work to isolation | — (standalone chore) | ready-for-agent | — | — |
+| 149 | [TASK-00407](00407-TASK.md) | Shorten maintainer runbooks and unify verification guidance | — (standalone chore) | ready-for-agent | — | — |
+| 150 | [TASK-00408](00408-TASK.md) | Reconcile current AccessControl consumer guides | [TICKET-00054](../tickets/archive/00054-TICKET.md) — Publish and streamline consumer documentation | ready-for-agent | — | — |
+| 151 | [TASK-00409](00409-TASK.md) | Remove repeated planning and release prose | — (standalone chore) | ready-for-agent | — | — |
+| 152 | [TASK-00410](00410-TASK.md) | Generate one complete TASK table on the Board | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
