@@ -1,88 +1,39 @@
 # Optional HTTP Permission admission
 
-TASK-00103 supplies route-bound PSR-15 admission, qualified separately with **Slim 4** and **Yii 3** components.
-It does not register routes, authentication, grants, containers, error handlers or another framework.
-[TASK-00104's Symfony guide](symfony-permission-admission.md) covers the separate optional native post-routing
-subscriber and Common exception composition. [TASK-00106's CI4 guide](codeigniter-permission-admission.md) covers native
-before-filter admission and its thin Common-backed selected JSON error bridge. The
-[Laravel guide](laravel-permission-admission.md) covers its present native middleware. Current typed categories,
-validation privacy and all seven native contracts are reconciled in [ordinary HTTP failures](ordinary-http-failures.md).
-The combined EPIC release is not yet complete.
+Select the Permission adapter for your framework; install Feature admission separately only if needed. Neither a
+class nor an Attribute registers itself. This guide describes the checkout; for an installed version, use the
+[matching release and tagged guides](../README.md#release-and-installation).
 
-TASK-00168's explicit [CI4 coverage amendment](codeigniter-feature-admission.md#current-verification-boundary--task-00168-amendment)
-removed the affected bootstrap-dependent journeys and retained isolated package behavior checks. TASK-00179 separately
-supplies new [Permission-native proof](codeigniter-permission-admission.md#current-verification-boundary), not restoration
-of those Feature journeys. Keep Feature-native/combined lifecycle qualification separate from Permission-native proof.
+<a name="current-portable-admission-reconciliation-unreleased"></a>
 
-## Portable Permission admission (Unreleased)
+## Choose a native adapter
 
-TASK-00176 connects [effective portable requirements](permission-requirements.md) to the existing PSR-15 middleware,
-separately exercised through actual Slim and Yii 3 dispatch. `PermissionMiddleware` now takes
-`PermissionRequirements`, a trusted `Closure(ServerRequestInterface): SelectedAction`, and the existing authority
-factory or shared `RequestAuthentication`. Update callers directly; the former declaration-only constructor is removed.
-The middleware validates selected-action association before selecting authentication, then calls existing
-`PermissionAdmission`. It adds no merger, policy engine, Feature collaborator, business message or audit write.
-
-Attribute-only actions are PROTECTED. Class/method/repeated/inherited/overridden-parent requirements accumulate;
-protected route additions also apply. PUBLIC/AUTHENTICATED route modes conflict with effective Attributes. Raw
-route list/type/mode/duplicate validation still runs before effective deduplication. No Attribute and no explicit
-route policy remains a configuration fault, not PUBLIC. Closures need an explicit trusted route declaration.
-Metadata construction can reject at bootstrap; dynamic target lookup/mismatch faults produce safe 500 before
-authentication or protected validation/construction/action. Target lookup cannot manufacture an authentication refusal.
-
-```text
-trusted native route/action --> SelectedAction --> PermissionRequirements
-                                      ^                     |
-                                      |             association check
-                                actual selection             |
-                                      +----------------------+
-                                                             v
-request-owned authentication ----------------------> PermissionAdmission --> protected work
-```
-
-The native tests retain existing User Role-derived/Agent direct authority, error/header/fallback and lifetime proof,
-and add portable Attribute-only User admission, inherited/overridden/invokable Agent conjunction, exact route additions,
-metadata fault order and cooperation with Feature gates in either order with one nonce. Shared declaration tests own
-raw malformed Attribute/mode validation. These package fixtures do not qualify consumer routes, scanners, bootstrap,
-crypto, storage, sinks or target/tenant scope. Independent Review/QA and final cross-framework reconciliation remain
-separate; this change activates no other native adapter or consumer application.
-
-## Feature cooperation (Unreleased)
-
-[PSR-15 Feature admission](http-feature-admission.md) now consumes effective declarations independently of this
-Permission middleware. Adjacent gates may share one `RequestAuthentication` as their trusted factory/scope; both
-restrictions still apply and copied attributes never establish authority. PUBLIC Permission admission continues to
-skip authentication, but preserves a context already selected by the cooperating Feature gate. Standalone PUBLIC
-admission still erases an incoming copied context. See the Feature guide for exact lifetime and adjacency limits.
-
-The existing [native Laravel Permission middleware](laravel-permission-admission.md) now also consumes portable
-requirements under TASK-00178. Bind the actual serving Route with null for Attribute-only protection or an explicit
-PROTECTED declaration for additional conjunctive requirements. Its native lifecycle and Common safe handler remain
-the owners; this does not imply acceptance of sibling integrations or actual consumer composition.
-
-## Current portable admission reconciliation (Unreleased)
-
-### Five families, independently selected capabilities
-
-Install just the required gate, or both with the **same native RequestAuthentication instance**. Register each
-explicitly; an installed class or Attribute alone intercepts nothing. Both restrictions must pass before protected
-validation/action work. The first refusal can short-circuit; there is no universal refusal precedence or
-arbitrary middleware-order guarantee.
-
-| Family | Feature and Permission wiring | Boundary to qualify |
+| Family | Permission wiring and package evidence | Optional Feature and combined evidence |
 | --- | --- | --- |
-| Slim 4 | [Feature](http-feature-admission.md), [Permission](#slim-composition) | Adjacent gates share the forwarded request. Independent entries clone the qualified PSR-7 request and clear copied context. Use supported lazy forms. |
-| Yii 3 | [Feature](http-feature-admission.md), [Permission](#yii-3-composition) | Clone and clear at independent entry; use a fresh Router/CurrentRoute and supported closure/class-method forms. Qualify Yii separately from Slim. |
-| Symfony | [Feature](symfony-feature-admission.md), [Permission](symfony-permission-admission.md) | Early request admission precedes lazy construction; the resolved-controller check precedes validation. Native IsGranted and later listeners remain independent. |
-| Laravel | [Feature](laravel-feature-admission.md), [Permission](laravel-permission-admission.md) | Bind the exact serving Route/action. Legacy controller discovery may construct early. Distinct child requests need consumer ambient-state restoration; same-request recursion is unsupported. |
-| CodeIgniter 4 | [Feature](codeigniter-feature-admission.md#current-verification-boundary--task-00168-amendment), [Permission](codeigniter-permission-admission.md#current-verification-boundary) | Permission-native proof does not qualify Feature-native or combined ordering, bootstrap/reset or downstream interception. Feature cooperation has isolated package checks only. Select SafeNativeLogger and the responder with the same diagnostics owner. |
+| Slim 4 | [Route middleware](#slim-composition): native dispatch exercises exact action binding, LIFO before validation, supported lazy actions and fresh independent entry. | [PSR-15 Feature](http-feature-admission.md): adjacent gates share the forwarded request and are exercised in both orders. |
+| Yii 3 | [Route middleware](#yii-3-composition): separate native dispatch exercises supported action forms, ordered validation, cloned request and fresh Router/CurrentRoute. | [PSR-15 Feature](http-feature-admission.md): both orders use one authentication per entry; the nested entry is independent. |
+| Symfony | [Native subscriber](symfony-permission-admission.md): early request admission before lazy construction, then resolved-controller check before validation. Native `IsGranted` stays independent. | [Native Feature](symfony-feature-admission.md): qualify listener ordering and subrequests as wired in the host. |
+| Laravel | [Native middleware](laravel-permission-admission.md): bind the exact serving Route/action; legacy discovery can construct early. Distinct child requests need host ambient-state restoration; same-request recursion is unsupported. | [Native Feature](laravel-feature-admission.md): follow the native lifecycle and exact route association, not a PSR-15 recipe. |
+| CodeIgniter 4 | [Native before-filter and selected JSON bridge](codeigniter-permission-admission.md#current-verification-boundary): native Permission fixtures; `SafeNativeLogger` and the responder share one diagnostics owner. | [Feature amendment](codeigniter-feature-admission.md#current-verification-boundary--task-00168-amendment): isolated package checks only. Permission-native proof does not restore Feature-native or combined ordering, downstream interception, bootstrap or reset proof. |
 
-Qualify actual route/filter coverage, scanner and code identity, target/record/tenant scope, alternate entries,
-authentication/signature canonicalization and nonce storage, persistence/cache/locks, bootstrap/worker reset,
-diagnostic redaction/delivery, proxies and outer response handling. When combining gates check both orders,
-PUBLIC plus Feature, ON plus denied Permission, and one authentication/nonce on the shared request. Fresh Feature
-settings do not refresh captured grants. Keep ADR 0010 protected-tier membership and independent Symfony IsGranted;
-MCP/OAuth keep their own envelopes. For the package evidence reconciliation, see [TASK-00181](../planning/tasks/archive/00181-TASK.md).
+For adjacent gates, use the **same native `RequestAuthentication` instance** within one dispatch. Both restrictions
+must pass before protected validation/action work. The first refusal may short-circuit; there is no universal refusal
+precedence or arbitrary ordering guarantee. Check both supported orders, PUBLIC plus Feature, ON plus denied Permission,
+and one authentication/Agent nonce on the shared request. Fresh Feature settings do not refresh captured grants.
+Qualify actual registration, native order, provider lifetime, target/tenant scope, alternate entry points and safe
+final responses in the host. Package fixtures do not qualify those boundaries or establish release support. See
+[TASK-00181](../planning/tasks/archive/00181-TASK.md) for the original evidence checkpoint.
+
+<a name="portable-permission-admission-unreleased"></a>
+
+## Portable Permission admission
+
+Use [effective portable requirements](permission-requirements.md) for inheritance, conjunction, route additions and
+configuration faults. PSR-15 `PermissionMiddleware` takes `PermissionRequirements`, a trusted
+`Closure(ServerRequestInterface): SelectedAction`, and the authority factory or shared `RequestAuthentication`.
+It verifies association before authentication and delegates to `PermissionAdmission`. Dynamic target mismatch is a
+server fault, not an authentication refusal. The [ordinary HTTP failure guide](ordinary-http-failures.md) owns
+safe classifications and presentation; MCP and OAuth retain their own protocol envelopes.
 
 ## Inward contract and trusted composition
 
@@ -96,14 +47,8 @@ MCP/OAuth keep their own envelopes. For the package evidence reconciliation, see
 
 Read a declaration's mode with `getMode()` and its ordered list of Permission names with `getRequirements()`.
 The constructor rejects wrong types, associative arrays, duplicate names, empty protected requirements and
-requirements on other modes. Permission names retain their existing canonical validation. Pure optional
-[PermissionRequirements](permission-requirements.md) composes portable Attributes using the shared selected-action
-traversal. The PSR-15 middleware and optional [Symfony subscriber](symfony-permission-admission.md) now consume it
-for the trusted selected native action; remaining portable-native paths retain their own integration owners.
-There is no production scanner, route-name allowlist, weakening override rule or implicit public default.
-A null route declaration is valid when portable attributes supply the protection. If neither the trusted route
-policy nor attributes supply a declaration, fail as a configuration error before authentication. Invalid declarations
-normally fail at composition/bootstrap; dynamic composition faults also remain server failures.
+requirements on other modes. Permission names retain their existing canonical validation. Use the [portable requirement rules](permission-requirements.md) to combine trusted route policy with Attributes.
+No scanner, route-name allowlist, weakening override or implicit public default is supplied.
 
 Bind a `Adapter\Middleware\Psr15\PermissionMiddleware` instance containing effective requirements and a trusted
 selected-action callback **directly to each selected native route**, before validation and action invocation. The native router selects the route; the bound
@@ -280,17 +225,10 @@ Explicitly compose Common's canonical `Adapter\Middleware\Psr15\SafeJSendErrorMi
   unknown provider/storage/resolver/configuration faults. If authority resolution throws Common `PermissionDenied`,
   the gate treats it as a server fault (500). Only missing Permission after complete resolution is a denial (403).
   Domain exceptions remain Domain-owned and inherit no Application/HTTP type.
-- Supply a consumer-selected, validated challenge through `SafeHttpPresentation(metadata: new SafeHttpMetadata(...))`
-  for `AuthenticationRequired`. There is no universal Bearer scheme. Missing/invalid 401 challenge, invalid/misapplied
-  required headers, projection, sink, serialization or primary renderer failure produce generic safe 500. Common
-  forwards only its allowlisted validated metadata. A projector changes public presentation, never type classification.
-- Default bodies are fixed safe JSend text, never exception messages/codes/causes, raw validation errors or credentials.
-  Deliberate public data must be plain finite JSON, bounded by Common's depth/encoding checks; public-safe semantics
-  remain the projector author's responsibility. Invalid objects/nonfinite data are tested through actual fallback.
-- Exactly one reporting **attempt** precedes projection/rendering. The consumer's redaction-aware diagnostics owner
-  must redact before any logger/formatter sees messages, traces, causes or context; never forward a Throwable as PSR-3
-  `exception` context. A failed sink is not delivered evidence; there is no recursive/duplicate report. If both primary
-  and fallback PSR factories fail, Common throws only sanitized `Unable to render safe HTTP error.` without a cause.
+- Supply the selected `AuthenticationRequired` challenge through `SafeHttpPresentation(metadata: new SafeHttpMetadata(...))`.
+  Follow the [ordinary failure rules](ordinary-http-failures.md#intent-not-diagnostics) for safe JSend projection,
+  metadata, diagnostics and fallback. If both PSR factories fail, Common throws only sanitized
+  `Unable to render safe HTTP error.` without a cause.
 
 The PSR boundary is selected explicitly and emits JSON on its selected path regardless of Accept; there is no HTML
 negotiation or client debug override. Tests exercise HTML Accept on a selected JSON path as well. This is **not**

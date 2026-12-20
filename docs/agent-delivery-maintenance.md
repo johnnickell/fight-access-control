@@ -1,15 +1,11 @@
-# Agent delivery material maintenance (v0.5.0)
+# Agent delivery material maintenance
 
-[TASK-00053](../planning/tasks/archive/00053-TASK.md) adds maintenance to the existing
-[protected delivery](agent-credential-delivery.md), [retirement](agent-credential-retirement.md) and
-[recovery](agent-delivery-recovery.md) paths. The package owns maintenance transitions, expected-state obligations,
-read contracts and coordination. Consumers own authorization, actual encryption, keys, database indexes/fences and
-protected sinks. The unreleased [worker failure boundaries](agent-integration.md#worker-failures) refine exact failure/provider ownership
-and known local transaction-result annotations without changing the maintenance protocol. This is not a key vault,
-plaintext retrieval API, physical key-destruction command or supported
-partial deployment. Mandatory [cohort guards](agent-operation-cohorts.md) fence maintenance transactions and bind
-cleanup authority to the persisted generation. [Package restoration](agent-restoration-safety.md) is implemented;
-[consumer qualification](agent-integration.md#restoration-and-consumer-evidence-handoff) and release remain separate.
+The package coordinates rewrap, expiry and cleanup of retained delivery material. Consumers own authorization,
+actual encryption, keys, database indexes/fences and protected sinks. Mandatory [cohort guards](agent-operation-cohorts.md)
+fence maintenance transactions and bind cleanup authority to the persisted generation. Maintenance is not a key vault,
+plaintext retrieval API or physical key-destruction command. Follow the [worker failure rules](agent-integration.md#worker-failures)
+and [consumer qualification](agent-integration.md#restoration-and-consumer-evidence-handoff), or use the
+[matching tagged guides](../README.md#release-and-installation) for an installed version.
 
 ## Optional atomic maintenance audit (Unreleased)
 
@@ -187,7 +183,7 @@ All canonical fields, including nullable `after`, are required on deserializatio
 Its handler returns one secret-free page of `AgentOperationView` values, checks scope authority before/after selection
 and each target before disclosure, and rejects oversized, duplicate/out-of-order, foreign-scope or unsupported views.
 Internally the read repository now supplies `AgentDeliveryWorkView` metadata for exact material/cleanup predicate,
-pinned retention/grace and binding validation. See the unreleased [Query and read-adapter composition](agent-integration.md#operation-ownership-and-readwrite-composition-unreleased);
+pinned retention/grace and binding validation. See [Query and read-adapter composition](agent-integration.md#operation-ownership-and-readwrite-composition);
 no selection metadata is added to public status output, and a malformed page is an internal fault, not caller denial.
 Reads take no claims, commit nothing, dispatch no events and load no material.
 
@@ -252,7 +248,7 @@ current package/destination and consumer authority for enrollment and every use.
 
 ## Adapter obligations and acceptance evidence
 
-The v0.5.0 repository contract adds `listMaintenance()`, `countDeliveryKeyReferences()` and
+The operation read repository supplies `listMaintenance()`, `countDeliveryKeyReferences()` and
 `replaceMaintenance()`. Hydrators persist the recorded `sinkCleaned` boolean (false on new operations, never inferred
 for old records), state revision and all existing delivery policy/history. Expected-state writes compare the complete authoritative
 snapshot, original canonical request/version and issuance; only maintenance successors may be written, with revision

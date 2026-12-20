@@ -1,10 +1,9 @@
-# Agent name updates (v0.5.0)
+# Agent name updates
 
-`UpdateAgent` and `UpdateAgentHandler` provide one generic name-only command for consumer-authorized User or Agent
-entry points. This is TASK-00069's package capability, reused by the separate
-[self-service MCP profile Tools](agent-profile-tools.md), not an administrator endpoint, production persistence adapter
-or deployment. See the [current Agent contract](agent-current-contract.md) and
-[integration guide](agent-integration.md) for the surrounding authority and operation model.
+`UpdateAgent` and `UpdateAgentHandler` support name-only updates for consumer-authorized User or Agent entry points.
+The [self-service MCP profile Tools](agent-profile-tools.md) reuse this command; it supplies no administrator route or
+production adapter. See the [current Agent contract](agent-current-contract.md) for persisted authority and the
+[matching tagged guides](../README.md#release-and-installation) for an installed version.
 
 ## Intent, provenance and acknowledgement
 
@@ -12,16 +11,9 @@ The immutable command constructor is `UpdateAgent(AgentUpdateInitiator, AgentId,
 accepts a typed `UserId` or `AgentId`; its type is derived from that identifier, never a separately contradictory
 flag. Its canonical representation is `{type: "user"|"agent", id: UUID}`. The command's required canonical keys
 are `initiator`, `agent_id`, and `name`. `fromArray()` rejects missing required data and unknown initiator types.
-The input name remains raw in the command; the handler normalizes it with `AgentName::fromString()`, the same
-single owner used by provisioning. It trims the [fixed Unicode whitespace set and NUL](agent-integration.md#canonical-request-and-name),
-requires nonempty UTF-8 and at most 120 code points after trimming, preserves case/internal whitespace and performs
-no NFC conversion. U+200B/U+FEFF are not trimmed. Names are neither unique nor revision-checked.
-
-**Intentional breaking pre-v1 rename change (TASK-00113):** rename previously used PHP `trim`. For example,
-`"\u{00A0}Worker\u{3000}"` now renames to `Worker`, and an input containing only those spaces is invalid. This is
-not behavior-preserving cleanup. Provisioning's current marker **2** and exact canonical request bytes are unchanged;
-retained operations keep their original requests and issuance even after rename. No alias, old-name mode or
-consumer migration is provided.
+The command preserves the raw input; the handler applies the [shared `AgentName` rule](agent-integration.md#canonical-request-and-name),
+not PHP `trim`. For example, `"\u{00A0}Worker\u{3000}"` becomes `Worker`; an all-space name is invalid. Names are neither
+unique nor revision-checked. Rename does not change retained canonical request bytes, marker or original issuance.
 
 **Provenance is not authorization.** Protect every dispatch entry point: HTTP, CLI, workers, direct bus calls and
 any direct repository access. Derive the initiator from trusted authenticated context, then apply consumer caller,

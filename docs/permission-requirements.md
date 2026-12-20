@@ -1,12 +1,9 @@
-# Effective portable Permission declarations (Unreleased)
+# Effective portable Permission declarations
 
-TASK-00171 adds pure package metadata. TASK-00176 connects it to existing
-[PSR-15 admission through Slim and Yii 3](http-permission-admission.md#portable-permission-admission-unreleased),
-TASK-00177 connects it to the optional [Symfony native subscriber](symfony-permission-admission.md),
-TASK-00178 connects it to [native Laravel middleware](laravel-permission-admission.md),
-and TASK-00179 connects the optional [CodeIgniter 4 before-filter](codeigniter-permission-admission.md).
-All four paths support Attribute-only protection and explicit route additions across five frameworks. No consumer Attribute,
-framework bootstrap, discovery provider or Feature activation is required. `RequiresAgentPermission` and MCP remain separate.
+Use this metadata for Attribute-only protection or explicit route additions with a
+[selected HTTP Permission adapter](http-permission-admission.md#choose-a-native-adapter). It supplies no consumer
+Attribute, framework bootstrap, discovery provider or Feature activation. `RequiresAgentPermission` and MCP remain
+separate. For an installed version, use the [matching tagged guides](../README.md#release-and-installation).
 
 ## Declare and compose
 

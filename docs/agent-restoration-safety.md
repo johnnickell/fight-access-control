@@ -1,22 +1,16 @@
-# Agent credential-state restoration safety (v0.5.0)
+# Agent credential-state restoration safety
 
-[TASK-00058](../planning/tasks/archive/00058-TASK.md) adds restoration readiness to the existing
-[cohort contract](agent-operation-cohorts.md), plus consumer-bindable M4 scenarios. This is the single
-[current contract](agent-current-contract.md), not an old-format reader, migration engine, restore Command,
-automatic rollback detector or deployment authorization. No production adapter, database, ledger provider or lock
-implementation is selected. Real consumer restoration remains unqualified by the package reference tests.
+These guards cover restoring **storage**, not restoring an Agent account. They extend the
+[cohort contract](agent-operation-cohorts.md) without supplying an old-format reader, migration engine, restore Command
+or automatic rollback detector. The reference tests do not qualify a real restoration tool or storage adapter.
+For an installed version, use the [matching tagged guides](../README.md#release-and-installation).
 
 ## Admission evidence and ownership
 
-Current PHP ownership is `Domain\AccessControl\AgentCredentialOperation` for the root, write/read repositories
-and cohort evidence. Operation readers now inject `AgentCredentialOperationReadRepository`; writers retain
-`AgentCredentialOperationRepository` and their separate UoW. This split changes neither the outcomes below nor
-all-writer connection/incarnation/generation fences. Operational qualification and trusted witness verification
-remain with actual consumer composition, not business-entity flags. See the
-[ownership/composition map](agent-integration.md#operation-ownership-and-readwrite-composition-unreleased).
+The [read and write ports](agent-integration.md#operation-ownership-and-readwrite-composition) are separate;
+actual consumer composition still owns all-writer connection/incarnation/generation fences and trusted witness verification.
 
-`AgentOperationContract` now requires a sixth constructor argument, `?int $reconciledGeneration`, with **no default**.
-The first five arguments retain their meaning. The value comes from the consumer's trusted cohort-admission boundary
+`AgentOperationContract` requires `?int $reconciledGeneration` as its sixth constructor argument, with **no default**. The value comes from the consumer's trusted cohort-admission boundary
 **outside the dataset being restored**; it must equal the positive stored cohort generation. Null (missing, unverified,
 unknown or unavailable evidence), a stale witness, or a restored generation mismatch yields sanitized
 `AgentOperationFailure::UNAVAILABLE`. It is not a new permission, public result field or caller input.

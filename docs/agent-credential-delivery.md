@@ -1,14 +1,9 @@
-# Protected Agent credential delivery (v0.5.0)
+# Protected Agent credential delivery
 
-[TASK-00051](../planning/tasks/archive/00051-TASK.md) implements one complete protected delivery attempt for an operation
-prepared by [provisioning](agent-provisioning-operations.md) or
-[TASK-00048 rotation](agent-rotation-operations.md). It uses [atomic retirement](agent-credential-retirement.md)
-rather than a parallel lifecycle writer. This is package Domain/Application behavior with behavioral in-memory
-composition proof, **not a supported deployable consumer integration**. TASK-00052 now adds
-[discovery and receipt-first restart recovery](agent-delivery-recovery.md); TASK-00053 adds
-[material maintenance](agent-delivery-maintenance.md). [Package restoration](agent-restoration-safety.md) is implemented;
-[current integration guidance](agent-integration.md) retains the separate real consumer qualification gates.
-No production adapter is supplied.
+This is the fixed-sink delivery attempt for an operation prepared by [provisioning](agent-provisioning-operations.md)
+or [rotation](agent-rotation-operations.md). Use [discovery and receipt-first recovery](agent-delivery-recovery.md)
+for scheduled restart recovery and the [integration guide](agent-integration.md) to qualify actual adapters. No
+production adapter is supplied. For an installed release, use the [matching tagged guides](../README.md#release-and-installation).
 
 ## Public composition
 
@@ -201,16 +196,10 @@ New-operation capacity (default 100 pending per scope / 10000 globally, with pro
 by claim/admission/outcome or status. Recovery uses existing reservations and consumes no new issuance capacity.
 Retry counters are bounded; no configuration can disable the lease, deadline, retention or attempt limits.
 
-Lost sink response, failed outcome persistence, expired admission and takeover can repeat staging with the same
-original identity/bytes. This is **at-least-once**, not exactly-once secret disclosure. An uncertain claim/admission
-returns without external effects; an uncertain outcome returns indeterminate even when delivered was actually
-persisted. A later authorized attempt reads recorded completion without rematerialization, or takes a fresh claim
-once due and verifies the same stable sink receipt. TASK-00052 implements
-[bounded scheduler discovery and receipt-first recovery](agent-delivery-recovery.md), including still-current
-admission reconciliation without invocation. After completion, no package path rematerializes that delivery copy;
-receipt verification reports `reconciliation_required` if the recorded receipt or sink material is lost.
-Sink loss after completion
-requires fail-closed reconciliation, not an automatic reissue, rollback to a predecessor or receipt-based activation.
+An uncertain claim or admission returns without external effects; an uncertain outcome is indeterminate even if
+completion was persisted. Follow [receipt-first exact recovery](agent-delivery-recovery.md#receipt-first-exact-recovery)
+for still-current admission, retry after response loss and missing receipt/material. Recovery never rematerializes a
+completed copy or automatically reissues a credential.
 
 ## Evidence and limits
 

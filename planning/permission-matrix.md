@@ -37,6 +37,10 @@ Recommend one Super Admin per installation without enforcing a permanent singlet
 
 ## Agent and Feature administration
 
+Agent soft deletion, account restoration and separate fresh issuance below are target operations, not package
+capabilities. See [current Agent composition](../docs/agent-integration.md#public-composition-map) for checked-out
+services, including active-predecessor rotation. The planned starter grants do not come with those services.
+
 | Operation | Permission | Tier | Starter default | Caller, scope, and surface |
 | --- | --- | --- | --- | --- |
 | Read own Agent profile | `READ_AGENT_PROFILE` | `ADMIN_SAFE` | Agent | Authenticated Agent, own ID and name only; opt-in MCP. |

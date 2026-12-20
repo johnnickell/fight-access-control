@@ -1,10 +1,8 @@
-# Agent delivery discovery and restart recovery (v0.5.0)
+# Agent delivery discovery and restart recovery
 
-[TASK-00052](../planning/tasks/archive/00052-TASK.md) adds authorized bounded discovery and receipt-first recovery to the
-[protected delivery path](agent-credential-delivery.md). It does not issue credentials, rotate, activate enrollment,
-launch an Agent or provide secret retrieval. Maintenance/rewrapping, reusable consumer conformance and restoration
-are implemented by their owning slices; the [integration guide](agent-integration.md) connects them. This package is
-**not a qualified consumer deployment**.
+Use bounded discovery to resume [protected delivery](agent-credential-delivery.md) after restart or lost notification.
+Recovery does not issue, rotate, activate, launch or retrieve a secret. Follow the [integration guide](agent-integration.md)
+to qualify the real adapters; for an installed version, use the [matching tagged guides](../README.md#release-and-installation).
 
 ## Public scheduler composition
 
@@ -17,22 +15,15 @@ selection never supplies those capabilities or grants admission.
 Inject the configured Common `QueryBus`, `AgentCredentialDeliveryService`, a trusted `Clock` and optionally
 `AgentDeliverySchedule` into `AgentDeliveryRecoveryService`. Register `ListDueAgentDeliveries` with its actual
 `ListDueAgentDeliveriesHandler` on that bus; direct-handler injection is removed without a compatibility mode.
-See the unreleased [worker failure boundaries](agent-integration.md#worker-failures) for dynamic result validation and the separate
+See the [worker failure boundaries](agent-integration.md#worker-failures) for dynamic result validation and the separate
 generic-inference ownership. As an authenticated worker with explicit current
 delegation, call `recover(originalScope, registeredDestination)` once per scheduled pass. It selects one batch,
 then calls the actual delivery service once per item. The safe result maps original global delivery IDs to
 `AgentDeliveryResult` values. No process-local queue, event, initiating caller retry, claim token or secret is input.
-Constructing new services after restart does not change recovery authority. Issuance now retains explicit nullable
-typed origin on `AgentCredentialOperation`, independently of optional evidence. Consumer hydration/copies and complete
-expected-state comparisons must preserve its kind/UUID, even through retirement and tombstones. It is not public
-status data or worker authority. Never parse scope labels, substitute the current worker or query audit history to
-recover origin. Optional delivery evidence is now inserted only by the delivery service in its actual outcome
-transaction, including claim-path expiry/exhaustion. Inject its optional last audit repository, not a scheduler
-writer or wrapping transaction. Claims/admissions/polls and unchanged receipt reconciliation add none;
-`nextRunAt()` remains pure. Enabled missing-origin admission fails before send, and configured audit failure cannot
-silently disable evidence or reverse an external effect. See
-[delivery audit composition](agent-credential-delivery.md#optional-atomic-delivery-audit-unreleased) and
-[issuance composition](agent-provisioning-operations.md#optional-atomic-issuance-audit-unreleased).
+Constructing new services after restart does not change recovery authority. Preserve
+[retained issuance provenance](agent-provisioning-operations.md#optional-atomic-issuance-audit-unreleased); never
+substitute the worker's identity. The [delivery service owns outcome audit](agent-credential-delivery.md#optional-atomic-delivery-audit-unreleased).
+The scheduler adds no audit writer or wrapping transaction; `nextRunAt()` remains pure.
 
 Call `nextRunAt()` after the pass (also after a failed pass) to obtain the next bounded polling time. Consumers own
 scheduling, enumeration of their registered scope/destination pairs, worker authentication, concurrency limits and
@@ -50,9 +41,9 @@ same package transitions; consumers must not copy claim, admission, retry or ter
 
 ## Discovery, authority and persistence
 
-`AgentCredentialOperationReadRepository::listDueDeliveries(scope, destination, now, limit)` now returns
+`AgentCredentialOperationReadRepository::listDueDeliveries(scope, destination, now, limit)` returns
 `list<AgentDeliveryWorkView>` selection evidence internally; the handler returns `list<AgentOperationView>`.
-See the unreleased [Query and read-adapter composition](agent-integration.md#operation-ownership-and-readwrite-composition-unreleased).
+See [Query and read-adapter composition](agent-integration.md#operation-ownership-and-readwrite-composition).
 It is an authoritative, bounded, **secret-free projection**, not an entity/material load or write transaction.
 The existing [safe operation representation](agent-operation-status.md) keeps original issuance and recorded
 credential/delivery disposition separate. No receipt, claim token, key version, ciphertext or capability is returned.
@@ -153,23 +144,16 @@ Current consumer activation and each use still need the separate checks in the p
 | Discovery / scheduler batch | 50 | 1–100; query constructor and schedule reject invalid bounds |
 | Poll interval | 30 seconds | 1–3600; `nextRunAt()` is for consumer scheduling, never a sleep or a persisted admission |
 | Work per scheduler pass | At most 50 exact delivery calls | At most configured batch, hard maximum 100; one selection, no refill loop |
-| Claim lease / admission | 60 / 15 seconds | Existing validated `AgentDeliveryPolicy`; admission cannot exceed lease |
-| Retry delay | 30 seconds | Positive and no greater than retention; retry waits for both lease and retry deadline |
-| Retention / attempts | 86400 seconds / 100 attempts | Existing policy limits: at most 604800 seconds / 1000 attempts |
 
-Admission always uses the earliest claim, authorization, policy-admission and original-retention deadline. Polling
-sooner cannot bypass these persisted bounds; polling later does not extend them. A changed schedule cannot extend a
-pinned delivery policy. New-operation admission capacity does not apply to existing discovery, status or recovery.
+The [delivery policy](agent-credential-delivery.md#finite-bounds-and-failure-recovery) owns lease, admission, retry,
+retention and attempt limits. Polling sooner cannot bypass persisted bounds; polling later or changing the schedule
+cannot extend them. New-operation admission capacity does not apply to existing discovery, status or recovery.
 Routine default-only recovery needs neither manual limits configuration nor another human approval. Storage outages
 remain unavailable; no scheduling policy promises recovery while authoritative storage or current authorization is absent.
 
 ## API and verification boundaries
 
-This is the v0.5.0 integration contract. Repository implementations must add `listDueDeliveries`, including its
-pre-limit authoritative reservation exclusion (not the earlier scope/binding/due-only selection); delivery
-authorization must add `authorizeDiscovery`. Sink receipt lookup is optional and explicitly capability-detected.
-The existing delivery result enum adds `reconciliation_required`; consumers must handle it without auto-issuance.
-The opt-in OpenAPI catalog includes the new Query, bounded unpaginated due list, shared safe operation/issuance values
+The opt-in OpenAPI catalog describes the Query, bounded unpaginated due list, shared safe operation/issuance values
 and optional typed JSend envelope. These are value descriptions, not a package endpoint or worker authorization.
 
 - [Discovery tests](../tests/Application/AccessControl/AgentCredentialOperation/QueryHandler/ListDueAgentDeliveriesHandlerTest.php)

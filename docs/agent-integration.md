@@ -1,19 +1,18 @@
 # Integrating the current Agent credential contract
 
-This describes the **checked-out current contract**, including the unreleased operation ownership changes and
-TASK-00182's breaking void-Command/outcome-Query conversion over v0.5.0, not a release receipt, consumer qualification
-or deployment permission.
-Use the [tagged docs](../README.md#release-and-installation) for an installed release. [ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md) permits only the current
-API and persisted model: no legacy Agent adoption, historical reader, conversion/backfill or old-signature stub.
-Do not interpret this guide as permission to reset data.
+Use this guide to compose the **checked-out package**. For an installed version, use the
+[matching release and tagged guides](../README.md#release-and-installation). The
+[current Agent contract](agent-current-contract.md) owns Agent persistence and types. Package composition does not
+qualify a consumer deployment.
 
 ## Planned starter restore and fresh issuance
 
 The [starter API baseline](../planning/starter-api-and-adapters.md#api-route-decisions) separates restoring a soft-deleted
 Agent account from issuing fresh credential authority. Restoring keeps the `AgentId` without reviving old authentication
 material. Fresh issuance requires separate authorization and a new operation ID, then uses the existing delivery and status
-workflow. This is planned account lifecycle composition, not a new mode of `RotateAgentCredential`, which requires an
-active predecessor. It is distinct from the storage restoration safety rules in this guide.
+workflow. Neither account restoration nor fresh issuance for a restored Agent is a current package entry point.
+`RotateAgentCredential` requires an active predecessor. The [storage restoration procedure](agent-restoration-safety.md)
+addresses restoring storage, not an Agent account.
 
 ## Integration order and ownership
 
@@ -47,11 +46,10 @@ active predecessor. It is distinct from the storage restoration safety rules in 
    merely interface names or an asserted capability list.
 5. **Enable bounded scheduled recovery.** Authenticate the worker as itself with explicit current delegation to
    original scopes/destinations. Schedule `AgentDeliveryRecoveryService::recover(scope, destination)` and use
-   `nextRunAt()` for the next pass, including after a failed pass. It selects once and calls actual delivery at most
-   once per selected item; it neither sleeps nor schedules itself. Events may accelerate dispatch but cannot replace
-   scheduled discovery. Selection excludes obsolete slot reservations **before** limiting, across all scopes and
-   binding revisions. Maintenance uses separate keyset pages including obsolete copies. Do not copy lifecycle policy
-   into a consumer queue or create an unbounded refill loop.
+   `nextRunAt()` for the next pass, including after failure. Events can wake a worker but cannot replace
+   [scheduled discovery](agent-delivery-recovery.md#public-scheduler-composition). Do not copy lifecycle policy into
+   a consumer queue. [Maintenance](agent-delivery-maintenance.md#bounded-discovery-retention-and-cleanup) is separate
+   and includes obsolete copies.
 6. **Enable activation/use only after their own qualification.** A claim reserves work, not permission to decrypt.
    A confirmed admission transaction permits a bounded fixed-sink invocation outside every database transaction.
    A separate current-authority transaction acknowledges the exact receipt. Already-admitted late bytes may remain
@@ -86,7 +84,7 @@ secret-bearing work remains synchronous.
 | --- | --- |
 | [Provision](agent-provisioning-operations.md): `ProvisionAgent` / `ProvisionAgentHandler` | Registered void Common Command dispatch; Agent/operation repositories, optional last nullable audit repository, `AgentOperationAuthorization`, generator, authentication/delivery ciphers, Clock, UoW, EventDispatcher, optional limits. Independent authorized `GetAgentOperation` Query supplies original issuance/dispositions. |
 | [Rotate](agent-rotation-operations.md): `RotateAgentCredential` / `RotateAgentCredentialHandler` | Same capabilities and void dispatch; mandatory `authorizeRotation()` fences current scope, original target and destination. Atomic predecessor cancellation/successor/enabled audit; original outcomes come only from independent authorized Query dispatch. |
-| [Rename](agent-name-updates.md): `UpdateAgentHandler` / `UpdateAgent` | Agent repository with mandatory name-only `rename(id, name, now)`, Clock, UoW, EventDispatcher. The clock callback is sampled after writer admission; the repository returns exact persisted time or null for a validated no-op. Typed User/Agent initiator is provenance, not authorization. Current ACTIVE/operation/cohort fences include no-ops; no issuance/cancellation. Void synchronous dispatch; input-derived `{agent_id, name}` acknowledgement only on success. |
+| [Rename](agent-name-updates.md): `UpdateAgentHandler` / `UpdateAgent` | Agent repository with mandatory name-only `rename(id, name, now)`, Clock, UoW, EventDispatcher, optional last nullable audit repository. Use consumer-authorized entry and synchronous void dispatch when acknowledging the change. |
 | [Revoke](agent-credential-retirement.md): `AgentCredentialLifecycleService::revoke(actorId, agentId)` | Agent repository, Clock, UoW, EventDispatcher, optional last nullable audit repository. Omitted/null disables durable audit only. Consumers protect every entry point; the required typed actor ID is provenance only. Repository replacement atomically retires original delivery without key/sink access. |
 | [Status](agent-operation-status.md): `GetAgentOperationHandler` | `AgentCredentialOperationReadRepository` and `AgentOperationAuthorization::authorizeRead()`, before lookup and again with original target before disclosure. No UoW, material access, audit, event or new-work capacity. Safe `AgentOperationView`. |
 | [Deliver](agent-credential-delivery.md): `AgentCredentialDeliveryService::deliver(key, destination, deliveryId)` | Agent/operation repositories, scope and `AgentDeliveryAuthorization`, `AgentDeliveryDecipher`, `AgentCredentialSink`, Clock, UoW, optional `AgentDeliveryPolicy`, optional last nullable `AuditEvidenceRepository`. Enabled meaningful outcomes share their actual transaction and retained originating provenance. Safe `AgentDeliveryResult`; claim, admission and outcome are separate transactions. Optional `AgentCredentialReceiptLookup` avoids unnecessary materialization. |
@@ -94,7 +92,7 @@ secret-bearing work remains synchronous.
 | [Maintain](agent-delivery-maintenance.md): `AgentDeliveryMaintenanceService::rewrap/expire/cleanup` | Operation repository, `AgentMaintenanceAuthorization`, `AgentDeliveryRewrapper`, `AgentCredentialCleanup`, Clock, UoW, optional `AgentMaintenancePolicy`, optional last nullable audit repository. Original key/destination/delivery ID, target key version for rewrap, and optional direct typed User/Agent/System provenance (required for enabled meaningful mutation/effect admission). Safe `AgentMaintenanceResult`. Rewrap is inside a bounded fenced transaction; cleanup invocation is outside transactions between admission and acknowledgement. |
 | [Maintenance reads](agent-delivery-maintenance.md): `ListAgentDeliveryMaintenanceHandler`, `CountAgentDeliveryKeyReferencesHandler` | `AgentCredentialOperationReadRepository`, maintenance authorization and Clock. Secret-free keyset pages and global diagnostic reference counts; no material/claim/commit/events. Zero is not permission to destroy keys. |
 
-### Typed audit provenance (Unreleased, in progress)
+### Typed audit provenance
 
 The [shared replacement](audit-evidence.md) changes `AgentOperationAuthorization::authorize()` and
 `authorizeRotation()` to return explicitly established nullable `UserId|AgentId|SystemId|AnonymousId` originating
@@ -111,7 +109,9 @@ exhaustion; scheduler polling/no-change does not add evidence. See
 Maintenance evidence insertion remains separately owned. Update current consumer mappings/constructors
 directly and qualify the actual shared connection; no compatibility reader, backfill or consumer qualification is supplied.
 
-## Operation ownership and read/write composition (Unreleased)
+<a name="operation-ownership-and-readwrite-composition-unreleased"></a>
+
+## Operation ownership and read/write composition
 
 `Domain\AccessControl\AgentCredentialOperation` is a distinct aggregate inside AccessControl, not a new bounded
 context. The root, `AgentCredentialOperationRepository`, keys/identities, canonical requests, original `AgentIssuance`,
@@ -130,8 +130,7 @@ credential identity, name, authentication and lifecycle facts stay under Agent; 
 handlers plus direct revocation stay with that owner because they create/replace Agent authority atomically with
 operation state.
 
-Before this change every status/scheduler/maintenance reader required the material-bearing `AgentCredentialOperationRepository`.
-Now the independent `AgentCredentialOperationReadRepository` exposes only `getStatusByKey`, `listDueDeliveries`,
+The independent `AgentCredentialOperationReadRepository` exposes only `getStatusByKey`, `listDueDeliveries`,
 `listMaintenance`, `countDeliveryKeyReferences` and the read-only cohort observation `getOperationContract`.
 It does not extend the write repository. Both work reads return `AgentDeliveryWorkView` from one coherent metadata
 snapshot: safe original status, copy presence, next due time, pinned retention, cleanup acknowledgement and current
@@ -192,20 +191,6 @@ $queryRouter->registerHandler(GetAgentOperationHandler::queryRegistration(), $ge
 $queryBus = new RoutingQueryBus($queryRouter);
 ```
 
-Repositories persist the complete current operation: canonical request/marker, original issuance and dispositions,
-state revision, protected copy/key version, pinned policy, attempt token/fence/lease/admission, retry/failure history,
-receipt and `sinkCleaned`. Hydration supplies recorded state, not defaults that reset completed work. Scoped keys and
-global delivery IDs are unique. Agent credential revision starts at **0**; destination revisions/write order and
-Permission-assignment revisions are positive. [Validated Agent hydration](agent-current-contract.md) never generates
-issuance. Every lifecycle replacement validates the exact successor and original-operation correlation, including
-non-HTTP/direct writes. No current path may bypass cancellation because an old recovery marker is absent.
-
-The [name-only writer](agent-name-updates.md#name-only-persistence-and-concurrency) shares these Agent/cohort fences
-with lifecycle and Permission writes. It loads current ACTIVE state rather than accepting a stale whole-Agent
-successor, preserves exact operation correlation, and rejects missing/inactive authority even for no-ops. Protect
-all generic `UpdateAgent` dispatch paths, including direct bus calls; the initiator is trusted provenance only.
-No MCP tool or administrator route is provided by that handler.
-
 Concrete sensitive parameters and UoW callbacks must be redacted; interface attributes are not inherited. Qualify
 actual logging/exception adapters with argument capture enabled, following the
 [retirement trace contract](agent-credential-retirement.md#composition-and-atomic-cancellation). Never log provider
@@ -256,8 +241,10 @@ and U+FEFF, with no Unicode normalization.
 
 ## Operation hydration and wire types
 
-Persist and hydrate the complete original key/request/issuance, pinned policy, claim and authority epochs, deadlines,
-receipt/retry/failure history, material references and cleanup evidence. Defaults are for new work, not stored-state
+Persist and hydrate the complete original key, canonical request/marker, issuance and dispositions, state revision,
+protected copy/key version, pinned policy, attempt token/fence/lease/admission, authority epochs and deadlines,
+receipt/retry/failure history and `sinkCleaned`. Scoped keys and global delivery IDs are unique. Agent credential
+revision starts at **0**; destination binding revisions and write order are positive. Defaults are for new work, not stored-state
 repair. Reject inconsistent snapshots or successors; do not reset fences, rewrite canonical data or recreate lost
 material. Resolution checks original issuance correlation as well as canonical bytes. A delivered snapshot without
 its receipt needs reconciliation, not a fresh delivery. `AgentIssuance::toArray()` is the exact cipher-associated
@@ -318,14 +305,9 @@ package command and cannot be promised during storage, scheduling or authorizati
 
 ## Restoration and consumer evidence handoff
 
-Prefer forward repair. For controlled same-contract restoration, close independent admission **before** replacing
-storage, quiesce all writers and drain/fence admitted calls. Preserve independent original operation/audit history,
-receipts, tombstones, destination high-water and authority/key state. Reconcile exact bindings for the live storage
-incarnation under exclusion; missing, uncertain or mismatched evidence means hold/unavailable, not guessed absence.
-Advance generation and attest it only after verification, then requalify and resume narrowly. Never reset order or
-reuse a generation to avoid stale-acknowledgement rejection. Full abort/resume requirements and mandatory real-tool
-rehearsals are in [restoration safety](agent-restoration-safety.md#consumer-owned-stop-reconcile-and-resume-procedure).
-The package cannot detect arbitrary physical rollback, authenticate an adapter's witness or stop a bypassing binary.
+Follow the [storage stop, reconcile and resume procedure](agent-restoration-safety.md#consumer-owned-stop-reconcile-and-resume-procedure)
+before restoring or admitting restored storage. That procedure owns the independent evidence, generation and
+abort/resume rules. It is not the planned Agent account restore operation.
 
 Before support, bind [issuance recovery](../tests/Application/AccessControl/Agent/Credential/IssuanceRecoveryConformance.php)
 and [delivery lifecycle](../tests/Application/AccessControl/AgentCredentialOperation/Delivery/DeliveryLifecycleConformance.php)
