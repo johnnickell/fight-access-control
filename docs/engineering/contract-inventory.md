@@ -95,11 +95,11 @@ same-candidate owner fragments into one records list before submission. Omitted 
 never converts them to unchanged, evaluates linked proof, awards independent acceptance or marks the overall audit
 complete. TASK-00152 owns final integrated reconciliation, not this structural foundation.
 
-Keep detailed inventories, judgments and diagnostics in ignored task-owned evidence. This development foundation
-requires no correction-batch brief because it supplies no production semantic judgment. Actual correction/review
-owners must obtain their applicable authorized private criteria before judging affected contracts. Public absence
-is not evidence of a missing brief. Never copy restricted criteria, credentials, runtime secrets or private findings
-into tracked configuration, public logs or PR prose. Review detailed artifacts before any authorized disclosure.
+Keep detailed inventories, judgments and diagnostics in ignored task-owned evidence. Structural inventory
+is not semantic correction or review; no correction-batch brief is needed for inventory. For affected semantic
+work, follow the [correction-batch entry](../../planning/tasks/archive/00077-TASK.md#what-to-build). Never copy
+restricted criteria, credentials, runtime secrets or private findings into tracked configuration, public logs
+or PR prose. Review detailed artifacts before any authorized disclosure.
 
 ## Explicit tooling qualification
 

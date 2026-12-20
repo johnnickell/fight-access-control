@@ -7,9 +7,9 @@ provided under the repository's [MIT License](LICENSE).
 ## Before changing code
 
 Start with [AGENTS.md](AGENTS.md) and its routing entry; [CLAUDE.md](CLAUDE.md) forwards to the same authority.
-For execution, read the [project profile](planning/agents/project-profile.md), [domain glossary](GLOSSARY.md),
-relevant composition guides and applicable [ADRs](planning/adr/README.md), and the selected accepted TASK under
-[planning/](planning/README.md), including actual blockers and required private inputs. A public summary is not a substitute for a required maintainer brief.
+For execution, read the selected accepted TASK and its blockers under [planning/](planning/README.md), then
+inspect current source and follow the relevant standards and guides linked from `AGENTS.md`. The project
+profile is a reference for local bindings and exceptions, not a required first read.
 
 With optional Fight Agent OS/Pi tooling, `/skill:next` recommends and stops; explicitly invoke
 `/skill:build TASK-NNNNN` for the selected approved TASK, substituting its actual ID. Build coordinates work,
@@ -26,13 +26,12 @@ Use Git Flow:
 - `feature/task-NNNNN-<slug>` branches from `develop` and returns through review; preserve an authorized existing TASK branch.
 - Never commit feature work directly to `develop` or `main`.
 
-Keep each effort isolated in its assigned branch and selected checkout. Reuse a TASK checkout choice already
-made; otherwise resolve main checkout versus isolated worktree before implementation. Follow the
-[sibling allocation rule](docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work) for new isolated checkouts
-and keep existing registrations where they are. Save TASK logs and handoffs in the
-[canonical run](docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery), outside disposable source.
-`.runs/` is gitignored and must never be staged.
-Preserve unrelated changes and do not copy consumer implementations into this library.
+Fresh Build or Work defaults to registered isolation. Honor an explicit registered checkout (including main
+only if explicitly selected) and resume the exact existing run rather than allocating again. Follow
+[Delivery](docs/engineering/standards/Delivery.md#worktree-and-resource-ownership) to verify ownership and
+conflicts, record intended ownership before allocation and record actual PR/resource identities as they exist.
+Do not fall back to main. Save logs and handoffs in the [canonical ignored run](docs/engineering/LOCAL_TOOLING.md#run-evidence-and-recovery),
+not in disposable source or the commit. Preserve unrelated changes; do not copy consumer implementations here.
 
 ## Package PHP runtime
 
@@ -96,7 +95,7 @@ section or link to its historical snapshot, as appropriate.
 
 ## Quality and review
 
-Use the repository-owned `./bin/*` wrappers. Run focused tests while iterating, then run `./bin/build`.
+Use the repository-owned `./bin/*` wrappers. Run focused checks while iterating and apply the local gate below.
 
 `./bin/build` is the canonical local completion gate and validates planning before running or reusing the
 application checks. Its default PHPUnit/native/OpenAPI workload uses a bounded
@@ -136,11 +135,6 @@ with Slim/Yii 3 qualification. Include adapters in normal style/static-analysis/
 keep native dependencies optional and registration explicit. Do not add framework integration, persistence or other
 capabilities outside the active TASK. Report security concerns using [SECURITY.md](SECURITY.md), never through a public issue.
 
-Code changes, commits, pushes, pull requests, visibility changes, merge, version tags, Packagist publication,
-releases and deployment remain distinct effects. Record authority for each; one explicit invocation may delegate
-several. Planning approval or a recommendation grants no publication authority. Explicit Build delegates its
-owned commits, non-force push and open-PR publication, not PR approval/merge, force push, release, deployment,
-unrelated work or restricted disclosure. Resolve genuinely missing prerequisites without repeating existing grants.
-Signed library releases retain their [separate controls](docs/engineering/standards/Delivery.md#signed-library-releases).
-Follow the [release runbook](docs/releasing.md) for the complete version inventory, README/Changelog preflight,
-exact-commit certification and publication reconciliation; never globally replace historical version references.
+Follow [Delivery's authority rules](docs/engineering/standards/Delivery.md#workflow-authority) before commits,
+publication or other external effects. Use the [release runbook](docs/releasing.md) only for separately
+authorized library releases; never globally replace historical version references.

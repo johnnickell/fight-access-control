@@ -31,7 +31,8 @@ ingress, custom DNS, certificate enrollment, database migrations or imported mai
 
 ### Allocate or resume isolated work
 
-Keep the operator's explicit checkout and any eligible existing registration. Only new allocations use the
+Apply [Delivery's checkout and ownership rules](standards/Delivery.md#worktree-and-resource-ownership).
+Only new allocations use the
 `.config/fight-worktree-layout` declaration (`sibling-v1`). These paths are relative to the parent of canonical main:
 
 | Path | What belongs there |
@@ -40,8 +41,8 @@ Keep the operator's explicit checkout and any eligible existing registration. On
 | `.worktrees/<main-basename>/runtime/<compose-project>/` | Private locator, generated Compose configuration, focused PHP admission and disposable cache/reports |
 | `<main>/.runs/` | Existing workflow coordination, locks, handoffs, independent reports and task-owned scratch |
 
-Use the [provider's allocation procedure](../../planning/agents/project-profile.md#agent-os-workflow-binding)
-with the exact new source path. For manual preparation, verify path vacancy, branch and effective Worktrunk
+With Agent OS, use its owning workflow's allocation procedure with the exact new source path. For manual
+preparation, verify path vacancy, branch and effective Worktrunk
 startup hooks, then run `wt -C "$main" switch --create "$branch" --base develop --path "$checkout" --no-cd`
 with those verified values. Do not set a global path template or silently fall back to main. Verify the returned
 Git registration, branch and OID before preparing the runtime.
@@ -136,8 +137,8 @@ separate `land/` tree.
 
 ### Adopt a compatible provider
 
-Use the [provider resolution rules](../../planning/agents/project-profile.md#provider-resolution-and-target-substitutions).
-In the selected Agent OS provider, read `harness/pi/WORKFLOW.md` (Safe-boundary adoption and Direct qualification)
+For an explicitly selected [Agent OS adoption](../../planning/agents/project-profile.md#agent-os-workflow-binding),
+resolve tooling using the provider's own instructions. In that provider, read `harness/pi/WORKFLOW.md` (Safe-boundary adoption and Direct qualification)
 and `harness/pi/README.md` (Install). Use a reviewed release with canonical TASK evidence and the `sibling-v1`
 layout, and update the matching Harness and shared skills together. Qualify a private copy with the installed
 Pi SDK and provider's native Build/Sync probes before choosing it for new sessions. The merged provider pilot

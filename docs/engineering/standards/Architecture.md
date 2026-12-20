@@ -2,7 +2,9 @@
 
 Use DDD and ports and adapters with the direction `Adapter → Application → Domain`. Domain owns business concepts and invariants. Application coordinates use cases through Domain/Application interfaces. Adapters implement infrastructure and presentation. Keep framework dependencies within the project's explicitly permitted boundaries; use its dependency checker rather than inventing a second layer map.
 
-Read and maintain the root [GLOSSARY.md](../../../GLOSSARY.md) for domain language only. Read the relevant composition guides and [project profile](../../../planning/agents/project-profile.md) for aggregate responsibilities and state transitions, and applicable [ADRs](../../../planning/adr/README.md) for accepted decisions. A domain concept belongs with the object holding its knowledge even on its first use. Repeated logic appearing more than three times may suggest extraction; this is a design signal, not a numeric rule.
+Read and maintain the root [GLOSSARY.md](../../../GLOSSARY.md) for domain language only. Read the relevant
+[composition guides](../../../planning/agents/domain.md#capability-contracts) for aggregate responsibilities
+and state transitions, and applicable [ADRs](../../../planning/adr/README.md) for accepted decisions. A domain concept belongs with the object holding its knowledge even on its first use. Repeated logic appearing more than three times may suggest extraction; this is a design signal, not a numeric rule.
 
 ```php
 if (!$user->canLogIn()) {
@@ -24,8 +26,8 @@ Prefer capability interfaces and dependency injection for testable business coor
 
 Apply this section when placing or moving a type, selecting an inward dependency, or reviewing a namespace.
 It codifies [EPIC-00015](../../../planning/epics/archive/00015-EPIC.md)'s approved target, not certification of existing
-source. The [profile](../../../planning/agents/project-profile.md#package-boundary-and-contracts) records current
-implementation and follow-up owners. Existing code is evidence, not an exception by precedent.
+source. Use the [domain lookup](../../../planning/agents/domain.md) to find owning composition guides and verify
+current implementation in source. Existing code is evidence, not an exception by precedent.
 
 ### Domain: aggregate knowledge first
 
@@ -120,7 +122,7 @@ tombstones, generations, ordering, writer fences and restoration safety. Apply
 [ADR 0011](../../../planning/adr/0011-pre-v1-current-contract-only.md): remove obsolete AccessControl APIs directly
 when their replacement is implemented, without aliases, historical readers or migration/backfill machinery.
 Do not confuse those removals with permission to weaken current safety. Success facts follow confirmed commit;
-uncertainty and Agent issuance's scoped publication policy remain distinct under the profile. TASK-00182's Work candidate now replaces the direct issuance services/results with registered void Commands and
+uncertainty and Agent issuance's scoped publication policy remain distinct under the [operation outcome contract](../../operation-outcomes.md). TASK-00182's Work candidate now replaces the direct issuance services/results with registered void Commands and
 independent authorized outcome Queries. The returned-warning caller contract is removed; the guarantee that
 publication failure cannot hide committed issuance remains. Independent acceptance is separate.
 EPIC-00017's covered owners use optional nullable audit storage. Enabled evidence remains atomic;

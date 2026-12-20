@@ -1,26 +1,36 @@
 # Runtime and delivery
 
-Read the current project profile, Git state, runbooks, and owning commands. Treat recorded environments and command examples as leads to verify. Existing project deviations remain explicit until deliberately migrated.
+Check current Git state and the runbook and commands for the intended effect. Consult the relevant
+[project binding](../../../planning/agents/project-profile.md) for local exceptions, not as mandatory intake.
 
 ## Workflow authority
 
 Implementation, independent assessment, publication, merge, release and deployment are distinct effects, but a
-single explicit invocation may delegate multiple effects. Apply the target's
-[workflow binding](../../../planning/agents/project-profile.md#agent-os-workflow-binding): explicit Build includes
-owned commits, non-force push and open-PR delivery through its delegated roles, without renewed approval for those
-effects. A recommendation, planning approval or ordinary edit does not. Missing prerequisites hold the affected
-action; merge, PR approval, force push, release, deployment, unrelated work and restricted disclosure remain outside
-Build. Individual stages keep their narrower responsibilities. Signed-release controls below are unchanged.
+single explicit invocation may delegate multiple effects. Explicit Build delegates Work, independent Review,
+applicable QA and Land, including owned commits, non-force push and open-PR delivery, without renewed approval
+for those effects. Standalone Work stops at the local commit and independent review handoff. A recommendation,
+planning approval or ordinary edit does not authorize publication. Missing prerequisites hold only the affected
+action. PR approval, merge, force push, release, deployment, unrelated work and restricted disclosure remain
+outside Build. Individual stages keep their narrower responsibilities.
 
 ## Worktree and resource ownership
 
-Before implementation, ask John to choose the main checkout or an isolated worktree with extra runtime resources; reuse a choice already made for this TASK. Main checkout still uses the appropriate feature/patch branch. Do not overwrite unrelated dirty work. If the selected checkout cannot safely host the work, explain the conflict and resolve the affected choice.
+Fresh Build or Work uses an eligible registered isolated TASK checkout or allocates one using the
+[local layout](../LOCAL_TOOLING.md#allocate-or-resume-isolated-work). Honor an explicit registered checkout
+selection, including canonical main only when explicitly selected. Main still uses the appropriate feature or
+patch branch. For continuation, use the [exact existing run](../LOCAL_TOOLING.md#run-evidence-and-recovery)
+and its original checkout identity, not a fresh allocation. Never fall back to main.
 
-Use the [target's worktree layout](../LOCAL_TOOLING.md#allocate-or-resume-isolated-work) for isolated source and
-runtime. Keep reusable notes, handoffs and other workflow evidence under canonical `.runs/` when cleaning an
-environment. Durable requirements and outcomes belong in planning records.
+Before allocation or changes, verify repository, remote, Git common directory, registered paths, branch/base,
+working-tree status and active ownership. Check the intended path, run and needed resources for conflicting
+writers or allocations. A clean tree alone does not prove exclusive ownership. If ownership is ambiguous, the
+checkout is unsafe or allocation fails, hold the affected work with the actual conflict; preserve unrelated edits.
 
-Record TASK, repo, branch/base/PR, checkout path, owned containers/volumes/routes, URLs, creation evidence, cleanup commands, and retention requests before allocating resources. Libraries may need no persistent HTTP runtime. Do not provision one just to satisfy a checklist.
+Record intended ownership before allocation in the canonical ignored run: TASK, repository, branch/base,
+checkout path, intended PR destination and needed resource scope, including any retention limits. Record the
+actual registration and resource identities, URLs, creation evidence and cleanup locators once observed; record
+the verified PR once it exists, not a predicted number. Do not provision persistent runtime just to fill a
+checklist. Keep handoffs and logs in `.runs/`; durable requirements and outcomes belong in planning records.
 
 Where the target actually needs shared application infrastructure, use the shared LocalDevelopment project's
 documented enrollment and worktree procedures. AccessControl's isolated package Docker wrappers require no
