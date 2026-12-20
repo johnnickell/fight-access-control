@@ -9,15 +9,15 @@ The ten canonical standards below are copied into this checkout for self-contain
 | Standard | Source SHA-256 | Installed SHA-256 |
 | --- | --- | --- |
 | [Architecture](standards/Architecture.md) | `3937a128e280f93bb9eece8dea9f612f02a63fdd79bd0f7d63b41a167e190980` | `a9677ac7e44cc1a1119403e63e908c30c1a71ae43e581576750ded3ce0c4a38f` |
-| [Delivery](standards/Delivery.md) | `f846b7dbb8977d7ef195cdbd339ce91a1632691a7664455ebdd2067de4ad925e` | `e39a49d2556743e1618e584fe2cc99a65fd2fa63f8cc5ce6546534a00585d33f` |
+| [Delivery](standards/Delivery.md) | `f846b7dbb8977d7ef195cdbd339ce91a1632691a7664455ebdd2067de4ad925e` | `b6ed7e19d2064523b4c5e32630c45dedb04196ec7f828a022b544e790a8a4afa` |
 | [Frontend](standards/Frontend.md) | `236d9fae3bd94af3a22b6158953979be04c0c8e388f62d56461579d58e9eb8ec` | `236d9fae3bd94af3a22b6158953979be04c0c8e388f62d56461579d58e9eb8ec` |
 | [Governance](standards/Governance.md) | `b15f5ccc7804f0c3a7745aa0d7ba9f200c24f7652e81883217ae80aa7e37b81d` | `d9843d7aaae83a74d04d1e7a4f0aa4cd17654431b6cebca119ca09f72236bdc6` |
 | [HTTP](standards/HTTP.md) | `456f7161f08bdd23063bab934ba9a26fb178f0e1ad35e0d898255dd9702626c9` | `456f7161f08bdd23063bab934ba9a26fb178f0e1ad35e0d898255dd9702626c9` |
 | [Naming](standards/Naming.md) | `783c67a53b62f9a1576a3a0c00a6438f1b6c40b0df84f268874689b715e74907` | `bf99eba3569eb7d0a3defc053bf209614fe41798715f29fbbbce262436f348dd` |
 | [PHP](standards/PHP.md) | `b102071e4939424796e4edc20d0b46373210634189c8f024038214e0e18cf623` | `8c948208cc882f1d14db436a954187fb63c58256dca6e31c68df56708d508a2b` |
 | [Planning](standards/Planning.md) | `616c8e3a793e200747a98b9b918ed921ac17708f4e08b0925a94bd04a79a1bd1` | `ec87830d1037e31aa2c4b3af537b1628e18ea1693da428c851ed2996a1c9777d` |
-| [Review](standards/Review.md) | `46b53d075a5cae328391eb57d645404c3fb55bc76aee461def94aa123f04ea35` | `d9b77bb05bc04176f323a6c86cd1af76eb4edf76ddec3cd1df01a5ba86e4bfd5` |
-| [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `f74e95a5e7f0fd3f9590184aa2f427f00fd41ee3fb2e0ce8f8e96e4195b066b3` |
+| [Review](standards/Review.md) | `46b53d075a5cae328391eb57d645404c3fb55bc76aee461def94aa123f04ea35` | `912303e69da5731421566ba37632fc0a6ac5bfe8755710bf9a384e1a16928ee0` |
+| [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `ae3c10f1c9b64fd132ff8ec91e3dffb5fd356889baf34a451d72d90d527475ba` |
 
 ## Link transformations
 

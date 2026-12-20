@@ -37,9 +37,8 @@ loopback. Compose health is not proof of a consumer or browser journey.
 
 ## Focused PHP commands
 
-Run just the wrapper you need, for example `./bin/exec php --version`, `./bin/phpunit --no-coverage PATH`,
-`./bin/deptrac` or `./bin/composer update --no-interaction --prefer-dist --no-progress` for deliberate
-manual dependency resolution. [Testing](standards/Testing.md#gate-boundaries) decides when focused proof is
+Run just the wrapper you need, for example `./bin/exec php --version`, `./bin/phpunit --no-coverage PATH`
+or `./bin/deptrac`. [Testing](standards/Testing.md#gate-boundaries) decides when focused proof is
 sufficient and when to run `./bin/build`; do not preinstall dependencies or rerun its phases on autopilot.
 
 A cold focused invocation prepares and starts the selected `php` service. On later calls
@@ -51,6 +50,11 @@ The private focused admission record is not a gate receipt or an upstream image 
 `./bin/up --worktree /absolute/registered/path` for an explicit image refresh. `--build-only` prepares images
 without starting the stack; without a selector it targets main. Consumer web runtimes and
 [release images](../releasing.md) have separate owners and checks.
+
+For deliberate manual dependency resolution, use `./bin/composer update --no-interaction --prefer-dist --no-progress`.
+[`bin/composer`](../../bin/composer) uses `--build-only` for the current checkout, then runs Composer once in a
+container that is removed on exit (`compose run --rm --no-deps`). It does not start the persistent `php` service
+or create the focused admission record.
 
 ## Two caches with different lifetimes
 
