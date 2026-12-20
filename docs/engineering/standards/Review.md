@@ -19,7 +19,10 @@ Map every acceptance criterion to changed behavior, tests, and fresh evidence. I
 - success, rejection, failure, side effects, and transaction behavior where relevant;
 - fresh check results, counts, warnings, skips, and limitations.
 
-Mark inapplicable areas briefly with a reason. Test unsupported claims at the narrowest useful boundary. For the canonical gate, verify the builder's complete saved result and tested-content mapping under [Testing](Testing.md); request missing evidence rather than rerunning the full build unless John explicitly asks. Apply Testing's documentation-only evidence-reuse rule where appropriate. Do not fix implementation or change planning status while reviewing.
+Mark inapplicable areas briefly with a reason. Test unsupported claims at the narrowest useful boundary.
+Apply Testing's [receipt and reuse rules](Testing.md#local-proof-and-private-repositories) to the reviewed
+content and keep [hosted observations](Testing.md#hosted-checks) separate from the verdict. Do not fix
+implementation or change planning status while reviewing.
 
 ## Findings and verdict
 

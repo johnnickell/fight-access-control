@@ -35,26 +35,10 @@ not in disposable source or the commit. Preserve unrelated changes; do not copy 
 
 ## Package PHP runtime
 
-[Local tooling](docs/engineering/LOCAL_TOOLING.md#two-caches-with-different-lifetimes) owns build preparation,
-cache admission and runtime details. A normal `./bin/build` validates planning freshly, then either reuses qualifying
-application evidence or prepares and executes the full gate. `./bin/build --force` requests fresh application execution.
-A cache hit skips preparation; report retained application evidence separately from fresh checks.
-
-On a cache miss, preparation refreshes the image, verifies the actual runtime before mounted package work and resolves
-dependencies. Focused Docker wrappers retain their runtime admission; they are not a cache or security-floor bypass.
-The supported CLI line is stable PHP 8.5, minimum 8.5.14. Refresh or admission failure stops execution without a silent
-offline fallback. Restore the failed prerequisite before retrying. Consumer Composer requirements and separately
-controlled release image inputs are unchanged.
-
-When changing these wrappers, qualify them directly with the native commands in
-[local tooling](docs/engineering/LOCAL_TOOLING.md): prepare the explicit isolated checkout, inspect the actual
-image admission, exercise the focused command, then run the complete `./bin/build` gate. Verify rejection
-before mounted package work when refresh or admission fails. The obsolete Docker-double harness has been
-removed because it modeled the superseded container-run interface.
-
-This check covers only the package's local CLI build runtime. Consumers must independently assess and patch their
-web-serving PHP-FPM/Apache/other runtimes and perform required service restarts through their own procedures.
-A local CLI pass is neither consumer remediation nor proof of exploitability or compromise.
+Use [Local Tooling](docs/engineering/LOCAL_TOOLING.md#focused-php-commands) for isolated runtime setup,
+focused commands and wrapper qualification. Use [Testing](docs/engineering/standards/Testing.md#gate-boundaries)
+to select the required checks. Package CLI evidence does not qualify a consumer's web runtime; consumers
+assess and update their own runtime and restart services through their own procedures.
 
 ## Consumer documentation site
 
@@ -95,17 +79,9 @@ section or link to its historical snapshot, as appropriate.
 
 ## Quality and review
 
-Use the repository-owned `./bin/*` wrappers. Run focused checks while iterating and apply the local gate below.
-
-`./bin/build` is the canonical local completion gate and validates planning before running or reusing the
-application checks. Its default PHPUnit/native/OpenAPI workload uses a bounded
-512 MiB PHP memory limit, like PHPStan; all suites, fail-on-skipped and exact statement coverage remain mandatory.
-Documentation-only follow-ups may retain a prior full pass
-only under [Testing's verified evidence-reuse rule](docs/engineering/standards/Testing.md#reusing-a-full-gate-result-after-documentation-only-follow-ups),
-with current targeted checks and a complete log/exit/content mapping. Hosted CI resolves latest-compatible Composer
-dependencies and calls the same `./bin/quality` gate; it does not maintain a second checklist. Follow
-[Testing's hosted-check policy](docs/engineering/standards/Testing.md#gate-boundaries); do not infer a new hosted
-requirement from public visibility or a workflow file. Builders do not monitor CI unless explicitly required/authorized.
+Use the repository-owned `./bin/*` wrappers. Follow Testing for [gate selection](docs/engineering/standards/Testing.md#gate-boundaries),
+[receipt and reuse rules](docs/engineering/standards/Testing.md#local-proof-and-private-repositories), and
+[hosted checks](docs/engineering/standards/Testing.md#hosted-checks).
 
 For type-contract work, run `./bin/type-contracts` during iteration and follow the
 [fixture guide](docs/type-contracts.md) to register exact positive inference and expected-negative diagnostics.
@@ -120,14 +96,6 @@ naming, spacing, arrays, and documentation checks; do not copy Fight Common snif
 Production declaration/contract changes also reconcile the required [structural ownership inventory](docs/engineering/contract-inventory.md).
 Its compact fingerprints run in `bin/quality`; detailed candidate evidence stays ignored and pending semantic judgments
 remain with the existing correction owners. Qualify changes to the inventory tool separately from product PHPUnit.
-
-The repository has no pre-commit or pre-push build hook. Run and retain the required local gate evidence through
-implementation and review; committing does not run the build again or establish verification by itself. A failing
-required gate still blocks a completed handoff.
-
-If an existing clone has the former repository hook path configured, check `git config --local --get core.hooksPath`.
-When it is exactly `.githooks`, remove that obsolete setting with `git config --local --unset core.hooksPath`.
-Preserve any differently configured or independently managed hooks.
 
 Keep Domain/Application framework-neutral with dependency direction `Adapter → Application → Domain`.
 The approved capability-first optional Adapter boundary has [PSR-15 Permission admission](docs/http-permission-admission.md)
