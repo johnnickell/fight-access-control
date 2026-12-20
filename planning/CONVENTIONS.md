@@ -102,7 +102,7 @@ No force/prune, shared shutdown, suppressed cleanup errors or guessed success.
       agents/           Focused project guidance
       epics/            Business destinations
       tickets/          Related use cases and requirements
-      tasks/            Executable vertical slices and generated Board/index
+      tasks/            Executable vertical slices and generated Board
       wayfinder/        Pre-implementation maps, decision tickets, and research
       ROADMAP.md        Strategy plus generated EPIC status projection
       MIGRATION.md      Historic PRD/Ticket identity map
@@ -210,8 +210,10 @@ checkout without local work or a dependency tree; never apply an archive to live
 
 ## Generated planning views
 
-Record frontmatter is canonical. The TASK index and Board, EPIC/TICKET child lists and Roadmap record-status
-projection are generated. Roadmap strategy is authored. After a planning-record edit, run
+Record frontmatter is canonical. The [Task Board](tasks/BOARD.md) is the only generated portfolio-wide
+TASK listing. The [Tasks README](tasks/README.md) is a navigation page, not a generated view. EPIC/TICKET
+indexes and child lists, as well as the Roadmap record-status projection, are also generated. Roadmap strategy
+is authored. After a planning-record edit, run
 `./bin/planning-check --write` to close eligible parents and regenerate the views. Then validate. If
 `./bin/build` is the applicable gate, its fresh planning phase supplies that validation; otherwise run
 `./bin/planning-check` directly.
