@@ -97,12 +97,15 @@ No-op commits validation without writes or a success fact. Invalid names reject 
 Pre-commit persistence or commit failure rolls back. Ordinary `CommandFailedEvent` retains the original safe command
 and constant `Agent update failed.` text under the [operation-outcome contract](operation-outcomes.md);
 the original throwable rethrows even if failure notification also throws. Consumers sanitize
-storage errors at their response/log boundary. Post-commit event failure reports failure but leaves the rename
-committed; do not claim rollback, event delivery or a success acknowledgement. Retrying rereads current state: if
-already unchanged it produces no duplicate name fact. There is no outbox/reliable event replay. The scoped issuance
-warning exception for provision/rotation does **not** apply to rename. Uncertain commit is not proof of rollback;
-reconcile from current authoritative state under current authorization, without claiming which concurrent request
-won from a missing event.
+storage errors at their response/log boundary. If publication fails after a confirmed commit, the rename stays
+committed. The handler attempts failure notification and rethrows the original publication failure. Do not claim
+rollback, event delivery or a success acknowledgement. Retrying rereads current state: if already unchanged it
+produces no duplicate name fact.
+There is no outbox/reliable event replay. For provision and rotation, see
+[retained keys and outcome handling](agent-integration.md#retained-keys-and-outcome-handling).
+
+Uncertain commit is not proof of rollback; reconcile from current authoritative state under current authorization,
+without claiming which concurrent request won from a missing event.
 
 <a name="optional-atomic-name-change-audit-unreleased"></a>
 

@@ -43,8 +43,8 @@ repository behind a caller-selected secret endpoint. Unsupported composition mus
 Use the existing [authorized status query](agent-operation-status.md) for a secret-free durable snapshot. A result
 never returns a credential, ciphertext, key version/path, receipt, claim token, exception or decryption handle.
 The original TASK-00051 slice introduces no DTOs or optional delivery event. TASK-00052 adds the bounded discovery
-Query; confirmed operation state remains the fact, not event delivery. TASK-00182's issuance/rotation confirmed-commit publication-containment
-exception is not extended; those Commands return void and expose no publication warnings.
+Query; confirmed operation state remains the fact, not event delivery. For provision and rotation publication
+failures, see [retained keys and outcome handling](agent-integration.md#retained-keys-and-outcome-handling).
 
 <a name="optional-atomic-delivery-audit-unreleased"></a>
 
