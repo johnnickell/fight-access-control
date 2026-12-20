@@ -34,7 +34,9 @@ The consumer composition root constructs `ProvisionAgentHandler` with `AgentRepo
 `AgentOperationLimits`, and optional last nullable `AuditEvidenceRepository`. Omitted/null deliberately disables durable
 audit; a configured writer failure never disables it. Limits retain their defaults.
 
-### Optional atomic issuance audit (Unreleased)
+<a name="optional-atomic-issuance-audit-unreleased"></a>
+
+### Optional atomic issuance audit
 
 Both issuance handlers admit non-null originating provenance before the first enabled mutation. Disabled audit and
 pure original-key resolution need no audit-only identity. Supplied origin is retained even when audit is disabled;

@@ -66,7 +66,9 @@ Agent/credential tuple, destination binding/write order and issuance time. It re
 successor's secret or metadata. Already-retired credential transitions reject; stale whole-record writes lose.
 `retireMaterial()` also advances the revision, so cleanup cannot leave old delivery snapshots writable.
 
-## Optional atomic revocation audit (Unreleased)
+<a name="optional-atomic-revocation-audit-unreleased"></a>
+
+## Optional atomic revocation audit
 
 Construct the current service with `AgentRepository`, `Clock`, `TransactionalUnitOfWork`, `EventDispatcher`, then
 optional last nullable `AuditEvidenceRepository`. For example:

@@ -7,7 +7,9 @@ plaintext retrieval API or physical key-destruction command. Follow the [worker 
 and [consumer qualification](agent-integration.md#restoration-and-consumer-evidence-handoff), or use the
 [matching tagged guides](../README.md#release-and-installation) for an installed version.
 
-## Optional atomic maintenance audit (Unreleased)
+<a name="optional-atomic-maintenance-audit-unreleased"></a>
+
+## Optional atomic maintenance audit
 
 All three methods accept a final optional `UserId|AgentId|SystemId|null $actorId = null`. Supply the real
 originating User/Agent for delegated work, or explicit fixed-nil `SystemId::generate()` for genuinely autonomous
@@ -248,8 +250,9 @@ current package/destination and consumer authority for enrollment and every use.
 
 ## Adapter obligations and acceptance evidence
 
-The operation read repository supplies `listMaintenance()`, `countDeliveryKeyReferences()` and
-`replaceMaintenance()`. Hydrators persist the recorded `sinkCleaned` boolean (false on new operations, never inferred
+`AgentCredentialOperationReadRepository` supplies `listMaintenance()` and `countDeliveryKeyReferences()`.
+`AgentCredentialOperationRepository` supplies the fenced `replaceMaintenance()` write on the maintenance
+transaction's connection. Hydrators persist the recorded `sinkCleaned` boolean (false on new operations, never inferred
 for old records), state revision and all existing delivery policy/history. Expected-state writes compare the complete authoritative
 snapshot, original canonical request/version and issuance; only maintenance successors may be written, with revision
 exactly one higher. All writers share lifecycle/authority/key-reference fences. A stale write may not recreate a

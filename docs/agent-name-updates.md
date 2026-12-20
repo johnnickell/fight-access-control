@@ -104,7 +104,9 @@ warning exception for provision/rotation does **not** apply to rename. Uncertain
 reconcile from current authoritative state under current authorization, without claiming which concurrent request
 won from a missing event.
 
-## Optional atomic name-change audit (Unreleased)
+<a name="optional-atomic-name-change-audit-unreleased"></a>
+
+## Optional atomic name-change audit
 
 TASK-00156 adds a final `?AuditEvidenceRepository $auditEvidenceRepository = null` constructor argument.
 Omitting it or passing null intentionally disables durable audit; the required User/Agent initiator is unchanged.

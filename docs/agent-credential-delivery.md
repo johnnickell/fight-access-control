@@ -46,7 +46,9 @@ The original TASK-00051 slice introduces no DTOs or optional delivery event. TAS
 Query; confirmed operation state remains the fact, not event delivery. TASK-00182's issuance/rotation confirmed-commit publication-containment
 exception is not extended; those Commands return void and expose no publication warnings.
 
-## Optional atomic delivery audit (Unreleased)
+<a name="optional-atomic-delivery-audit-unreleased"></a>
+
+## Optional atomic delivery audit
 
 `AgentCredentialDeliveryService` accepts an optional last nullable `AuditEvidenceRepository`, after the optional
 policy. Omitted/null intentionally disables durable evidence. When enabled, use the same connection and transaction
