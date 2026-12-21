@@ -14,23 +14,22 @@ Permissions while keeping control of your application's infrastructure.
 ## Release and installation
 
 <!-- release:start -->
-**Release: [v0.12.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.12.0)**
+**Release: [v0.13.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.13.0)**
 
 **Status: published.**
 
-Requires **PHP 8.5+** and **Fight Common ^1.5.1** (resolved by Composer).
+Requires **PHP 8.5+** and **Fight Common ^2.0.0** (resolved by Composer).
 ```bash
-composer require johnnickell/fight-access-control:"~0.12.0"
+composer require johnnickell/fight-access-control:"~0.13.0"
 ```
 
-[Release overview](docs/release-0.12.0.md) ·
-[Tagged documentation](https://github.com/johnnickell/fight-access-control/tree/v0.12.0/docs)
+[Release overview](docs/release-0.13.0.md) ·
+[Tagged documentation](https://github.com/johnnickell/fight-access-control/tree/v0.13.0/docs)
 <!-- release:end -->
 
 Use documentation from the tag matching your installed version. Repository guides describe the checkout and may
 include unreleased changes. The install constraint stays on this minor line. Pre-v1 minors can break API and
 persistence contracts; read the [Changelog](CHANGELOG.md) and the appropriate release overview before upgrading.
-The unreleased checkout uses [Fight Common `^2.0.0`](docs/common-v2.md); the panel above describes the published tag.
 The [v1 compatibility contract](planning/adr/0012-v1-compatibility-contract.md) describes what will be protected
 starting at `1.0.0`. It does not change pre-v1 support or announce a release.
 

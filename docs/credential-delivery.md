@@ -575,8 +575,9 @@ See [type fixtures](type-contracts.md) and TASK-00136's Work handoff for exact e
 
 ## Manual invitation retry admission (v0.6.0)
 
-`RetryInvitationDelivery(actorId, userId)` targets the latest invitation generation at execution, not an old delivery
-reference. Protect the entry point with consumer authorization; actor provenance does not grant permission.
+For ordinary invitations, `RetryInvitationDelivery(actorId, userId)` targets the latest generation at execution.
+Bootstrap invitations instead [require the exact delivery ID](super-admin-bootstrap.md#delivery-and-exact-invitation-recovery).
+Protect the entry point with consumer authorization; actor provenance does not grant permission.
 `RetryInvitationDeliveryHandler` requires these constructor arguments, in order:
 
 1. `ActivationGrantRepository`

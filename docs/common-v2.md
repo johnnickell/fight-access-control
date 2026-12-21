@@ -1,7 +1,7 @@
-# Fight Common 2 integration (Unreleased)
+# Fight Common 2 integration
 
-The unreleased AccessControl checkout requires `johnnickell/fight-common:^2.0.0`. The minimum is the published
-[Common v2.0.0](https://github.com/johnnickell/fight-common/releases/tag/v2.0.0), source
+Starting with [v0.13.0](release-0.13.0.md), AccessControl requires `johnnickell/fight-common:^2.0.0`.
+The minimum is the published [Common v2.0.0](https://github.com/johnnickell/fight-common/releases/tag/v2.0.0), source
 `56cf8f590f68b73b440ca77e64dd4bc977a93e2f`. Use AccessControl's tagged docs for earlier releases.
 
 - **Paged reads:** the six [paged Queries](paged-queries.md) now reject invalid bounds and directions when

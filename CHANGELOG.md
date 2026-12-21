@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-20
+
+Prepared on this date (UTC); see the [release overview](docs/release-0.13.0.md).
+
 ### Breaking changes
 
 - Require Fight Common `^2.0.0`. The six paged Queries now inherit Common's stricter input validation:
@@ -29,6 +33,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   email-change origin persistence (requester ID and old mailbox reads in record mapping and expected-state comparisons).
   Update callers and the AccessControl dependency together when each consumer is ready. Existing pins keep working;
   no data migration is needed for this change.
+
+- Activation-grant storage adapters must persist and hydrate the bootstrap marker, include it in complete-state
+  comparisons, and preserve it on replacement. For bootstrap resends, check expiry with fresh authoritative time
+  under the per-User write fence, after any wait; if expired or time cannot be verified, write neither generation.
+  See the [bootstrap storage and recovery contract](docs/super-admin-bootstrap.md).
+
+### Added
+
+- `BootstrapSuperAdmin` prepares the first pending Super Admin in one transaction, with both Role memberships,
+  an activation grant, and a permanent record that closes bootstrap. The host supplies a trusted local CLI and
+  storage; delivery follows commit. Bootstrap retries and resends require the exact delivery ID, and address
+  correction is refused. Ordinary invitation callers may still omit the delivery ID.
+
+### Fixed
+
+- The generated `ListActiveSessions` OpenAPI component now declares a minimum of `1` for `page` and `per_page`,
+  matching Common 2 validation.
 
 ## [0.12.0] - 2026-12-11
 
@@ -840,7 +861,8 @@ records the requirements for that release, not the current upgrade policy.
   tooling, and exact production-statement coverage.
 - Repository-local product, security, architecture, contribution, and Git Flow authority under the MIT License.
 
-[Unreleased]: https://github.com/johnnickell/fight-access-control/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/johnnickell/fight-access-control/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/johnnickell/fight-access-control/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/johnnickell/fight-access-control/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/johnnickell/fight-access-control/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/johnnickell/fight-access-control/compare/v0.10.1...v0.11.0

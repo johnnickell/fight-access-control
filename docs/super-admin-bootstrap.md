@@ -1,6 +1,9 @@
-# First Super Admin bootstrap (unreleased)
+# First Super Admin bootstrap
 
-Use `BootstrapSuperAdmin` from a trusted local CLI to prepare a pending first Super Admin once per installation. The package supplies the operation, not a CLI, persistence adapter, login, session, or proof that mail arrived. Do not expose bootstrap or its recovery through HTTP, MCP, or general remote dispatch.
+Starting with [v0.13.0](release-0.13.0.md), use `BootstrapSuperAdmin` from a trusted local CLI to prepare a pending
+first Super Admin once per installation. The package supplies the operation, not a CLI, persistence adapter, login,
+session, or proof that mail arrived. Do not expose bootstrap or its recovery through HTTP, MCP, or general remote
+dispatch.
 
 ## Wire the local command
 
