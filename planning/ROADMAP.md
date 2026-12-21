@@ -579,12 +579,10 @@ John subsequently authorized commit, push and a planning-only PR to develop. No 
 implementation, merge, release or consumer adoption were authorized by that request. The
 [v0.8.0 release closeout](#v080-published-release-closeout) was unchanged at that checkpoint.
 
-## Current release handoff — v0.13.0 preparation
+## Current release handoff — v0.13.0 published
 
-The [v0.13.0 overview](../docs/release-0.13.0.md) records the candidate scope and outstanding consumer checks.
-Independent Review, QA, main integration, final-commit certification, signing, and publication remain separate.
-At this checkpoint, [v0.12.0](../docs/release-0.12.0.md) was the latest published release. The [Released](#released)
-table links published versions and their evidence.
+See the [v0.13.0 overview](../docs/release-0.13.0.md) for verified publication and outstanding consumer checks.
+The [Released](#released) table links published versions and their evidence.
 
 ## Historical v0.9.0 preparation checkpoint
 
@@ -845,6 +843,7 @@ The EPIC's historical pre-v1.0.0 target is not an authorization to release v1.0.
 
 | Version | Date | Outcome |
 | --- | --- | --- |
+| `v0.13.0` | 2026-12-21 (UTC) | Fight Common 2, first Super Admin bootstrap, activation-grant storage changes, and PHP accessors. See the [release overview](../docs/release-0.13.0.md). |
 | `v0.12.0` | 2026-12-12 (UTC) | Caller revisions for custom Role Permissions, typed wrong-password refusal, and stronger managed-policy and refresh-storage contracts. See the [release overview](../docs/release-0.12.0.md). |
 | `v0.11.1` | 2026-11-28 (UTC) | `TokenSet` refuses native PHP serialization and redacts credentials in ordinary debug output. See the [release overview](../docs/release-0.11.1.md). |
 | `v0.11.0` | 2026-11-20 (UTC) | Administrative session revocation audit records now require the exact trimmed reason on readback. See the [release overview](../docs/release-0.11.0.md). |
