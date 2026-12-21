@@ -46,17 +46,17 @@ final class SafeNativeLoggerTest extends TestCase
             str_repeat('k', 150) => 'bounded key'
         ] + array_fill_keys(range('a', 'z'), 'extra'));
         self::assertInstanceOf(NativeDiagnostic::class, $reports[0]);
-        self::assertSame(str_repeat('p', 4096), $reports[0]->nativeMessage);
-        self::assertSame(str_repeat('s', 4096), $reports[0]->nativeContext['private']);
-        self::assertArrayNotHasKey('object', $reports[0]->nativeContext);
-        self::assertArrayNotHasKey('nested', $reports[0]->nativeContext);
-        self::assertArrayNotHasKey('z', $reports[0]->nativeContext);
-        self::assertSame('bounded key', $reports[0]->nativeContext[str_repeat('k', 128)]);
+        self::assertSame(str_repeat('p', 4096), $reports[0]->getNativeMessage());
+        self::assertSame(str_repeat('s', 4096), $reports[0]->getNativeContext()['private']);
+        self::assertArrayNotHasKey('object', $reports[0]->getNativeContext());
+        self::assertArrayNotHasKey('nested', $reports[0]->getNativeContext());
+        self::assertArrayNotHasKey('z', $reports[0]->getNativeContext());
+        self::assertSame('bounded key', $reports[0]->getNativeContext()[str_repeat('k', 128)]);
         self::assertNull($reports[0]->getPrevious());
         self::assertSame('CodeIgniter native diagnostic.', $reports[0]->getMessage());
         $logger->debug($object, ['object' => $object]);
-        self::assertNull($reports[1]->nativeMessage);
-        self::assertSame([], $reports[1]->nativeContext);
+        self::assertNull($reports[1]->getNativeMessage());
+        self::assertSame([], $reports[1]->getNativeContext());
         self::assertFalse($logger->failed());
     }
 

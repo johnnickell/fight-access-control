@@ -11,10 +11,15 @@ Check the actual latest GitHub release, signed tags, Packagist projection and `C
 A missing network/authentication result means unknown, not unpublished. `composer.json` deliberately omits `version`:
 Composer derives the package version from Git tags. Use `X.Y.Z` for the tooling and `vX.Y.Z` for signed tags.
 
-For the pre-v1 line, required changes to consumer constructors, repository interfaces, payloads or persisted state
-belong in a new minor, not a patch. Do not infer v1.0.0 readiness from a completed Board; it requires the separate
-stability decision. Dependency constraints and schema/operation protocol versions have their own contracts and are
-not package-version fields.
+For the pre-v1 line, [ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md) remains in force. Required
+changes to consumer constructors, repository interfaces, payloads or persisted state belong in a new minor, not a
+patch. For `1.0.0` onward, use the [v1 compatibility contract](../planning/adr/0012-v1-compatibility-contract.md)
+to classify consumer-visible changes. Dependency constraints and schema/operation protocol versions have their
+own contracts and are not package-version fields.
+
+Before proposing `1.0.0`, confirm the optional support scope with John and use
+[TASK-00258's consumer evidence](../planning/tasks/00258-TASK.md) for the readiness recommendation. A package gate
+or a completed Board is not consumer qualification or release approval.
 
 ## Version inventory
 
@@ -42,7 +47,7 @@ untracked release files in `git status` as well. Never globally replace every ol
 
 ## Check and certify
 
-Prepare the release-docs image once with `docker pull php:8.5-cli`. For planning validation and certification,
+Prepare or refresh the release-docs image with `docker pull php:8.5.14-cli`. For planning validation and certification,
 prepare the [package planning image](../planning/CONVENTIONS.md#offline-planning-toolchain) as well. From the selected checkout,
 substitute the approved version:
 
@@ -54,7 +59,7 @@ git diff --check
 ```
 
 `check-docs` is read-only and works on an uncommitted tree. It uses Docker with a local PHP CLI image
-(stable 8.5.12 or newer on the 8.5 line). It does not pull an image, use the network, start Compose, or need
+(stable 8.5.14 or newer on the 8.5 line). It does not pull an image, use the network, start Compose, or need
 Git, host PHP, Python, Composer or `vendor/`. The release-docs image can be selected with
 `FIGHT_ACCESS_CONTROL_RELEASE_DOCS_IMAGE`; it must already be local and meet the same PHP floor.
 It rejects a mismatched README panel/install command/runtime requirement, missing or invalid dated Changelog entry,
@@ -110,8 +115,8 @@ merge, tag, push or publication and cannot replace independent acceptance.
    authority; never move or recreate a published tag.
 3. Verify the remote tag/peeled commit, GitHub release and Packagist version/source/dist references independently.
    Publication notes come from the matching Changelog/overview, not unrelated Unreleased entries.
-4. In an authorized documentation follow-up, reconcile the README's publication status, release overview, Roadmap
-   and Context with the observed facts. The signed tag retains its truthful pre-publication snapshot; do not retag
+4. In an authorized documentation follow-up, reconcile the README's publication status, the release overview and
+   the Roadmap with the observed facts. The signed tag retains its truthful pre-publication snapshot; do not retag
    merely to change a status sentence. Re-run `check-docs` and documentation/planning checks on the follow-up.
 5. Complete authorized main-to-develop merge-back and owned branch cleanup, preserving release evidence. Record the
    actual outcomes in the release ledger; do not leave completed actions as current handoffs.

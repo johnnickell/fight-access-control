@@ -25,13 +25,69 @@ final readonly class EmailChangeTransition
      * Constructs EmailChangeTransition
      */
     public function __construct(
-        public EmailChangeTransitionStage $stage,
-        public UserId $userId,
-        public EmailChangeGrantId $grantId,
-        public int $reservationRevision,
-        public EmailChangeRequestOrigin $origin,
-        public DateTimeImmutable $occurredAt,
-        public UserId|AgentId|SystemId|AnonymousId|null $confirmationActorId
+        private EmailChangeTransitionStage $stage,
+        private UserId $userId,
+        private EmailChangeGrantId $grantId,
+        private int $reservationRevision,
+        private EmailChangeRequestOrigin $origin,
+        private DateTimeImmutable $occurredAt,
+        private UserId|AgentId|SystemId|AnonymousId|null $confirmationActorId
     ) {
+    }
+
+    /**
+     * Returns the notification intent stage
+     */
+    public function getStage(): EmailChangeTransitionStage
+    {
+        return $this->stage;
+    }
+
+    /**
+     * Returns the target User identifier
+     */
+    public function getUserId(): UserId
+    {
+        return $this->userId;
+    }
+
+    /**
+     * Returns the exact email change grant identifier
+     */
+    public function getGrantId(): EmailChangeGrantId
+    {
+        return $this->grantId;
+    }
+
+    /**
+     * Returns the accepted reservation revision
+     */
+    public function getReservationRevision(): int
+    {
+        return $this->reservationRevision;
+    }
+
+    /**
+     * Returns the original request facts
+     */
+    public function getOrigin(): EmailChangeRequestOrigin
+    {
+        return $this->origin;
+    }
+
+    /**
+     * Returns the trusted time of the transition
+     */
+    public function getOccurredAt(): DateTimeImmutable
+    {
+        return $this->occurredAt;
+    }
+
+    /**
+     * Returns separately supplied confirmation attribution
+     */
+    public function getConfirmationActorId(): UserId|AgentId|SystemId|AnonymousId|null
+    {
+        return $this->confirmationActorId;
     }
 }

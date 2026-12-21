@@ -6,6 +6,17 @@ historical signature, row conversion or migration/backfill obligation. The old t
 and inferred claim/outcome calling forms are not supported. Current transaction, recovery, idempotency and stale-state
 rules still apply. This contract does not authorize a consumer upgrade, data reset or deployment.
 
+## Planned starter composition
+
+The [starter worker baseline](../planning/starter-api-and-adapters.md#starter-background-runtime) separates durable issuance
+from external delivery. Hosts schedule bounded discovery of committed due and expired work even if a queue wake-up is lost.
+Scale worker processes independently of the schedule. The transport can accelerate delivery, but cannot replace durable
+work discovery. A failed delivery attempt must not turn confirmed issuance into an HTTP failure or a claim that mail arrived.
+
+The [starter invitation API](../planning/starter-api-and-adapters.md#api-route-decisions) plans generation-checked address
+correction using the reviewed delivery ID. The check must hold through the correction transaction. That is a planned
+handler change, not a claim that current `CorrectPendingInvitation` accepts a delivery ID.
+
 ## Request and worker contracts (Unreleased)
 
 The eleven human request/delivery/retry/resend/cancellation/expiry handlers remain registered **void** Commands.
@@ -89,17 +100,18 @@ intent is staged, or throws an internal write fault. It must not publish, send m
 commit independently. Consumers own intent storage, protected recipient handling, uniqueness, scheduling, templates,
 provider delivery and recovery. Verify actual rollback and commit with the consumer adapters before enabling the journey.
 
-The facts contain the target User ID, exact grant ID and accepted reservation revision, `REQUESTED` or `CONFIRMED`,
-the trusted reservation or confirmation time, and the original requester User ID and canonical old mailbox.
+Read the transition facts with `getUserId()`, `getGrantId()`, `getReservationRevision()`, `getStage()`
+(`REQUESTED` or `CONFIRMED`), `getOccurredAt()` (trusted reservation or confirmation time), and `getOrigin()`.
 On confirmation, stage means that valid purpose-bound credential proof was accepted; possession identifies no human.
-`confirmationActorId` is separately supplied trusted attribution (nullable when audit is off), never inferred from
-the target or original requester. Do not put these protected facts in public messages, safe Views, audit or logs.
+`getConfirmationActorId()` returns separately supplied trusted attribution (nullable when audit is off), never
+inferred from the target or original requester. Do not put these protected facts in public messages, safe Views,
+audit or logs.
 The participant receives no raw credential, digest, ciphertext, link or provider diagnostics.
 
 Persist/hydrate the required `EmailChangeRequestOrigin` on each `EmailChangeGrant`, even without participation:
-store its requester `UserId` and canonical old mailbox together with the immutable reservation revision and grant
-identity. `EmailChangeGrant::issue()` requires the origin after the reservation revision. Repository mappers must
-restore both origin fields and include them in complete expected-state comparison and same-generation preservation,
+store its requester `UserId` from `getRequesterId()` and canonical old mailbox from `getOldMailbox()` together
+with the immutable reservation revision and grant identity. `EmailChangeGrant::issue()` requires the origin after
+the reservation revision. Repository mappers must restore both origin fields and include them in complete expected-state comparison and same-generation preservation,
 including delivery and terminal revisions. Do not recover the old recipient from the current User, destination,
 audit record or timestamp. There is no historical hydration, default or backfill contract.
 
@@ -206,8 +218,8 @@ or Events. Commands recheck final authority/state. `CredentialQueryContractTest`
 `CredentialQueryCompositionTest` cover source rejection, terminal history, real Common registration/routing,
 serialized Query dispatch, safe-error distinction and unchanged persisted state. Static fixtures prove handler
 result unions/list elements and absence narrowing, not generic bus inference (TASK-00128's separate supplier).
-The installed tagged Common 1.4.1 supports these runtime contracts; minimum/ordinary lane and exact candidate
-verification belong to TASK-00133's local handoff, not consumer database/provider qualification.
+Use the [current Common constraint](common-v2.md). TASK-00133's handoff records the earlier Common 1.4.1
+qualification, not consumer database/provider qualification.
 
 ## Precise Domain type contracts (Unreleased)
 
@@ -376,6 +388,7 @@ separate from redemption authority; consumers qualify their actual all-writer tr
 
 `ActivationOrigin` is a required, non-sensitive business fact on `ActivationGrant`, shared by its exact owned
 activation delivery generation. Its only serialized values are `private_invitation` and `registration`.
+[Bootstrap](super-admin-bootstrap.md#delivery-and-exact-invitation-recovery) uses private invitation delivery with a separate stored recovery marker.
 `activation` remains the credential purpose for both; origin is not authorization, template content, historical
 User classification or evidence of activation. Reset and email-change work have no activation origin.
 
@@ -408,9 +421,10 @@ both are advisory, not recovery or dispatch authority.
 Immediate direct dispatch and event-triggered dispatch use that same worker. Both origins are delivered
 outside transactions; provider success still does not activate the pending User.
 
-`ResendInvitationDelivery` preserves the latest issued generation's origin in its fresh successor, including after
-expiry; it cannot reclassify one origin as the other. `CorrectPendingInvitation` rejects registration-origin grants
-before User mutation; valid private correction creates another private invitation. Administrator restore of a
+`ResendInvitationDelivery` preserves the latest issued generation's origin in its fresh successor. Ordinary resend
+may run after expiry; bootstrap replacement requires recorded permanent failure on the exact, still-unexpired
+invitation. `CorrectPendingInvitation` accepts only ordinary private invitations, not bootstrap or registration;
+valid correction creates another ordinary private invitation. Administrator restore of a
 **deleted** User to pending creates a new private invitation regardless of earlier registration origin. It does not
 recover a pending registration; use distinct authorized
 [administrator registration recovery](registration-recovery.md) for that pending identity.
@@ -561,8 +575,9 @@ See [type fixtures](type-contracts.md) and TASK-00136's Work handoff for exact e
 
 ## Manual invitation retry admission (v0.6.0)
 
-`RetryInvitationDelivery(actorId, userId)` targets the latest invitation generation at execution, not an old delivery
-reference. Protect the entry point with consumer authorization; actor provenance does not grant permission.
+For ordinary invitations, `RetryInvitationDelivery(actorId, userId)` targets the latest generation at execution.
+Bootstrap invitations instead [require the exact delivery ID](super-admin-bootstrap.md#delivery-and-exact-invitation-recovery).
+Protect the entry point with consumer authorization; actor provenance does not grant permission.
 `RetryInvitationDeliveryHandler` requires these constructor arguments, in order:
 
 1. `ActivationGrantRepository`

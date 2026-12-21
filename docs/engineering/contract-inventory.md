@@ -1,16 +1,14 @@
 # Declaration and contract ownership inventory
 
 Use this development tool when changing a production declaration, native/static contract, callable relationship,
-namespace, capability home or shipped OpenAPI metadata. It implements TASK-00150's structural foundation, not
-EPIC-00016's semantic audit or TASK-00152's final reconciliation. A structural pass never resolves pending findings,
-qualifies Common or consumers, or supplies independent Review/QA.
+namespace, capability home or shipped OpenAPI metadata. A structural pass does not resolve semantic findings,
+qualify Common or consumers, or supply independent Review/QA.
 
 ## Required structural check
 
-Prepare the [isolated PHP runtime](LOCAL_TOOLING.md) and ordinary Composer dependencies first.
-`bin/quality` is the sole gate definition and runs `php scripts/contract_inventory.php` directly in the prepared
-environment without ignored evidence or private criteria. `nikic/php-parser` is an explicit development dependency; source is parsed, never included.
-The existing syntax, style, static/dependency, Rector, default PHPUnit/OpenAPI and exact coverage gates are unchanged.
+Prepare the [isolated PHP runtime](LOCAL_TOOLING.md#focused-php-commands) and Composer dependencies for the
+manual commands below. In the normal gate, `bin/quality` runs the structural check without ignored evidence or
+private criteria. The development dependency `nikic/php-parser` parses PHP source without executing it.
 
 The checker recursively discovers **all** PHP files under `src` and `openapi`, including declaration-free bootstrap
 files, rather than checking historical counts or a glob-expanded sample. Missing/empty/unreadable roots or files,
@@ -35,8 +33,7 @@ ones, tests and consumer examples. File hashes invalidate judgments even for imp
 
 [contract-owners.json](../../etc/contract-owners.json) routes current families to the existing correction TASK/TICKET
 owners. Exactly one primary correction/edit owner applies to each file and its boundaries. Separate dispatch
-concerns retain TICKET-00038 ownership without taking over Domain, query semantics or presentation edits. Actual
-relocations and Agent Command conversion are reflected; old planning paths/counts are not permanent assertions.
+concerns retain TICKET-00038 ownership without taking over Domain, query semantics or presentation edits.
 This is a compact routing projection of [TICKET-00042](../../planning/tickets/archive/00042-TICKET.md), not another architecture
 standard, backlog, acceptance ledger or delivery queue. Consult owning requirements before changing its rules.
 
@@ -75,9 +72,9 @@ merely to hide an unexplained omission. Other correction slices need not wait fo
 
 `--output` writes deterministic detailed JSON under ignored TASK evidence. It includes the observed Git head,
 production file SHA-256 map, configuration/tool hashes, resolved Composer lock/installed-package identities and a
-combined `candidate` hash. The PHP port changes the tool hashes: Python reports still work with `--previous`,
-but judgments must be rebound to a fresh PHP candidate after owner verification. The hash, not a HEAD label alone, identifies tested content; precommit snapshots need a
-Git mapping in the handoff. Output timestamps are deliberately absent. Records include parent/location, actual
+combined `candidate` hash. Legacy Python reports can still serve as `--previous` inputs, but judgments must
+match the current PHP candidate after owner verification. The hash identifies tested content more precisely
+than HEAD; map precommit snapshots to Git in the handoff. Output timestamps are deliberately absent. Records include parent/location, actual
 native/static declaration, primary owner, secondary concerns and explicit pending judgment slots for every concern.
 All initial slots remain pending. No count or discovery result means semantic review is complete.
 
@@ -95,11 +92,11 @@ same-candidate owner fragments into one records list before submission. Omitted 
 never converts them to unchanged, evaluates linked proof, awards independent acceptance or marks the overall audit
 complete. TASK-00152 owns final integrated reconciliation, not this structural foundation.
 
-Keep detailed inventories, judgments and diagnostics in ignored task-owned evidence. This development foundation
-requires no correction-batch brief because it supplies no production semantic judgment. Actual correction/review
-owners must obtain their applicable authorized private criteria before judging affected contracts. Public absence
-is not evidence of a missing brief. Never copy restricted criteria, credentials, runtime secrets or private findings
-into tracked configuration, public logs or PR prose. Review detailed artifacts before any authorized disclosure.
+Keep detailed inventories, judgments and diagnostics in ignored task-owned evidence. Structural inventory
+is not semantic correction or review; no correction-batch brief is needed for inventory. For affected semantic
+work, follow the [correction-batch entry](../../planning/tickets/archive/00001-TICKET.md#approved-correction-batch-amendment).
+Never copy restricted criteria, credentials, runtime secrets or private findings into tracked configuration,
+public logs or PR prose. Review detailed artifacts before any authorized disclosure.
 
 ## Explicit tooling qualification
 
@@ -111,6 +108,5 @@ Run this separately when changing discovery/reconciliation behavior:
 
 It exercises real PHP AST parsing and command exit/output behavior against isolated generated source/metadata
 fixtures, including declarations, callbacks, drift, ownership ambiguity, incomplete inputs and judgment staleness.
-It is not part of default PHPUnit, product coverage or ordinary CI. Required structural checking still runs in
-`bin/quality`. Keep complete qualification logs/exits and the canonical `./bin/build` receipt with the TASK handoff;
-nonvisual executable scenarios are useful evidence here, whereas screenshots add no behavioral proof.
+It is not part of default PHPUnit, product coverage or ordinary CI. Keep the qualification log and exit in
+TASK evidence, alongside the local proof required by [Testing](standards/Testing.md#gate-boundaries).

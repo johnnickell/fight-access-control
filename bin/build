@@ -96,6 +96,8 @@ cleanup() {
 trap cleanup EXIT
 trap 'interrupted=yes; exit 130' INT
 trap 'interrupted=yes; exit 143' TERM
+FIGHT_BUILD_OUTPUT_ROOT=$("$root/bin/runtime" output-root) || incomplete 'Cannot select build output storage'
+export FIGHT_BUILD_OUTPUT_ROOT
 pipes=$(mktemp -d "${TMPDIR:-/tmp}/fight-build.XXXXXXXXXX")
 mkfifo "$pipes/request" "$pipes/reply"
 PHP_IMAGE=
@@ -110,7 +112,12 @@ else
     worker_command=("$DOCKER_BIN" container run -i --rm --pull=never --network=none --read-only --label com.docker.compose.project=
         --name "$worker_container" --cidfile "$pipes/worker.cid" --cap-drop ALL --security-opt no-new-privileges
         --mount "type=bind,\"source=$mount\",\"target=$mount\"" --workdir "$root"
-        --user "$(id -u):$(id -g)" --env HOME=/tmp --entrypoint php "$PHP_IMAGE")
+        --user "$(id -u):$(id -g)" --env HOME=/tmp --env FIGHT_BUILD_OUTPUT_ROOT)
+    if [[ "$FIGHT_BUILD_OUTPUT_ROOT" != "$root" ]]; then
+        mount=${FIGHT_BUILD_OUTPUT_ROOT//\"/\"\"}
+        worker_command+=(--mount "type=bind,\"source=$mount\",\"target=$mount\",readonly")
+    fi
+    worker_command+=(--entrypoint php "$PHP_IMAGE")
 fi
 # Keep the transport in its own host group, with no caller output pipe.
 # Even a transport that cannot be reaped must not delay the caller's EOF.

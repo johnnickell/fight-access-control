@@ -259,7 +259,7 @@ final class PermissionNativeScenario extends Assert
             if ($form === 'native') {
                 self::assertCount(1, $reports);
                 self::assertInstanceOf(NativeDiagnostic::class, $reports[0]);
-                self::assertSame('private-native-attribute-sentinel', $reports[0]->nativeContext['message']);
+                self::assertSame('private-native-attribute-sentinel', $reports[0]->getNativeContext()['message']);
                 self::assertNull($reports[0]->getPrevious());
             } else {
                 self::assertSame([], $reports);
@@ -274,7 +274,10 @@ final class PermissionNativeScenario extends Assert
             self::assertCount($form === 'malformed' ? 2 : 1, $reports);
             if ($form === 'malformed') {
                 self::assertInstanceOf(NativeDiagnostic::class, $reports[0]);
-                self::assertStringContainsString('Failed to instantiate route attribute', $reports[0]->nativeMessage);
+                self::assertStringContainsString(
+                    'Failed to instantiate route attribute',
+                    $reports[0]->getNativeMessage()
+                );
             }
 
             self::assertIsArray(json_decode($response->getBody(), true, flags: JSON_THROW_ON_ERROR));

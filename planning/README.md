@@ -8,7 +8,7 @@ missing inputs governed by [planning conventions](CONVENTIONS.md#workflow-contin
 - [ROADMAP.md](ROADMAP.md) records strategy and generated EPIC status.
 - [epics/](epics/) describes business destinations.
 - [tickets/](tickets/) holds coherent product requirements under EPICs.
-- [tasks/](tasks/) contains executable vertical slices and the generated execution Board.
+- [Task Board](tasks/BOARD.md) lists all live Tasks by status; [tasks/](tasks/) holds the canonical records.
 - [adr/](adr/) records architectural decisions.
 - [agents/](agents/) holds project-specific working guidance.
 - [wayfinder/](wayfinder/) holds planning-only investigation maps, decision tickets, and research.
@@ -26,7 +26,7 @@ operations, and pre-PR synchronization. After changing a planning record, run:
     ./bin/planning-check --write
     ./bin/planning-check
 
-Build coordination belongs in ignored `.runs/build/<TASK-ID>/`. Create new linked source checkouts at
-`<repo_path>/.runs/worktrees/<task-slug>/`, where `repo_path` is the canonical base checkout resolved through Git metadata.
-Preserve existing registered paths; evidence stays in the purpose-named locations in the
+Build coordination belongs in ignored `.runs/build/<TASK-ID>/`. Follow the
+[sibling allocation rule](../docs/engineering/LOCAL_TOOLING.md#allocate-or-resume-isolated-work) for new linked checkouts.
+Keep existing registrations, including legacy `.runs/worktrees/` paths. Evidence stays in the purpose-named locations in the
 [project profile](agents/project-profile.md#evidence-and-resume). Cleanup requires proved ownership and authorization.

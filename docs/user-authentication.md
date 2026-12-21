@@ -7,6 +7,18 @@ The supported JWT profile and existing token/conflict/void result shapes remain 
 [User and session wire and storage types](#user-and-session-wire-and-storage-types) describe current message validation, typed Role lists,
 hydration and integer-counter limits without changing these synchronous capability homes.
 
+[Super Admin bootstrap](super-admin-bootstrap.md) prepares a pending first account. Activation still uses the
+synchronous User authentication boundary; bootstrap does not authenticate the operator or create a session.
+
+## Planned starter HTTP composition
+
+The [starter API baseline](../planning/starter-api-and-adapters.md#api-route-decisions) defines the target browser endpoints;
+this package does not supply those routes. Protected API requests use JWT Bearer authentication; the refresh cookie does
+not authorize them. The planned bodyless refresh and logout routes use the host-only refresh cookie and an exact trusted
+`Origin` check. Login and activation produce token results through the synchronous services below; reset completion
+revokes sessions and does not sign the User in. Responders own the token envelope, no-store headers, and cookie issuance
+or clearing. Keep secret-bearing inputs and results out of the command bus, generated form metadata, and logs.
+
 ## User and session wire and storage types
 
 Decode identities, email, enums and text as strings without coercion. Preserve required nullable wire fields,
@@ -250,7 +262,7 @@ clock/provider faults and native contract failures stay internal; do not classif
 
 ### Wrong current password after session admission
 
-This behavior change is part of the [v0.12.0 candidate](release-0.12.0.md), which is not yet published.
+This behavior change first shipped in [v0.12.0](release-0.12.0.md).
 First admit the current session in the host and pass only that authenticated User's ID to `changePassword()`.
 Catch [`Fight\AccessControl\Domain\AccessControl\User\Exception\CurrentPasswordMismatch`](../src/Domain/AccessControl/User/Exception/CurrentPasswordMismatch.php)
 from that call to return a safe error on the current-password field without signing the User out. Map by type,
@@ -289,7 +301,7 @@ publish independent success facts; enclosing use cases retain rollback/uncertain
 
 Use the Common Application categories above for generic refusals; there is no facade, alias or legacy failure mode.
 `CurrentPasswordMismatch` is a public User exception and does not inherit `AuthenticationRequired`. Domain
-exceptions do not inherit Application exceptions. The supported Fight Common constraint is `^1.5.1`; it supplies
+exceptions do not inherit Application exceptions. The package uses [Fight Common `^2.0.0`](common-v2.md) for
 these categories and the password, token and Unit of Work contracts. Known callback tuples, timestamps, session IDs
 and refresh-result/refusal unions use matching local annotations. Every callback branch agrees, and no external
 result is narrowed by such an assertion.

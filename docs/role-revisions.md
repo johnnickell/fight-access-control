@@ -1,7 +1,7 @@
 # Role caller revisions
 
 Caller revisions for rename and remove first shipped in [v0.8.0](release-0.8.0.md). The requirement for
-Permission grant and revoke is part of the [v0.12.0 candidate](release-0.12.0.md), not the v0.11 line.
+Permission grant and revoke first shipped in [v0.12.0](release-0.12.0.md).
 Role revisions identify state, not authority. Consumers continue to protect
 all HTTP, CLI, worker and direct command-bus entry points, including no-ops, and own actor provenance, target/tenant
 scope, last-admin policy, destructive confirmation, response mapping and safe logs under

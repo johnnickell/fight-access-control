@@ -213,9 +213,10 @@ A record with an actual `context['exception']` Throwable reports that exact obje
 `NativeDiagnostic`: a generic diagnostic, no recovered exception/cause, an uninterpolated nullable native string
 message (at most 4,096 bytes), and at most 16 inspected context entries retaining only string keys/values (keys at
 most 128 bytes, values at most 4,096 bytes). Arbitrary Stringable messages become null; objects, nested context,
-numeric keys and non-string values are not converted. These fields are **private diagnostic input**, not public
-response metadata or pre-redacted data. Level/text/code never determines HTTP status. Records are reported immediately,
-not retained or deduplicated by text. Malformed Permission metadata can produce a native diagnostic and a separate
+numeric keys and non-string values are not converted. Read these values with `getNativeMessage()` and
+`getNativeContext()`. They are **private diagnostic input**, not public response metadata or pre-redacted data.
+Level, text and code never determine HTTP status. Records are reported immediately, not retained or deduplicated
+by text. Malformed Permission metadata can produce a native diagnostic and a separate
 package failure through this one owner. An independent native Attribute failure that CI4 swallows remains a diagnostic;
 it does not invent an admission refusal or promise that the native hook ran successfully.
 
@@ -275,7 +276,7 @@ filter: PUBLIC is not a protocol exclusion. No JSON-RPC concealment, OAuth chall
 
 ## Qualified minimum and remaining consumer duties
 
-Current package Common minimum is `^1.5.1`. TASK-00179's isolated exact-minimum composition uses tagged Common
+The current package requires [Common `^2.0.0`](common-v2.md). TASK-00179's historical exact-minimum composition uses tagged Common
 v1.5.1 and CI4 v4.7.6, running the new native Permission cases without Laravel, Slim, Symfony HttpKernel or Yii
 application runtimes. Ordinary installed composition runs the same cases. A separate no-dev core fixture proves
 portable User/Agent admission and denial with all five framework runtimes absent. Exact identities, locks,

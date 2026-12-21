@@ -1,14 +1,12 @@
-# Optional User registration (v0.7.0)
+# Optional User registration
 
-`RegisterUser` and `RegisterUserHandler` supply the consumer-admitted registration journey approved in
-[TASK-00074](../planning/tasks/archive/00074-TASK.md). They are distinct from `InvitePendingUser`: do not expose the private
-invitation command as anonymous registration. Registration is optional consumer composition, not enabled by package
-installation. The accepted capability is released in [v0.7.0](release-0.7.0.md), after v0.6.0 and before
-the separate v1.0.0 stability decision. Package publication does not establish consumer qualification.
+`RegisterUser` and `RegisterUserHandler` support consumer-admitted self-registration. Do not expose
+`InvitePendingUser` as anonymous registration. Installation does not enable either entry point. This guide describes
+the checkout; use the [matching tagged guides](../README.md#release-and-installation) for an installed release.
 
 ## Messages, admission and configuration
 
-`RegisterUser(UserId $userId, EmailAddress $email)` has exactly `user_id` and `email` serialized fields. Generate a
+`RegisterUser(UserId $userId, EmailAddress $email)` takes Fight Common's `EmailAddress` and has exactly `user_id` and `email` serialized fields. Generate a
 new stable User ID at the consumer's admission boundary. `fromArray()` rejects missing, non-string or invalid values
 and extra keys, including actor, Role and credential inputs. There is no password at registration: the existing
 synchronous [`UserAuthentication::activate()`](user-authentication.md) takes the one-time credential and new password later.
@@ -17,25 +15,9 @@ No authenticated actor is asserted by this command or `UserRegistered`. The
 [shared audit replacement](audit-evidence.md) explicitly establishes AnonymousId for this declared public journey,
 with action `user.registered`, the new User identity and admitted revision/grant facts, without email, credentials
 or arbitrary context. The optional delivery subscriber preserves that anonymous origin with canonical `actor_kind`
-and `actor_id`; it does not overwrite provenance with a worker label. This identity grants no authority. Current
-Unreleased TASK-00123 makes account-handler auditing optional; consumer authorization/admission remains separate.
-
-Construct `RegisterUserHandler` with these dependencies, in order:
-
-1. Domain `UserRepository`
-2. Domain `RoleRepository`
-3. Domain `ActivationGrantRepository`
-4. Common `TransactionalUnitOfWork`
-5. Application `ActivationCredentialGenerator`
-6. Application `InvitationDeliveryCipher`
-7. Application Timing `Clock`
-8. Common `EventDispatcher`
-9. Nonempty consumer configuration `list<string> $defaultRoleNames`
-10. Optional last `?AuditEvidenceRepository $auditEvidenceRepository = null`
-
-This is the current Unreleased constructor, not the historical v0.7.0 signature. Omitted/null disables durable
-audit without changing Role/email/grant admission. With storage supplied, evidence is required in that same
-transaction; storage failure rolls back all staged work. Later opt-in does not backfill prior registrations.
+and `actor_id`; it does not overwrite provenance with a worker label. This identity grants no authority.
+Use the [shared lifecycle constructor and audit rules](user-lifecycle-contracts.md#optional-account-audit-composition)
+to wire `RegisterUserHandler`. Consumer admission is separate from optional audit.
 
 Names must pass `RoleName::fromString()`. Empty configuration, invalid names and `ROLE_SUPER_ADMIN` reject handler
 construction. Repeated names form one set. There is no global `ROLE_USER` requirement; other managed or custom
@@ -48,8 +30,8 @@ expected complete Role snapshots, not caller authority. A missing/mismatched or 
 Changing defaults affects later registrations only. A later rename/redefinition does not retroactively change the
 stored assignment IDs of earlier Users; normal Role authority management still applies to those IDs.
 
-Current unreleased [Application lifecycle contracts](user-lifecycle-contracts.md) distinguish broken configuration
-from canonical-email/reference conflicts and document renamed PHP constructor arguments. Success remains void.
+The [shared lifecycle outcomes](user-lifecycle-contracts.md#intentional-outcomes) distinguish configuration faults
+from email and Role-reference conflicts. Success remains void.
 
 ## Creation-time persistence contract
 
@@ -109,19 +91,13 @@ Scheduler restart recovers pending work without replaying registration or needin
 faults become safe retryable delivery failure; leases/retries may repeat provider invocation with the same delivery ID.
 The guarantee remains at-least-once, not exactly-once email or reliable event publication.
 
-Every registration operation failure attempts `CommandFailedEvent` publication with the original safe `RegisterUser` and constant
-`User registration failed.` text, then rethrows the **same original throwable**, even if failure publication also fails.
-The composed `DeliverUserInvitationHandler` likewise retains its safe delivery command with constant
-`User invitation delivery failed.` text and preserves its original throwable if failure notification throws. This applies
-to registration and private-invitation delivery alike. Arbitrary storage/subscriber diagnostics can contain row or
-credential material and are not copied into these failure events. Consumers must still sanitize the rethrown throwable
-and protect event/audit access (messages contain email/identity).
+Follow the [shared rollback and publication rules](user-lifecycle-contracts.md#preserved-effects). Registration's
+`CommandFailedEvent` carries the original command and constant `User registration failed.` text. Delivery has its
+[own failure contract](credential-delivery.md). Protect event/audit access (messages contain email/identity) and
+sanitize the original rethrown fault at the consumer boundary. Durable delivery remains discoverable after a
+post-commit subscriber fault, even if failure notification also fails.
 
-- A pre-commit write/reference/commit failure rolls back every registration effect.
-- A post-commit publication or subscriber fault does **not** roll back the complete registration. Both success and
-  failure publishers may fail while durable delivery remains discoverable. No typed success-warning exception for Agent
-  issuance is imported here; this is a void handler with normal failure/rethrow behavior.
-- An indeterminate commit is not a rollback claim. Trusted operators can use existing consumer-protected `GetUserById`,
+- For an indeterminate commit, trusted operators can use existing consumer-protected `GetUserById`,
   `FindInvitationDeliveryStatus` or `FindCredentialDeliveryStatus` reads against authoritative storage after restart.
   A found pending User/default Roles and matching delivery distinguish the modeled committed outcome; absence amid
   unavailable/non-authoritative storage is not proof of rollback. No new public existence query is supplied.

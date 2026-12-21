@@ -1,9 +1,8 @@
 # Paged Query result contracts
 
-The six handlers below return `ResultSet<View>` or throw. They consume Common `^1.5.0`'s supported
-`ResultSet::strict()` boundary on both received pages and mapped results. A native ResultSet is not proof of
-strict construction: legacy construction is permissive, and even a strictly constructed page shares a mutable
-ArrayList. Each invocation validates current local bounds before mapping and captures page membership with
+The six handlers below return `ResultSet<View>` or throw. With Common `^2.0.0`, both ResultSet construction
+paths validate the initial bounds and record count. A constructed page still shares a mutable ArrayList, so
+handlers retain `ResultSet::strict()` validation on received pages and mapped results. Each invocation validates current local bounds before mapping and captures page membership with
 `toArray()` before dependency calls. Mapping creates a new, exact View list; the returned list remains mutable.
 This is not an immutable aggregate snapshot or protection against a caller mutating its own returned list.
 
@@ -51,11 +50,11 @@ be complete and exact, never partial success. Unknown provider/native contract f
 Common's ordinary safe-error policy presents generic 500 without provider diagnostics. Existing deliberate session
 admission failure retains its existing category; this change adds no transport-specific exception or responder.
 
-Consumers may continue supplying valid legacy-constructed ResultSets, but cannot rely on formerly unchecked invalid
-metadata or unrelated/unusable session rows being disclosed. Project fixtures and examples retain their existing
-signatures; no compatibility mode, shadow ResultSet or validation-provenance marker is supplied. Real configured
-Common routing is tested, but generic QueryBus result inference remains TASK-00128's separate work. Package doubles
-and static probes do not qualify actual consumer SQL, transport, authorization bootstrap or concurrency.
+In Common 2, `Pagination` rejects zero or negative bounds, offset overflow and directions other than `ASC` or
+`DESC` (case-insensitive). Use `null` for defaults in PHP; use positive integers in the published page schema.
+The wire keys and session admission rules are unchanged. No compatibility mode or shadow ResultSet is supplied.
+Real configured routing is tested, but package doubles and static probes do not qualify actual consumer SQL,
+transport, authorization bootstrap or concurrency.
 
 ## Verification and ownership inventory
 
@@ -65,8 +64,9 @@ with the six Domain Query constructors/getters/fromArray/toArray methods, six Vi
 six paged repository methods, exact Agent resolver and Feature binding factory. Queries, Views and repository
 signatures are unchanged; stricter validation belongs to the handler's request/result boundary.
 
-`PagedQueryContractTest` exercises all six actual registered routes with legacy metadata faults, mutated incoming
-strict pages, excessive pages, wrong erased elements, empty/partial/out-of-range results and operational failures.
+`PagedQueryContractTest` exercises all six actual registered routes with mismatched metadata, pages mutated
+past their size or total, wrong erased elements, empty/partial/out-of-range results and operational failures.
+It also checks that representative Query hydration rejects invalid pagination.
 It separately exercises the real Common factory, exact integer arithmetic/shared mutation, session predicates and
 Feature related identity/callback mutation. Existing aggregate-owned tests retain safe shapes, Role revisions,
 Agent exact batches, session self/admin admission and read-only journeys. `paged-query-positive.php` asserts six

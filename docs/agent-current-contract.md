@@ -1,19 +1,17 @@
-# Current Agent contract (v0.5.0)
+# Current Agent contract
 
-[ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md) selects one current pre-v1 API and persisted model.
-TASK-00068 removed TASK-00055's legacy Agent path, including the recovery marker, adoption transition and
-retired rotation stubs. The package supplies no old-data conversion, backfill or cross-version rollback path.
-The earlier acceptance is historical; removal does not authorize a consumer data reset, release or deployment.
+This is the checked-out persistence and type contract. For an installed version, use the
+[matching release and tagged guides](../README.md#release-and-installation). Under
+[ADR 0011](../planning/adr/0011-pre-v1-current-contract-only.md), the package has one current API and persisted model,
+with no legacy recovery marker, adoption transition, old-data conversion, backfill or cross-version rollback path.
+That is not permission to reset consumer data.
 
 ## One authority model
 
-Every Agent credential is correlated with its original retained credential operation. Provision through
-registered void `ProvisionAgent` / `ProvisionAgentHandler`; rotate through `RotateAgentCredential` /
-`RotateAgentCredentialHandler`; obtain original outcomes via authorized `GetAgentOperation` Query dispatch.
-TASK-00182's unreleased conversion removes the former direct services/results/warnings. Revoke through
-`AgentCredentialLifecycleService::revoke()`. The old lifecycle `rotate()` and aggregate `rotateCredential()` are
-removed, not callable rejection stubs. The supported aggregate transition is `rotateRecoverableCredential()`;
-constructing an immutable successor alone does not persist or authorize issuance.
+Every Agent credential is correlated with its original retained credential operation. Use the
+[composition map](agent-integration.md#public-composition-map) to wire issuance, rotation, revocation and status.
+At the aggregate boundary, `rotateRecoverableCredential()` constructs a successor; it does not persist or authorize
+issuance. There are no legacy rotation methods or rejection stubs.
 
 There is no recoverable/non-recoverable flag, default, getter or View/schema field. Provisioning, name and Permission changes,
 rotation, revocation and hydration all use the same model. Administrative `AgentView` contains Agent ID, name, state,
@@ -37,24 +35,16 @@ Rotation commits the new operation, separate delivery material and audit in that
 original correlation and records retirement with audit. Permission changes preserve the credential tuple/correlation.
 New `add()` is insertion only, never an upsert over existing or revoked authority.
 
-[Name updates](agent-name-updates.md) use `UpdateAgent` with typed User/Agent provenance and a mandatory
-`AgentRepository::rename(id, name, now)` name-only capability. Provisioning and rename share `AgentName`'s
-[canonical request and name contract](agent-integration.md#canonical-request-and-name); rename's replacement of PHP `trim`
-is an intentional pre-v1 behavior change, not a provisioning canonical-byte or marker change.
-The repository samples the supplied clock callback
-only after current writer admission, applies `Agent::rename()` to fenced ACTIVE state, and returns the exact persisted
-time or null for a validated no-op. All authority and exact operation correlation are preserved. Last committed
-name wins without an expected old name or name revision; stale whole-Agent writers cannot undo it. No-op changes
-neither timestamp nor persistence and publishes no fact. A real change publishes `AgentNameChanged` after commit;
-publication failure rethrows without undoing the rename. Consumers protect every entry point; provenance grants no
-authority. Successful void dispatch permits only an input-derived `{agent_id, name}` acknowledgement, not a fresh
-read claim. MCP profile Tool binding remains separate.
+[Name-only persistence](agent-name-updates.md#name-only-persistence-and-concurrency) shares the authority and
+operation-correlation fences. Implement that separate writer; do not rename by replacing a whole Agent snapshot.
 
 All writers validate the [cohort contract](agent-operation-cohorts.md) and hold its fence through commit. Repository
 implementations redact sensitive Agent parameters and transaction callbacks as required by the
 [retirement contract](agent-credential-retirement.md#composition-and-atomic-cancellation).
 
-## Precise identity and administration types (unreleased)
+<a name="precise-identity-and-administration-types-unreleased"></a>
+
+## Precise identity and administration types
 
 Agent administration Commands, Queries and Events decode the current field types without scalar or array coercion.
 Required identities/names must be strings, revisions must be integers, Permission IDs must be lists of UUID strings,
@@ -86,7 +76,7 @@ Application-wide required-query absence and failure redesign remain outside this
 
 Use the [type-contract gate](type-contracts.md) when changing PHP declaration or inference contracts.
 
-## Application administration outcomes (unreleased)
+## Application administration outcomes
 
 [Administration contracts](agent-administration-contracts.md) specify deliberate Common Application
 absence/input/rule/precondition/conflict outcomes, internal identity/snapshot faults, exact current Domain exception
@@ -96,13 +86,8 @@ eligibility; current no-op, complete-set/revision/reference/cohort and commit/pu
 
 ## Retained safety, not historical support
 
-Current-contract authentication/nonce fencing, caller and target authorization, transaction rollback, uncertain-commit
-resolution, same-key restart, original outcomes, receipt matching, destination ordering and permanent tombstones remain
-mandatory. Cleanup cannot make an old operation key reusable. Unsupported canonical markers reject without historical
-readers or fallback. Cipher/key identities, protocol versions and monotonic generations have current security purposes;
-they are not selectable previous package contracts.
-
-Follow [restoration safety](agent-restoration-safety.md) and run the [consumer qualification checks](agent-integration.md#restoration-and-consumer-evidence-handoff)
-against actual database, key, sink, authority-writer and activation/use adapters. Package tests do not qualify those
-adapters. There is no historical data migration/backfill or cross-version rollback obligation, and no permission to
-reset consumer data.
+Use the [retained-operation contract](agent-integration.md#operation-hydration-and-wire-types) for storage and the
+[retained-key rules](agent-integration.md#retained-keys-and-outcome-handling) for uncertainty and original outcomes.
+Cipher/key identities, protocol versions and monotonic generations serve the current contract; they do not select
+previous package contracts. Follow [restoration safety](agent-restoration-safety.md) before admitting any restored
+storage; package tests do not qualify the real consumer adapters.

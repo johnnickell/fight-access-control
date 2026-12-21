@@ -36,9 +36,7 @@ to its resulting EPIC, TICKET, and/or implementation TASKs.
 
 ## Blocking relationships
 
-```text
-Decision A ──→ Decision B ──→ Implementation handoff
-```
+Add a diagram only if it clarifies relationships the decision table and frontier do not already show.
 
 ## Frontier
 

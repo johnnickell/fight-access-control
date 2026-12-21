@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-tooling_php_unsupported='!preg_match("/^8\\.5\\.[1-9][0-9]*$/D", PHP_VERSION) || PHP_VERSION_ID < 80512'
+tooling_php_unsupported='!preg_match("/^8\\.5\\.[1-9][0-9]*$/D", PHP_VERSION) || PHP_VERSION_ID < 80514'
 
 host_tooling_php_available() {
     php -n -r "exit($tooling_php_unsupported ? 1 : 0);" >/dev/null 2>&1
@@ -151,7 +151,7 @@ planning_container_command='
         exit $?
     fi
     mode=$(planning_mode "$mode_probe" -- "scripts/$script" "$@") || {
-        echo "[runtime] Require stable PHP CLI 8.5.12 or newer on the 8.5 line with the required parser capabilities." >&2
+        echo "[runtime] Require stable PHP CLI 8.5.14 or newer on the 8.5 line with the required parser capabilities." >&2
         echo "[runtime] Refresh the package image with ./bin/up --build-only (main)." >&2
         exit 1
     }
@@ -308,7 +308,7 @@ run_planning() {
     if ! image=$("$DOCKER_BIN" image inspect --format '{{.Id}}' fight-access-control-php 2>/dev/null) ||
         [[ ! "$image" =~ ^sha256:[0-9a-f]{64}$ ]]; then
         echo 'No compatible host PHP CLI or running checkout PHP service. Planning tooling image unavailable.' >&2
-        echo 'Prepare it with ./bin/up --build-only (main), or install stable PHP 8.5.12 or newer on the 8.5 line and Git.' >&2
+        echo 'Prepare it with ./bin/up --build-only (main), or install stable PHP 8.5.14 or newer on the 8.5 line and Git.' >&2
         return 1
     fi
     local image_root=/app image_git_dir=/app/.git image_common=/app/.git

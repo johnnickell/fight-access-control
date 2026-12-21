@@ -81,6 +81,7 @@ final readonly class RetryInvitationDeliveryHandler implements CommandHandler
                 $occurredAt = $this->clock->now();
                 if (
                     !$activationGrant instanceof ActivationGrant
+                    || !$activationGrant->matchesRecoveryTarget($command->getExpectedActivationDeliveryId())
                     || !$activationGrant->isUsableAt($occurredAt)
                 ) {
                     throw new StateConflict(

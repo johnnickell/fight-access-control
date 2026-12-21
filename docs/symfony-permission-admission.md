@@ -93,6 +93,9 @@ The interface accepts a trusted `RequestMatcherInterface`; that is not a claim e
 | Native IsGranted attributes | `kernel.controller_arguments`; Symfony 8.1 ControllerAttributesListener at -10000 dispatches the IsGranted-specific events |
 | Action and response listeners | Only after successful earlier stages; normal kernel.response still runs |
 
+If you use Common validation, register `SymfonyValidationSubscriber` once as an event subscriber. Common 2 no
+longer marks it with `AsEventListener`; do not rely on listener-attribute discovery alone.
+
 Tests instrument construction, factory/provider resolution, validation, arguments, native authorization and action.
 Denied admission performs none of the protected construction/validation/argument/native-attribute/action work.
 `kernel.controller` alone would be too late for this construction guarantee. Objects already instantiated by bootstrap
@@ -149,7 +152,7 @@ uses [current continuation authority](agent-continuation-authorization.md) at it
 
 ## One Common native safe error owner
 
-Select Common `^1.5.1`'s canonical `Adapter\Http\Symfony\EventSubscriber\SafeSymfonyExceptionSubscriber`, with its
+Select [Common `^2.0.0`](common-v2.md)'s canonical `Adapter\Http\Symfony\EventSubscriber\SafeSymfonyExceptionSubscriber`, with its
 `Controller\SafeErrorController`, `Adapter\Http\Error\SafeHttpErrorPolicy`, required redaction-aware
 `SafeHttpDiagnostics` and optional `SafeHttpProjector`. Register `onKernelException` explicitly on
 `kernel.exception` at **64**, before Symfony ErrorListener's `logKernelException` at **0**. It is deliberately not an

@@ -9,20 +9,21 @@ User Role-derived versus Agent direct Permissions and separate target-scope auth
 
 ## Install and select deliberately
 
-The current selected combination is Common `^1.5.1`, Laravel framework `^13.40.0`, Symfony HttpFoundation/HttpKernel
-`^8.1.11` and Event Dispatcher `^8.1.5`, on patched PHP 8.5.12. Laravel is a dev fixture and optional suggestion,
-not a required production framework. A consumer selecting Laravel installs and maintains its native components:
+The current package requires [Common `^2.0.0`](common-v2.md). The listed native ranges are Laravel framework
+`^13.40.0`, Symfony HttpFoundation/HttpKernel `^8.1.11` and Event Dispatcher `^8.1.5`. Laravel is a dev fixture and
+optional suggestion, not a required production framework. A consumer selecting Laravel installs and maintains its
+native components:
 
 ```sh
 composer require laravel/framework:^13.40.0 symfony/http-foundation:^8.1.11 symfony/http-kernel:^8.1.11
 ```
 
-Common 1.4.0 is explicitly excluded: its Laravel fallback can throw when fallback encoding itself fails, causing
-recursive native reporting and private renderer-fault escape. Common 1.4.1 supplies the terminal native response;
+Historically, the Laravel adapter excluded Common 1.4.0: a fallback encoding failure could throw, causing recursive
+native reporting and private renderer-fault escape. Common 1.4.1 supplied the terminal native response; TASK-00146
+requalified categories, privacy and fallback on Common 1.4.2. See [ordinary HTTP contracts](ordinary-http-failures.md).
+
 AccessControl adds no competing handler, logger or renderer. Installing this package activates neither middleware
 nor error handling and does not replace consumer bootstrap, authentication, routes, persistence or diagnostics.
-TASK-00146 requalifies current categories/privacy/fallback on Common 1.4.2; see
-[ordinary HTTP contracts](ordinary-http-failures.md). The original tag table below remains historical TASK-00105 evidence.
 
 ## Bind exact trusted routes and actions
 
@@ -198,9 +199,10 @@ points/envelopes separate from this ordinary HTTP/JSend composition.
 
 ## Tagged minimum evidence and consumer qualification
 
-See [current package and native qualification limits](ordinary-http-failures.md#consumer-obligations-and-evidence-bounds).
-A selected tagged minimum does not qualify every dependency resolution. Keep Laravel test bootstrap
-in a separate PHP process from CI4. Use `./bin/phpunit` or `./bin/quality`; raw PHPUnit misses
+The Common 2 floor and ordinary lanes both used Common v2.0.0, Laravel 13.46.0 and the listed Symfony components
+at 8.2.1. TASK-00105's earlier exact framework-minimum evidence is historical, not a retest with Common 2.
+See [current qualification limits](ordinary-http-failures.md#consumer-obligations-and-evidence-bounds).
+Keep Laravel test bootstrap in a separate PHP process from CI4. Use `./bin/phpunit` or `./bin/quality`; raw PHPUnit misses
 the required helper deferral.
 
 Consumers

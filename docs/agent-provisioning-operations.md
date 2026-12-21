@@ -1,18 +1,9 @@
 # Recoverable Agent provisioning
 
-TASK-00182 replaces the direct provisioning service/result API with `ProvisionAgent` and registered
-`ProvisionAgentHandler`. This is an **unreleased breaking caller-contract change** over the v0.5.0 baseline.
-TASK-00047 adds [authorized safe operation status](agent-operation-status.md) without an issuance transaction,
-material access, capacity admission or side effects; original issuance remains separate from current disposition.
-This is **v0.5.0 package behavior**, not a qualified consumer deployment. The
-[current integration guide](agent-integration.md) connects the complete implemented composition and evidence gaps.
-TASK-00050 adds [atomic credential retirement](agent-credential-retirement.md) through service and direct repository
-writes. TASK-00051 adds the [protected delivery attempt](agent-credential-delivery.md), including separately committed
-admission and fenced receipt acknowledgement. TASK-00048 adds [recoverable rotation](agent-rotation-operations.md).
-TASK-00052/00053 own discovery/restart recovery and maintenance. TASK-00056 adds mandatory
-[persisted cohort and capability guards](agent-operation-cohorts.md) before issuance/resolution; real consumer
-qualification is separate; [package restoration guards](agent-restoration-safety.md) are implemented.
-No consumer adapter is supplied or qualified here.
+Use `ProvisionAgent` and its registered handler to create a new Agent and its first credential operation.
+Compose the remaining capabilities through the [integration guide](agent-integration.md), including mandatory
+[cohort guards](agent-operation-cohorts.md) before issuance or resolution. For an installed version, use the
+[matching tagged guides](../README.md#release-and-installation). No consumer adapter is supplied or qualified here.
 
 ## Public boundary
 
@@ -43,7 +34,9 @@ The consumer composition root constructs `ProvisionAgentHandler` with `AgentRepo
 `AgentOperationLimits`, and optional last nullable `AuditEvidenceRepository`. Omitted/null deliberately disables durable
 audit; a configured writer failure never disables it. Limits retain their defaults.
 
-### Optional atomic issuance audit (Unreleased)
+<a name="optional-atomic-issuance-audit-unreleased"></a>
+
+### Optional atomic issuance audit
 
 Both issuance handlers admit non-null originating provenance before the first enabled mutation. Disabled audit and
 pure original-key resolution need no audit-only identity. Supplied origin is retained even when audit is disabled;
@@ -126,21 +119,12 @@ errors must not masquerade as a key winner. A collision rolls back the entire lo
 a fresh transaction. A missing winner is retryable contention, never automatic new issuance. Closed Unit of Work
 instances cannot be reused; the caller recomposes and retries the original key. At most two transactions per call.
 
-Operation records retain the canonical version/request, original issuance and recorded delivery/credential
-dispositions forever (or in equivalent secret-free permanent tombstones). TASK-00047's read contract adds
-`AgentCredentialOperationReadRepository::getStatusByKey()` and `AgentOperationAuthorization::authorizeRead()`; consumer
-implementations must provide both, with no permissive compatibility default. They own a separately encrypted prepared delivery copy, with consumer key-version identity.
-Cleanup cannot remove correlation or make a retained key fresh. The original tuple remains distinct from delivery
-state. Repository replacement for downstream lifecycle/claim work must CAS the complete expected operation while
-sharing Agent lifecycle, authority and destination fences. Retirement must atomically remove the delivery copy with
-credential retirement without cipher/sink access. All adapters and direct writers must honor those fences.
-
-Every Agent uses the [current correlated model](agent-current-contract.md), with no legacy mode or recovery marker.
-Revocation constructs a terminal successor whose persistence requires atomic original-operation cancellation via
-`AgentRepository::replace()` and `AgentCredentialOperationRepository::retireCredential()`. Persist operation state revisions
-and reject stale delivery writes; see the [retirement contract](agent-credential-retirement.md). Retired aggregate and
-raw-return lifecycle rotation APIs are removed. Validated hydration and Permission assignments preserve authority and
-correlation; missing cancellation support fails closed. This is not permission to deploy the intermediate composition.
+Persist the separately encrypted prepared delivery copy with its consumer key-version identity. Apply the shared
+[operation hydration](agent-integration.md#operation-hydration-and-wire-types) and
+[permanent retention rules](agent-integration.md#retained-keys-and-outcome-handling), including across cleanup.
+Downstream replacements compare the complete expected operation under the lifecycle, authority and destination fences.
+Use [atomic retirement](agent-credential-retirement.md#composition-and-atomic-cancellation) for credential replacement
+and revocation, and the separate [read contract](agent-operation-status.md#composition-and-authority) for status.
 
 ## Sensitive material
 

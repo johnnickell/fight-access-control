@@ -1,8 +1,7 @@
 # Agent-protected MCP Tool composition
 
 This API originated in v0.5.0 through [TASK-00035](../planning/tasks/archive/00035-TASK.md), first verified against
-Common v1.3.0 (`7de6cad6e8a9752973ad9f8e27e285b0c1510582`). The current checkout requires Common `^1.5.1` (tagged source
-`c73690164a9f112dbf14d774c56a7c01519b88aa`), including its seven execution Tools and corrected scoped aggregates.
+Common v1.3.0 (`7de6cad6e8a9752973ad9f8e27e285b0c1510582`). The current checkout requires [Common `^2.0.0`](common-v2.md) and uses its seven execution Tools and corrected scoped aggregates.
 [TASK-00108](../planning/tasks/archive/00108-TASK.md) moves protocol bindings outward without changing wire behavior. It supplies authorization
 metadata and availability, **not** protocol policy, an endpoint, OAuth mapping or a consumer adapter.
 [Self-service profile Tools](agent-profile-tools.md) are a separate consumer of this boundary. Their request-bound
@@ -199,7 +198,7 @@ consumer container lifetimes or a real state/confirmation backend. Before adopti
 fresh request/job scope and alternate-path protections. No screenshots are useful for this library boundary; executable
 MCP results, denial equality, nonce/validation/bus/progress counts and protected-state outcomes provide nonvisual proof.
 
-TASK-00084's binding extension is qualified against the current minimum Common v1.5.0 and the ordinary dependency
+TASK-00084's binding extension was qualified against the then-current minimum Common v1.5.0 and the ordinary dependency
 lane; exact installed source/lock and command results belong in its ignored Work handoff. Controlled Query results
 prove coarse Tool-to-Query integration, not actual consumer scoped repositories, protected-body admission or deployed
 MCP transport. Independent Review/QA remain required before acceptance.

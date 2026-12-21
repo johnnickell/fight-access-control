@@ -93,7 +93,7 @@ outbox or reliable-delivery guarantee.
 **Pre-v1 consumer changes:** update Clock wiring, current actor payload/schema producers and typed evidence mapping;
 explicitly opt in per handler and qualify real uniqueness/reference locks, shared connection, rollback, both unknown
 commit outcomes and publisher failure before adoption. No previous-payload reader, migration, backfill, account,
-new grant or consumer schema operation is supplied. Common `^1.5.1` supplies the existing message/UoW contracts;
+new grant or consumer schema operation is supplied. [Common `^2.0.0`](common-v2.md) supplies the existing message/UoW contracts;
 ordinary composition uses its current supported resolution. Package models do not qualify production storage or code
 identity/completeness, administrative authority, preparation, activation, release or deployment.
 

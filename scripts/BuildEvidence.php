@@ -11,7 +11,7 @@ use Throwable;
 
 final readonly class BuildEvidence
 {
-    public function __construct(private string $root, private array $outputs)
+    public function __construct(private string $root, private array $outputs, private ?string $outputRoot = null)
     {
     }
 
@@ -135,7 +135,7 @@ final readonly class BuildEvidence
         clearstatcache(true);
         $result = new stdClass();
         foreach ($this->outputs as $name) {
-            $result->{$name} = self::tree($this->root.'/'.$name);
+            $result->{$name} = self::tree(($this->outputRoot ?? $this->root).'/'.$name);
         }
 
         return $result;

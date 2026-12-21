@@ -20,9 +20,27 @@ final class NativeDiagnostic extends RuntimeException
      * @phpstan-param array<string, string> $nativeContext
      */
     public function __construct(
-        public readonly ?string $nativeMessage,
-        public readonly array $nativeContext = []
+        private readonly ?string $nativeMessage,
+        private readonly array $nativeContext = []
     ) {
         parent::__construct('CodeIgniter native diagnostic.');
+    }
+
+    /**
+     * Returns the uninterpolated native message for diagnostic redaction
+     */
+    public function getNativeMessage(): ?string
+    {
+        return $this->nativeMessage;
+    }
+
+    /**
+     * Returns the native context for diagnostic redaction
+     *
+     * @phpstan-return array<string, string>
+     */
+    public function getNativeContext(): array
+    {
+        return $this->nativeContext;
     }
 }

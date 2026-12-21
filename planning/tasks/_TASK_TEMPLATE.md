@@ -15,5 +15,6 @@ Describe one independently verifiable vertical slice.
 ## Acceptance Criteria
 - [ ] State observable behavior and the proving seam.
 ## Verification
-- planning-check
-- build
+- Name the focused checks that prove the acceptance criteria.
+- Name the applicable [verification gate](../../docs/engineering/standards/Testing.md#gate-boundaries).
+  Do not duplicate planning validation when `./bin/build` already runs it.

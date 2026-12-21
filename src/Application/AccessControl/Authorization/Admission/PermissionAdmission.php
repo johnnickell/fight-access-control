@@ -28,7 +28,7 @@ final readonly class PermissionAdmission
             throw new LogicException('A target permission declaration is required.');
         }
 
-        if ($declaration->mode === AdmissionMode::PUBLIC) {
+        if ($declaration->getMode() === AdmissionMode::PUBLIC) {
             return null;
         }
 
@@ -42,7 +42,7 @@ final readonly class PermissionAdmission
             throw new ServerError('Request authority resolution failed.', previous: $permissionDenied);
         }
 
-        foreach ($declaration->requirements as $requirement) {
+        foreach ($declaration->getRequirements() as $requirement) {
             if (!$context->hasPermission($requirement)) {
                 throw new PermissionDenied('Target permission is required.');
             }

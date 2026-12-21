@@ -14,24 +14,26 @@ Permissions while keeping control of your application's infrastructure.
 ## Release and installation
 
 <!-- release:start -->
-**Release: [v0.12.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.12.0)**
+**Release: [v0.13.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.13.0)**
 
 **Status: prepared (not yet published).**
 
-Wait for publication before installing this version.
-
-Requires **PHP 8.5+** and **Fight Common ^1.5.1** (resolved by Composer).
+Requires **PHP 8.5+** and **Fight Common ^2.0.0** (resolved by Composer).
 ```bash
-composer require johnnickell/fight-access-control:"~0.12.0"
+composer require johnnickell/fight-access-control:"~0.13.0"
 ```
 
-[Release overview](docs/release-0.12.0.md) ·
-[Tagged documentation](https://github.com/johnnickell/fight-access-control/tree/v0.12.0/docs)
+[Release overview](docs/release-0.13.0.md) ·
+[Tagged documentation](https://github.com/johnnickell/fight-access-control/tree/v0.13.0/docs)
 <!-- release:end -->
 
 Use documentation from the tag matching your installed version. Repository guides describe the checkout and may
 include unreleased changes. The install constraint stays on this minor line. Pre-v1 minors can break API and
 persistence contracts; read the [Changelog](CHANGELOG.md) and the appropriate release overview before upgrading.
+The command and tagged links above are for v0.13.0 once it is published. At preparation, the latest published
+version was [v0.12.0](docs/release-0.12.0.md).
+The [v1 compatibility contract](planning/adr/0012-v1-compatibility-contract.md) describes what will be protected
+starting at `1.0.0`. It does not change pre-v1 support or announce a release.
 
 ## Integrate with your application
 
@@ -43,14 +45,6 @@ configuration. Your app owns persistence, wiring, and admission at its entry poi
 
 Start with [Users and sessions](docs/users.md), browse [Agents, Roles, Permissions, Feature flags and OpenAPI](docs/capabilities.md),
 or go straight to [framework setup](docs/frameworks.md) for Slim, Yii 3, Symfony, Laravel, or CodeIgniter 4.
-
-### Released in v0.9.0
-
-See the [v0.9.0 integration overview](docs/release-0.9.0.md) for atomic audit, HTTP admission, and breaking changes.
-
-### Released in v0.8.0
-
-See the [v0.8.0 integration overview](docs/release-0.8.0.md) for Role revisions and recovery changes.
 
 ## Development and contributions
 

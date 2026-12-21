@@ -6,8 +6,7 @@ tracked files for Python invocations, import/module references, documentation ex
 No inline Python program (`python -c` or a Python heredoc) was found in tracked automation. Vendor packages,
 generated files, external tooling and ignored scratch are out of scope.
 
-The TASK in each row owns the migration decision; the named maintainer area owns the tool. When a later TASK
-finishes, update its rows with the final replacement or exception, retained prerequisites and qualification locator.
+Each row identifies the TASK that owned the migration decision and the maintainer area that owns the tool.
 Imports below are repository-local unless a library is named; ordinary Python standard-library imports are implicit.
 
 The existing MkDocs pipeline for consumer docs and GitHub Pages is the [only approved Python exception](../../planning/wayfinder/tickets/archive/WF-039-host-and-composer-tooling-split.md#approved-exception--consumer-docs-and-pages). The retained rows below cover its hook, locked build tools and optional local preview. All three maintained diagram generators use PHP.
@@ -43,11 +42,11 @@ The existing MkDocs pipeline for consumer docs and GitHub Pages is the [only app
 
 | Location | Owner | Purpose and disposition |
 | --- | --- | --- |
-| `bin/quality`, `.github/workflows/tests.yml`, `bin/.build-full` | Quality gate maintainers | Hosted CI and the prepared local container call the same `bin/quality`. TASK-00196 and TASK-00197 removed its inventory and coverage Python calls. TASK-00198 owns the remaining static proof call. |
+| `bin/quality`, `.github/workflows/tests.yml`, `bin/.build-full` | Quality gate maintainers | Hosted CI and the prepared local container call the same `bin/quality`. TASK-00196 and TASK-00197 removed its inventory and coverage Python calls. TASK-00198 replaced the static proof call. |
 | `bin/type-contracts` and the [static proof guide](../type-contracts.md) | Static proof maintainers | The wrapper delegates to the prepared runtime; the guide also invokes explicit qualification. TASK-00198 owns both caller updates. |
 | `bin/planning-check`, `bin/archive-planning` | Planning maintainers | Keep the shell entry points; delegate to PHP in the prepared offline Docker image. Local build preflight and certification use the wrapper; `bin/quality` uses the same PHP validator directly. See [planning prerequisites and qualification](../../planning/CONVENTIONS.md#offline-planning-toolchain). |
 | `bin/release`, `bin/qualify-release-docs` and the [release guide](../releasing.md) | Release maintainers | The wrappers delegate release-docs checks and explicit qualification to the locally prepared PHP CLI image, without Python. Standalone checks do not start certification or prepare package dependencies. |
-| `bin/build`, `bin/runtime`, lifecycle wrappers, `.config/wt.toml`, `etc/docker/Dockerfile` | Local runtime and gate maintainers | TASK-00201 removes Python from the build and lifecycle wrappers and the package PHP image. The worktree hook still delegates to the lifecycle wrapper. Consumer docs and diagram generation keep their separately documented prerequisites. |
+| `bin/build`, `bin/runtime`, lifecycle wrappers, `.config/wt.toml`, `etc/docker/Dockerfile` | Local runtime and gate maintainers | TASK-00201 removed Python from the build and lifecycle wrappers and the package PHP image. The worktree hook still delegates to the lifecycle wrapper. Consumer docs and diagram generation keep their separately documented prerequisites. |
 | `bin/docs-build`, `.github/workflows/consumer-docs.yml`, `mkdocs.yml`, `etc/docs-site/{pyproject.toml,uv.lock}` | Consumer docs and Pages maintainers | **Retain:** Pages and local docs build use `uv run --locked` with Python 3.12 for the MkDocs pipeline and repository hook. The locked dependency manifests are prerequisites, not additional scripts. |
 | [Contributor preview](../../CONTRIBUTING.md) | Consumer docs maintainers | **Retain:** optional loopback preview uses Python's standard-library `http.server` with the docs runtime already needed to build the site. No repository Python module or required service is added. |
 | Diagram guides and renderer commands | Integration and feature reference docs maintainers | TASK-00202 removed all three Python diagram entrypoints and the old renderer instructions. [Regeneration and qualification](diagram-rendering.md) use PHP CLI, GD with FreeType/PNG and a font only for optional authoring. No Pillow, Python Diagrams, Graphviz or diagram image is required. |

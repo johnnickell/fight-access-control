@@ -463,7 +463,8 @@ No AccessControl cancellation ledger, lifecycle wrapper, stopping callback, sche
   `notifications/cancelled`/request-progress cancellation is not durable cancellation. Method tests neither register
   nor advertise a partial Tasks extension. Complete activation remains TASK-00101; no live delivery is required.
 
-The sufficient minimum remains Common **v1.5.0**, source `06fb5cd3720af9cf8295198f74040d95b64c5155`.
+Use the [current Common constraint](common-v2.md). The earlier qualification used Common v1.5.0,
+source `06fb5cd3720af9cf8295198f74040d95b64c5155`.
 TASK-00100's canonical Work handoff owns exact-minimum/restored ordinary locks, installed-source/runtime identity,
 focused/full-gate and exact coverage evidence. Separate SQLite processes exercise real namespace-lock contention
 in both cancellation/input/confirmation/terminal orders and current scope after waiting. These prove package

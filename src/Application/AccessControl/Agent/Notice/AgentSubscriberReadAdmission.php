@@ -44,7 +44,7 @@ final readonly class AgentSubscriberReadAdmission implements SubscriberReadAdmis
     public function currentAccess(SubscriberSelection $selection): SubscriberAccess
     {
         $principal = $this->provider->resolve($this->request, $this->correlationId);
-        foreach ($this->permissionDeclaration->requirements as $requirement) {
+        foreach ($this->permissionDeclaration->getRequirements() as $requirement) {
             if (!$principal->hasPermission($requirement)) {
                 throw new PermissionDenied('Subscriber inspection permission is required.');
             }

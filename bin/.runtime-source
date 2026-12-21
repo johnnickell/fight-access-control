@@ -1,7 +1,8 @@
 # Host-only source and consumer visibility checks. Source from .runtime-finish.
 
 parent_mount_unused() {
-    local id="$1" target="$2" status=0
+    local id="$1" target="$2" kind="$3" status=0
+    printf '[finish] Inspecting overlapping %s mount in container %.12s\n' "$kind" "$id" >&2
     # Run as the configured container user. Inspect every process without returning private data.
     bounded 60 docker exec "$id" sh -c '
 for process in /proc/[0-9]*; do
@@ -19,7 +20,7 @@ for process in /proc/[0-9]*; do
     done
 done' source-consumer-check "$target" >/dev/null 2>&1 || status=$?
     [[ "$status" != 124 ]] || hold "Parent-mounted container observation timed out: ${id:0:12}"
-    [[ "$status" != 3 ]] || hold "Parent-mounted container consumes candidate source: ${id:0:12}"
+    [[ "$status" != 3 ]] || hold "Parent-mounted container consumes candidate $kind: ${id:0:12}"
     [[ "$status" == 0 ]] || hold "Parent-mounted container process visibility unavailable with configured identity: ${id:0:12}"
 }
 
@@ -28,7 +29,7 @@ qualify_descriptor() {
     [[ -n "$descriptor" ]] || return 0
     count=$((count + 1))
     [[ "$access" == r && ( "$type" == REG || "$type" == DIR ) && "${descriptor#\*}" =~ ^[0-9]+$ && "$uid" == "$owner" && "$pid" =~ ^[0-9]+$ ]] ||
-        hold 'Source has active/unknown cwd, writer or reader; retain source'
+        hold "$kind has an active or unknown cwd, writer or reader; retain it"
     if [[ "$qualified" != "$pid" ]]; then
         executable=$(capture ps -p "$pid" -o comm=)
         [[ "$executable" == /System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine ]] ||
@@ -75,51 +76,115 @@ check_source_metadata() {
     fi
 }
 
-check_source_consumers() (
-    local containers mount mounts source target id listing diagnostics status=0 owner
-    local path platform device point
+check_removal_consumers() (
+    local path="$1" kind="$2" verify_identity="$3" before_consumers="${4:-:}" start=$SECONDS platform identity
+    local -a identity_stat
+    platform=$(uname -s)
+    if [[ "$platform" == Darwin ]]; then identity_stat=(stat -f '%d:%i'); else identity_stat=(stat -c '%d:%i' --); fi
+    [[ -d "$path" && $(canonical "$path") == "$path" ]] || hold "Candidate $kind path changed"
+    identity=$(capture "${identity_stat[@]}" "$path")
+    check_removal_filesystem "$path" "$platform"
+    "$verify_identity"
+    "$before_consumers"
+    # Take the Docker inventory after the exact host observation, not before either filesystem walk.
+    check_host_consumers "$path" "$kind"
+    check_docker_consumers "$path" "$kind"
+    [[ -d "$path" && $(canonical "$path") == "$path" && $(capture "${identity_stat[@]}" "$path") == "$identity" ]] ||
+        hold "Candidate $kind path changed"
+    # An unchanged directory does not pin its Git registration or retirement locator.
+    "$verify_identity"
+    printf '[finish] Consumer and filesystem checks: %ss\n' "$((SECONDS - start))" >&2
+)
+
+check_docker_consumers() {
+    local path="$1" kind="$2" containers mounts name names volumes='[]'
+    local -a volume_names=()
     containers=$(container_inventory) || hold 'Docker container inventory unavailable'
-    mounts=$(jq -c '.[] as $c | $c.Mounts[] | select(.Type == "bind") | {mount:., id:$c.Id, running:$c.State.Running,
-        config:($c.Config | {WorkingDir,Entrypoint,Cmd} | tojson)}' <<< "$containers")
-    if [[ -n "$mounts" ]]; then
-        while IFS= read -r mount; do
-            source=$(canonical "$(jq -er '.mount.Source' <<< "$mount")") || hold 'Source bind identity unavailable'
-            [[ "$source" != "$checkout" && "$source" != "$checkout"/* ]] ||
-                hold 'Source bind dependency remains; qualify the actual consumer before source removal'
-            if [[ "$checkout" == "${source%/}"/* ]]; then
-                jq -e '.running == true' <<< "$mount" >/dev/null || hold 'Parent source mount requires live consumer qualification'
-                target=$(jq -er '.mount.Destination' <<< "$mount")
-                target="${target%/}/${checkout#"${source%/}/"}"
-                jq -e --arg t "$target" '.config | contains($t) | not' <<< "$mount" >/dev/null ||
-                    hold 'Container configuration consumes candidate source'
-                id=$(jq -er '.id' <<< "$mount")
-                parent_mount_unused "$id" "$target"
-            fi
-        done <<< "$mounts"
+    names=$(jq -er '
+        if type == "array" and all(.[]; (.Mounts | type == "array")) then
+            [.[] | .Mounts[] | select(.Type == "volume") | .Name | if type == "string" and test("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$") then . else error("Unknown volume name") end] | unique | join("\n")
+        else error("Incomplete mount inventory") end' <<< "$containers") || hold 'Docker mount inventory unavailable'
+    if [[ -n "$names" ]]; then
+        while IFS= read -r name; do volume_names+=("$name"); done <<< "$names"
+        volumes=$(capture docker volume inspect "${volume_names[@]}") || hold 'Docker volume bind inventory unavailable'
     fi
+    mounts=$(jq -ce --argjson volumes "$volumes" '
+        def subpath($c; $mount):
+            [$c.HostConfig.Mounts[]? | select(.Type == "volume" and .Source == $mount.Name and .Target == $mount.Destination)] |
+            if length == 1 then (.[0].VolumeOptions.Subpath | if . == null then "" else . end) else null end |
+            if type == "string" and (. == "" or (split("/") | all(. != "" and . != "." and . != ".."))) then . else null end;
+        ($volumes | INDEX(.Name)) as $by_name |
+        [.[] as $c | $c.Mounts[] as $m |
+            (if $m.Type == "bind" then {source:$m.Source,subpath:""} elif $m.Type == "volume" then
+                ($by_name[$m.Name] // error("Incomplete volume inventory")) |
+                if ((.Options.o // "") | split(",") | any(. == "bind" or . == "rbind")) then
+                    if .Driver == "local" then {source:.Options.device,subpath:subpath($c; $m)}
+                    else error("Unknown bind-backed volume driver") end
+                else empty end
+            else empty end) +
+            {target:$m.Destination,id:$c.Id,running:$c.State.Running,
+             config:($c.Config | {WorkingDir,Entrypoint,Cmd} | tojson)}]' <<< "$containers") || hold 'Docker bind inventory unavailable'
+    check_mount_consumers "$path" "$kind" "$mounts"
+}
+
+check_mount_consumers() {
+    local path="$1" kind="$2" mounts="$3" mount source subpath leaf target id
+    while IFS= read -r mount; do
+        source=$(jq -er '.source | select(startswith("/") and (contains("\n") | not))' <<< "$mount") ||
+            hold "Bind source path unavailable while checking candidate $kind"
+        source=$(canonical "$source") || hold "Bind source inspection failed while checking candidate $kind"
+        if [[ "$source" != "$path" && "$source" != "$path"/* && "$path" != "${source%/}"/* ]]; then continue; fi
+        # The volume leaf is mounted at the destination itself, not underneath it.
+        subpath=$(jq -er '.subpath' <<< "$mount") || hold "Bind-backed volume mapping unavailable for candidate $kind"
+        if [[ -n "$subpath" ]]; then
+            leaf="${source%/}/$subpath"
+            [[ -d "$leaf" && $(canonical "$leaf") == "$leaf" ]] || hold "Bind-backed volume leaf unavailable for candidate $kind"
+            source=$leaf
+        fi
+        [[ "$source" != "$path" && "$source" != "$path"/* ]] ||
+            hold "Container bind depends on candidate $kind; release it before removal"
+        if [[ "$path" == "${source%/}"/* ]]; then
+            jq -e '.running == true' <<< "$mount" >/dev/null || hold "Stopped parent $kind mount requires consumer qualification"
+            target=$(jq -er '.target | select(startswith("/"))' <<< "$mount") || hold 'Bind target identity unavailable'
+            target="${target%/}/${path#"${source%/}/"}"
+            jq -e --arg t "$target" '.config | contains($t) | not' <<< "$mount" >/dev/null ||
+                hold "Container configuration consumes candidate $kind"
+            id=$(jq -er '.id | select(test("^[a-f0-9]{64}$"))' <<< "$mount") || hold 'Bind consumer identity unavailable'
+            parent_mount_unused "$id" "$target" "$kind"
+        fi
+    done < <(jq -c '.[]' <<< "$mounts")
+}
+
+check_host_consumers() (
+    local candidate="$1" kind="$2" listing diagnostics status=0 owner
+    [[ -d "$candidate" && $(canonical "$candidate") == "$candidate" ]] || hold "Candidate $kind path changed"
     diagnostics=$(mktemp)
     trap 'rm -f -- "$diagnostics"' EXIT
-    listing=$(bounded 60 lsof -nP -Fpuaftn +D "$checkout" 2> "$diagnostics") || status=$?
-    [[ "$status" != 124 ]] || hold 'Source consumer visibility timed out; retain source'
-    [[ "$status" == 0 || "$status" == 1 ]] && [[ ! -s "$diagnostics" ]] || hold 'Source consumer visibility unavailable'
+    listing=$(bounded 60 lsof -nP -Fpuaftn +D "$candidate" 2> "$diagnostics") || status=$?
+    [[ "$status" != 124 ]] || hold "$kind consumer visibility timed out; retain it"
+    [[ "$status" == 0 || "$status" == 1 ]] && [[ ! -s "$diagnostics" ]] || hold "$kind consumer visibility unavailable"
     owner=$(id -u)
     if [[ -n "$listing" ]]; then readonly_docker_handles "$listing"; fi
-    platform=$(uname -s)
+)
+
+check_removal_filesystem() (
+    local candidate="$1" platform="$2" owner path device point
+    owner=$(id -u)
     if [[ "$platform" == Darwin ]]; then
-        device=$(capture stat -f %d "$(dirname "$checkout")")
+        device=$(capture stat -f %d "$(dirname "$candidate")")
     else
-        device=$(capture stat -c %d "$(dirname "$checkout")")
+        device=$(capture stat -c %d "$(dirname "$candidate")")
         [[ -r /proc/self/mountinfo ]] || hold 'Mount inventory unavailable'
         while read -r _ _ _ _ point _; do
             point=$(printf '%b' "$point")
-            [[ "$point" != "$checkout" && "$point" != "$checkout"/* ]] || hold 'Nested mount retained'
+            [[ "$point" != "$candidate" && "$point" != "$candidate"/* ]] || hold 'Nested mount retained'
         done < /proc/self/mountinfo
     fi
     # Reading with NUL separators keeps path bytes out of shell parsing and diagnostics.
-    find "$checkout" -xdev -print0 | (
+    bounded 60 find "$candidate" -xdev -print0 | (
         local -a batch=()
         while IFS= read -r -d '' path; do
-            if [[ -d "$path" && ! -L "$path" && "$path" != "$checkout" ]]; then
+            if [[ -d "$path" && ! -L "$path" && "$path" != "$candidate" ]]; then
                 [[ ! -e "$path/.git" && ! -L "$path/.git" ]] || hold 'Nested Git checkout retained'
             fi
             [[ ! -S "$path" ]] || hold 'Source socket remains'

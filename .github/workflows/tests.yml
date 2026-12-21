@@ -25,6 +25,16 @@ jobs:
           coverage: xdebug
           ini-values: zend.assertions=1
 
+      - name: Verify installed PHP meets the build floor
+        shell: bash
+        run: |
+          php --version
+          source bin/.planning-runtime
+          if ! host_tooling_php_available; then
+            echo 'Require stable PHP 8.5.14 or newer on the supported 8.5 build line.' >&2
+            exit 1
+          fi
+
       - name: Cache Composer packages
         uses: actions/cache@v4
         with:

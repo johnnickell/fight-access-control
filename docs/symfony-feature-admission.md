@@ -143,7 +143,7 @@ the same mutable Request object is unsupported. Retained request attributes are 
 
 ## Safe errors and native limits
 
-With the current package Common `^1.5.1` floor, select its actual `SafeSymfonyExceptionSubscriber` and
+With the current package's [Common `^2.0.0`](common-v2.md) constraint, select its actual `SafeSymfonyExceptionSubscriber` and
 `SafeErrorController`, with SafeHttpErrorPolicy,
 a redaction-aware SafeHttpDiagnostics sink and optional SafeHttpProjector, explicitly at kernel.exception **64**, ahead
 of ErrorListener's raw logger at 0. Use `handleAllThrowables: true`. Do not add a Feature reporter/renderer, PSR wrapper or
@@ -171,10 +171,13 @@ nonce/context behavior in both orders. Existing native safe-owner tests retain h
 and actual response-listener proof; Feature tests additionally exercise ordinary refusal and failed sinks through that
 same actual owner. These fixtures are not real consumer authentication/firewall, persistence, sink or deployment proof.
 
-Symfony remains require-dev plus optional suggestions, never core requirements. Selected sufficient component minimums:
-Common 1.5.1, EventDispatcher 8.1.5, HttpFoundation/HttpKernel/Routing/Security HTTP 8.1.11. TASK-00173's earlier
-Common 1.5.0 lane retains its historical subject; TASK-00177 qualifies the current floor and cooperating portable gates.
-Ordinary resolution is checked separately. See the [current reconciliation](http-permission-admission.md#current-portable-admission-reconciliation-unreleased). These are selected tagged sufficient minima, not the earliest theoretically compatible combination or proof
-of future versions. Package runtime is patched PHP 8.5.12. Native Security HTTP/IsGranted is independently optional.
+Symfony components remain dev dependencies and optional suggestions, not core requirements. The current package
+requires [Common `^2.0.0`](common-v2.md). Both the Common 2 floor and ordinary lanes resolved Common v2.0.0 and
+Symfony EventDispatcher, HttpFoundation, HttpKernel, Routing and Security HTTP 8.2.1 on PHP 8.5.13. They did not
+retest the exact lower Symfony bounds with Common 2. Native Security HTTP/IsGranted is independently optional.
+
+The historical minimum combination used Common 1.5.1, EventDispatcher 8.1.5, and HttpFoundation, HttpKernel,
+Routing and Security HTTP at 8.1.11. TASK-00173's earlier Common 1.5.0 lane and TASK-00177's later qualification
+retain their original subjects. See the [current reconciliation](http-permission-admission.md#current-portable-admission-reconciliation-unreleased).
 Canonical TASK-owned handoff retains exact installed source refs, lanes, logs, warnings and complete gate/coverage proof;
 independent Review and nonvisual QA remain necessary for acceptance.

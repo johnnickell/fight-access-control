@@ -16,6 +16,6 @@ composition. The approved detailed contract and assessment are held in the maint
 
 ## Handoff
 
-[TICKET-00001](../../../tickets/archive/00001-TICKET.md#approved-correction-batch-amendment) owns the requirement;
-[TASK-00077](../../../tasks/archive/00077-TASK.md) owns the accepted implementation handoff. Authorized implementation and
-independent review require the full maintainer brief. No remaining policy question or new parent record is needed.
+The [TICKET-00001 amendment](../../../tickets/archive/00001-TICKET.md#approved-correction-batch-amendment) owns the
+requirement and the shared brief entry. [TASK-00077](../../../tasks/archive/00077-TASK.md) owns the accepted B1
+implementation handoff. No remaining policy question or new parent record is needed.

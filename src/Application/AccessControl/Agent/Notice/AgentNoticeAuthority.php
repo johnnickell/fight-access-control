@@ -81,7 +81,7 @@ final readonly class AgentNoticeAuthority
             $agent->getPermissionAssignmentRevision(),
             $permissions
         );
-        foreach ($this->permissionDeclaration->requirements as $requirement) {
+        foreach ($this->permissionDeclaration->getRequirements() as $requirement) {
             if (!$principal->hasPermission($requirement)) {
                 return null;
             }

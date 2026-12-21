@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current planning handoff — BootstrapSuperAdmin
+
+[TASK-00266](tasks/00266-TASK.md) records the accepted package revision and its Symfony handoff.
+Symfony must qualify that revision before cutover. The other [host adoption slices](tickets/00066-TICKET.md#host-adoption-handoffs)
+follow the qualified Symfony reference and still need their own records and evidence. Use the [Task Board](tasks/BOARD.md)
+for execution order. Other operations remain out of this slice.
+
 ## Pre-v1 documentation and developer tooling — complete
 
 All five [EPIC-00019](epics/archive/00019-EPIC.md) TICKETs are complete. That closes the approved scope; it does not authorize a release.
@@ -569,47 +576,17 @@ evidence gate affected adoption/release, not this planning handoff. The
 [research](wayfinder/research/fight-common-mcp-permission-integration.md) preserves initial source snapshots;
 the EPIC records current local maturity observations without consumer qualification.
 John subsequently authorized commit, push and a planning-only PR to develop. No grants, dependency changes,
-implementation, merge, release or consumer adoption are authorized by that request. The published v0.8.0 handoff
-below is unchanged.
+implementation, merge, release or consumer adoption were authorized by that request. The
+[v0.8.0 release closeout](#v080-published-release-closeout) was unchanged at that checkpoint.
 
-## Current release handoff — v0.12.0 prepared
+## Current release handoff — v0.13.0 preparation
 
-John approved preparing [v0.12.0](../docs/release-0.12.0.md) as the next breaking pre-v1 minor from `develop`.
-The Changelog and overview describe the candidate, not a published version. Independent release Review and QA,
-`main` integration, exact-merge certification, signing and publication are separate stages.
+The [v0.13.0 overview](../docs/release-0.13.0.md) records the candidate scope and outstanding consumer checks.
+Independent Review, QA, main integration, final-commit certification, signing, and publication remain separate.
+At this checkpoint, [v0.12.0](../docs/release-0.12.0.md) was the latest published release. The [Released](#released)
+table links published versions and their evidence.
 
-## v0.11.1 published release checkpoint
-
-[v0.11.1](../docs/release-0.11.1.md) was published on 2026-11-28 (UTC) from the certified `main` merge in
-[PR #294](https://github.com/johnnickell/fight-access-control/pull/294). It is a focused `TokenSet` patch, not a
-release of the current `develop` branch. The signed tag, immutable GitHub release and Packagist references
-were verified. Consumer installation was not tested.
-
-## v0.11.0 published release checkpoint
-
-[v0.11.0](../docs/release-0.11.0.md) was published on 2026-11-20 (UTC) from the certified `main` merge in
-[PR #269](https://github.com/johnnickell/fight-access-control/pull/269). The signed tag, immutable GitHub release,
-and Packagist source and archive references were verified. Consumer installation was not tested.
-
-## v0.10.1 published release checkpoint
-
-[v0.10.1](../docs/release-0.10.1.md) was published on 2026-11-19 (UTC) from the certified `main` merge in
-[PR #266](https://github.com/johnnickell/fight-access-control/pull/266). The signed tag, immutable GitHub release,
-and Packagist source and archive references were verified. Consumer installation was not tested.
-
-## v0.10.0 published release checkpoint
-
-[v0.10.0](../docs/release-0.10.0.md) was published on 2026-11-19 (UTC) from the certified `main` merge in
-[PR #263](https://github.com/johnnickell/fight-access-control/pull/263). The signed tag, immutable GitHub release,
-and Packagist source and archive references were verified. Consumer installation and CLI qualification remain separate.
-
-## v0.9.0 published release checkpoint
-
-[v0.9.0](../docs/release-0.9.0.md) was published on 2026-11-18 from the certified `main` merge in
-[PR #261](https://github.com/johnnickell/fight-access-control/pull/261). The signed tag, immutable GitHub release
-and Packagist source and distribution references were verified. Consumer installation remains separate.
-
-### Historical v0.9.0 preparation checkpoint
+## Historical v0.9.0 preparation checkpoint
 
 John approved preparing v0.9.0 in the current checkout. The [release overview](../docs/release-0.9.0.md) and
 [Changelog](../CHANGELOG.md) describe the candidate scope and consumer changes. The Board has no active
@@ -619,13 +596,8 @@ release at this checkpoint.
 
 ## v0.8.0 published release closeout
 
-[v0.8.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.8.0) is published on 2026-10-21 from
-certified main merge `319738255e682d587642b67856039f882b9588d6` through
-[PR #134](https://github.com/johnnickell/fight-access-control/pull/134). Independent release-content acceptance,
-documentation QA, fresh exact-main certification, human-signed local/remote tag, immutable latest/non-prerelease
-GitHub publication and matching Packagist source/dist projection are verified. The
-[release overview](../docs/release-0.8.0.md) owns identities, breaking Role/recovery composition and unexecuted consumer
-qualification. PHP 8.5+ and Common ^1.3 remain unchanged.
+See the [v0.8.0 overview](../docs/release-0.8.0.md) for release and consumer evidence and the
+[signed release](https://github.com/johnnickell/fight-access-control/releases/tag/v0.8.0) for publication.
 
 Main-to-develop merge-back completed through [PR #135](https://github.com/johnnickell/fight-access-control/pull/135)
 on 2026-10-21 at `d955d2f88cf58a5696814adeebb609a64fff8ee9`. Release-owned cleanup is satisfied: both
@@ -640,8 +612,7 @@ tracked above. v1.0.0 stability, consumer adoption and deployment remain separat
 John selected v0.8.0 and the main checkout on 2026-10-21. Preparation used `release/0.8.0` from refreshed `develop`
 `6ea05dc`, including merged [PR #133](https://github.com/johnnickell/fight-access-control/pull/133). At that checkpoint,
 v0.7.0 was the latest published release; independent release-content acceptance, main integration, exact-main
-certification, human signing and publication were still required. The current handoff above supersedes those pending
-steps without erasing their historical checkpoint meaning.
+certification, human signing and publication were still required. The v0.8.0 closeout above records what followed.
 
 ## Correction batch integrated
 
@@ -670,12 +641,10 @@ patch. The [Board](tasks/BOARD.md) owns the current TASK portfolio.
 
 ## Published v0.7.0
 
-[v0.7.0](https://github.com/johnnickell/fight-access-control/releases/tag/v0.7.0) was published on 2026-10-20
-from certified main merge `cf55a25` through [PR #124](https://github.com/johnnickell/fight-access-control/pull/124).
-Independent release-content acceptance, exact-main certification, human signed tag, immutable non-prerelease
-GitHub publication (latest at its publication checkpoint) and matching Packagist source/dist projection are verified. The
-[release overview](../docs/release-0.7.0.md) owns the breaking contracts and consumer obligations. Merge-back into
-`develop` completed through [PR #125](https://github.com/johnnickell/fight-access-control/pull/125) on 2026-10-20.
+The [v0.7.0 overview](../docs/release-0.7.0.md) retains the breaking contracts, publication evidence and consumer
+obligations for the [signed release](https://github.com/johnnickell/fight-access-control/releases/tag/v0.7.0).
+Merge-back into `develop` completed through [PR #125](https://github.com/johnnickell/fight-access-control/pull/125)
+on 2026-10-20.
 The ignored release ledger retains cleanup evidence; branch cleanup is not inferred from merge state.
 The [Board](tasks/BOARD.md) owns current implementation status. Consumer qualification, enablement/adoption and
 deployment, and the v1.0.0 stability decision, remain separate.
@@ -691,10 +660,6 @@ integration, exact-merge certification, human signing and separately authorized 
 No implementation TASK is unfinished. The EPIC's pre-v1.0.0 planning destination does not select v1.0.0 or waive
 its separate stability review; consumer qualification, enablement and deployment remain separate.
 
-The v0.6.0 release was published on 2026-10-19 and merged back through
-[PR #120](https://github.com/johnnickell/fight-access-control/pull/120). Earlier preparation and implementation
-checkpoints below retain their historical meaning; the Board owns current implementation status.
-
 ### Historical v0.6.0 preparation checkpoint
 
 John selected **v0.6.0** and the main checkout on 2026-10-19. Integrated `develop` `cc364511` includes merged
@@ -704,10 +669,6 @@ retry and the breaking required Clock constructor argument. No runtime/test/depe
 preparation. Independent release-content acceptance, main integration, exact-merge certification, human signing and
 separately authorized publication remain required. Optional self-registration TASK-00073–00075 remains planned
 v1.0.0 work; the Board owns its execution selection and it does not block this bounded release.
-
-The v0.5.0 release was published on 2026-10-06 and merged back through PR #115. The sections below preserve prior
-implementation/release-readiness checkpoints, not current publication or portfolio state. Package release does not
-establish actual consumer qualification, dependency adoption or deployment.
 
 ### Historical v0.5.0 preparation checkpoint
 
@@ -884,15 +845,16 @@ The EPIC's historical pre-v1.0.0 target is not an authorization to release v1.0.
 
 | Version | Date | Outcome |
 | --- | --- | --- |
+| `v0.12.0` | 2026-12-12 (UTC) | Caller revisions for custom Role Permissions, typed wrong-password refusal, and stronger managed-policy and refresh-storage contracts. See the [release overview](../docs/release-0.12.0.md). |
 | `v0.11.1` | 2026-11-28 (UTC) | `TokenSet` refuses native PHP serialization and redacts credentials in ordinary debug output. See the [release overview](../docs/release-0.11.1.md). |
 | `v0.11.0` | 2026-11-20 (UTC) | Administrative session revocation audit records now require the exact trimmed reason on readback. See the [release overview](../docs/release-0.11.0.md). |
 | `v0.10.1` | 2026-11-19 (UTC) | Fixed atomic delivery-failed audit recording when retryable invitation, password-reset or email-change delivery ends in expiry. See the [release overview](../docs/release-0.10.1.md). |
 | `v0.10.0` | 2026-11-19 (UTC) | Published trusted User Role assignments with system attribution and widened actor getters. Existing User payloads are unchanged. See the [release overview](../docs/release-0.10.0.md). |
 | `v0.9.0` | 2026-11-18 | Published breaking User and Agent contracts, optional atomic audit, portable HTTP admission and current OpenAPI components. See the [release overview](../docs/release-0.9.0.md) for consumer obligations. |
-| `v0.8.0` | 2026-10-21 | Published breaking Role caller revisions and recovery composition, operation-outcome and managed-policy consistency, plus contributor/release-documentation improvements. Main-to-develop merge-back completed through PR #135; release-owned cleanup is satisfied. Consumer qualification remains separate. |
-| `v0.7.0` | 2026-10-20 | Published optional User registration, activation origin and administrator recovery; merged back through PR #125. Consumer enablement and qualification remain separate. |
-| `v0.6.0` | 2026-10-19 | Published expiry-aware invitation retry and the required Clock composition change; merged back through PR #120. |
-| `v0.5.0` | 2026-10-06 | Published recoverable Agent operations, human expiry, Features and Agent-protected profile Tools; consumer qualification remains separate. |
+| `v0.8.0` | 2026-10-21 | Published breaking Role caller revisions and recovery composition, operation-outcome and managed-policy consistency, plus contributor/release-documentation improvements. See the [release overview](../docs/release-0.8.0.md) and [merge-back and cleanup](#v080-published-release-closeout). |
+| `v0.7.0` | 2026-10-20 | Published optional User registration, activation origin and administrator recovery. See the [release overview](../docs/release-0.7.0.md) and [merge-back](#published-v070). |
+| `v0.6.0` | 2026-10-19 | Published expiry-aware invitation retry and the required Clock composition change; merged back through [PR #120](https://github.com/johnnickell/fight-access-control/pull/120). |
+| `v0.5.0` | 2026-10-06 | Published recoverable Agent operations, human expiry, Features and Agent-protected profile Tools; merged back through PR #115. Consumer qualification remains separate. |
 | `v0.4.0` | 2026-09-27 | Published protected Permission tiers, reserved Super Admin identity and atomic eligible delegation/reconciliation; consumer integration remains separately qualified. |
 | `v0.3.0` | 2026-09-25 | Published recoverable, provider-neutral credential delivery for invitations, password resets, and email changes, with pre-1.0 breaking migration guidance. |
 | `v0.2.0` | 2026-09-13 | Published consumer-composable OpenAPI schema components. |
@@ -903,6 +865,5 @@ The EPIC's historical pre-v1.0.0 target is not an authorization to release v1.0.
 <!-- generated:epic-status:start -->
 | EPIC | Target | Status | Tickets | Tasks |
 | --- | --- | --- | --- | --- |
-| [EPIC-00020](epics/00020-EPIC.md) | unassigned | done | 5 | 11 |
-| [EPIC-00021](epics/00021-EPIC.md) | unassigned | done | 1 | 1 |
+| [EPIC-00022](epics/00022-EPIC.md) | unassigned | done | 17 | 141 |
 <!-- generated:epic-status:end -->

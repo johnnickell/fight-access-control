@@ -96,7 +96,7 @@ final readonly class PermissionMiddleware
             $request,
             $next,
             fn(?RequestAuthority $authority): ?SecurityContext => $this->admission->admit($declaration, $authority),
-            $declaration !== null && $declaration->mode !== AdmissionMode::PUBLIC
+            $declaration !== null && $declaration->getMode() !== AdmissionMode::PUBLIC
         );
     }
 }

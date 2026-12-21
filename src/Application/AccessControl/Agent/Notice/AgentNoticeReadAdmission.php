@@ -45,7 +45,7 @@ final readonly class AgentNoticeReadAdmission implements NoticeReadAdmission
     public function currentAccess(NoticeSelection $selection): NoticeAccess
     {
         $principal = $this->provider->resolve($this->request, $this->correlationId);
-        foreach ($this->permissionDeclaration->requirements as $requirement) {
+        foreach ($this->permissionDeclaration->getRequirements() as $requirement) {
             if (!$principal->hasPermission($requirement)) {
                 throw new PermissionDenied('Notice read permission is required.');
             }

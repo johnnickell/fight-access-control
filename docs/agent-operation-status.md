@@ -1,21 +1,16 @@
-# Safe Agent operation status (v0.5.0)
+# Safe Agent operation status
 
-TASK-00047 adds `GetAgentOperation` and `GetAgentOperationHandler` to the
-[recoverable provisioning contract](agent-provisioning-operations.md). It is a **read-only, secret-free snapshot**,
-not another issuance workflow or a credential-retrieval API. The v0.5.0 replacement is not a
-qualified consumer deployment; see the [current integration guide](agent-integration.md).
-[TASK-00050 retirement](agent-credential-retirement.md) now writes revoked disposition atomically;
-[protected delivery](agent-credential-delivery.md) records receipt outcomes and
-[recoverable rotation](agent-rotation-operations.md) writes supersession. Package
-[restoration guards](agent-restoration-safety.md) are implemented; actual consumer qualification remains separate.
+`GetAgentOperation` returns a **read-only, secret-free snapshot** of original issuance and recorded dispositions,
+not a credential or a new issuance. See the [integration guide](agent-integration.md) for the separate write paths
+and consumer qualification, or select the [matching tagged guides](../README.md#release-and-installation) for an installed version.
 
 ## Composition and authority
 
 Register `GetAgentOperationHandler::queryRegistration()` with Common's QueryHandler registration. Construct the
 handler with Domain `AgentCredentialOperation\AgentCredentialOperationReadRepository` and request-scoped
 Application `AgentCredentialOperation\AgentOperationAuthorization`. The read repository has no material-bearing
-lookup, reservation or persistence methods; its `Query` messages/View and Application `QueryHandler` now live under
-`AccessControl\AgentCredentialOperation`. See the [ownership/composition map](agent-integration.md#operation-ownership-and-readwrite-composition-unreleased).
+lookup, reservation or persistence methods; its `Query` messages/View and Application `QueryHandler` live under
+`AccessControl\AgentCredentialOperation`. See the [ownership/composition map](agent-integration.md#operation-ownership-and-readwrite-composition).
 There is no Unit of Work, cipher, generator, sink, audit repository, event dispatcher or admission-limit dependency.
 
 ```php
@@ -39,8 +34,7 @@ Do not deserialize an untrusted actor string and treat it as proof of identity.
 
 `AgentOperationAuthorization::authorizeRead(scope, destination, target)` is a separate read operation on the same
 consumer policy capability used for issuance. It must not call the transaction-only `authorize()` method, start or
-commit a transaction, write an audit fact or mutate authority. Implementers must add this method when adopting the
-v0.5.0 contract; there is no permissive compatibility default.
+commit a transaction, write an audit fact or mutate authority. There is no permissive default.
 
 1. Before repository lookup, `authorizeRead(..., null)` checks current scope/caller or explicit delegation and
    destination binding. Wrong namespace/caller, revoked authority, expired delegation and denied destinations reject
@@ -59,7 +53,7 @@ changes. Authorization changes observed before the final check deny. Later chang
 already authorized response. This is **not** the transactional admission fence required for delivery or activation.
 Consumers must check current authority again for those operations and each credential use.
 
-See [Query and read-adapter composition](agent-integration.md#operation-ownership-and-readwrite-composition-unreleased) for the unreleased read-adapter and failure distinction.
+See [Query and read-adapter composition](agent-integration.md#operation-ownership-and-readwrite-composition) for shared wiring.
 
 ## Query and result shapes
 
@@ -105,8 +99,7 @@ whose key differs from its top-level key. Missing result fields and invalid enum
   `current` is recorded lifecycle metadata, not permission to sign, activate an enrollment or launch.
 
 Original issuance stays identical after supersession, revocation, expiry or delivery-copy retirement. No successor
-credential is substituted. Under TASK-00182, provisioning/rotation Commands return void; there is no returned or
-stored publication warning, and status does not reconstruct one from events. Even both publishers failing leaves authoritative issuance readable.
+credential is substituted. Status does not reconstruct a publication warning or infer outcomes from events.
 Neither a confirmed result nor a `delivered` value supplies enrollment activation, launch permission or secret access.
 
 Every Agent uses the [current correlated model](agent-current-contract.md). Administrative `AgentView` has no legacy
@@ -124,13 +117,10 @@ transaction-fenced/material-bearing `getByKey()` path from a QueryHandler.
 `AgentCredentialOperation` carries persisted delivery and credential dispositions for safe projection.
 It exposes `getDeliveryDisposition()` / `getCredentialDisposition()`, not public read construction. Query-owned
 `AgentOperationView::fromOperation()` maps an already-loaded snapshot without reading material, receipts or
-canonical request content; read adapters should project persisted safe metadata directly, not hydrate a whole root. Newly
-provisioned records default to `pending` / `current`. Hydration must supply recorded values for later states; it must
-not reset retired or delivered work to defaults. The existing `retireMaterial()` retains original correlation and
-credential disposition, changes pending/retryable copies to `retired`, and preserves already-recorded delivered,
-expired or terminal outcomes. Lifecycle writers still own atomic disposition updates under their expected-state
-fences; this TASK adds **no** delivery, rotation or revocation writer. The repository must persist dispositions with
-those writers and retain them in tombstones. Unknown canonical versions remain stored but deny public lookup.
+canonical request content; read adapters project persisted safe metadata directly, not hydrate a whole root. Apply
+[operation hydration](agent-integration.md#operation-hydration-and-wire-types) on the writer side. Lifecycle writers
+own atomic disposition updates; reads include tombstones and preserve recorded state. Unknown canonical versions
+remain stored but deny public lookup.
 
 | Observation | Public outcome | Recovery meaning |
 | --- | --- | --- |

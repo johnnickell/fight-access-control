@@ -65,7 +65,7 @@ final readonly class PermissionFilter implements FilterInterface
             }
 
             $authority = null;
-            if ($declaration !== null && $declaration->mode !== AdmissionMode::PUBLIC) {
+            if ($declaration !== null && $declaration->getMode() !== AdmissionMode::PUBLIC) {
                 $authority = $this->authentication->authority($request);
             }
 

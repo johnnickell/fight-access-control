@@ -9,6 +9,8 @@ use Throwable;
 
 final class BuildCache
 {
+    // Receipts from before the PHP 8.5.14 floor cannot prove a gate ran under it.
+    private const int SCHEMA = 3;
     private const string READY = '/var/build.ready.d';
 
     public static function run(string $root, array $arguments): int
@@ -24,7 +26,7 @@ final class BuildCache
             self::invalidate($root, $cache);
         }
 
-        $evidence = new BuildEvidence($root, $configuration->outputs ?? []);
+        $evidence = new BuildEvidence($root, $configuration->outputs ?? [], getenv('FIGHT_BUILD_OUTPUT_ROOT') ?: null);
         $planning = $evidence->planning();
         self::notify('PLAN');
         $tracked = self::receive();
@@ -73,7 +75,7 @@ final class BuildCache
         );
         $receipt = BuildEvidence::read($original);
         BuildEvidence::require(
-            $pointer->schema === 2 && $receipt->schema === 2
+            $pointer->schema === self::SCHEMA && $receipt->schema === self::SCHEMA
                 && $receipt->exit === 0 && $receipt->verification_exit === 0,
             'Invalid original receipt'
         );
@@ -108,7 +110,7 @@ final class BuildCache
         mkdir($root.'/'.$run, 0700, true);
         $receiptPath = $root.'/'.$run.'/receipt.json';
         $receipt = [
-            'schema'     => 2,
+            'schema'     => self::SCHEMA,
             'command'    => $configuration->gate,
             'started'    => microtime(true),
             'exit'       => null,
@@ -148,7 +150,7 @@ final class BuildCache
         BuildEvidence::write($receiptPath, $receipt);
         if ($cacheable) {
             BuildEvidence::write($cache, [
-                'schema'         => 2,
+                'schema'         => self::SCHEMA,
                 'receipt'        => $run.'/receipt.json',
                 'receipt_sha256' => BuildEvidence::tree($receiptPath)
             ]);

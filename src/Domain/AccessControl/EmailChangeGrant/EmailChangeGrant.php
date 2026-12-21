@@ -89,8 +89,8 @@ class EmailChangeGrant
             && hash_equals($this->credentialHash, $other->credentialHash)
             && $this->expiresAt == $other->expiresAt
             && $this->emailChangeReservationRevision === $other->emailChangeReservationRevision
-            && $this->requestOrigin->requesterId->equals($other->requestOrigin->requesterId)
-            && $this->requestOrigin->oldMailbox === $other->requestOrigin->oldMailbox
+            && $this->requestOrigin->getRequesterId()->equals($other->requestOrigin->getRequesterId())
+            && $this->requestOrigin->getOldMailbox() === $other->requestOrigin->getOldMailbox()
             && $this->consumedAt == $other->consumedAt
             && $this->revokedAt == $other->revokedAt
             && $this->expiredAt == $other->expiredAt

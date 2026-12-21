@@ -99,6 +99,7 @@ final readonly class CorrectPendingInvitationHandler implements CommandHandler
 
                 if (
                     !$predecessor->isIssued()
+                    || $predecessor->isBootstrap()
                     || $predecessor->getOrigin() !== ActivationOrigin::PRIVATE_INVITATION
                     || $predecessor->getDelivery()->getEmail()->canonical() !== $user->getEmail()->canonical()
                 ) {
