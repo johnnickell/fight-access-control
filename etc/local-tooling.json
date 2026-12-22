@@ -1,5 +1,6 @@
 {
   "project": "fight-access-control",
+  "project_lifecycle": "fight-project",
   "gate": [
     "./bin/.build-full"
   ],
