@@ -1,11 +1,11 @@
 ---
 id: TICKET-00068
 epic: EPIC-00022
-title: Qualify self-registration and pending-registration recovery
+title: Self-registration and pending-registration recovery
 status: needs-triage
 ---
 
-# Qualify self-registration and pending-registration recovery
+# Self-registration and pending-registration recovery
 
 ## Outcome
 
@@ -25,7 +25,7 @@ Planned TASK priorities 17–20: self-register; list pending registrations; corr
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 17 | [TASK-00275](../tasks/00275-TASK.md) | Qualify and align public self-registration | needs-triage |
-| 18 | [TASK-00276](../tasks/00276-TASK.md) | Qualify and align listing pending self-registrations | needs-triage |
-| 19 | [TASK-00277](../tasks/00277-TASK.md) | Qualify and align correcting a pending registration address | needs-triage |
-| 20 | [TASK-00278](../tasks/00278-TASK.md) | Qualify and align reissuing expired registration activation | needs-triage |
+| 17 | [TASK-00275](../tasks/00275-TASK.md) | Public self-registration | needs-triage |
+| 18 | [TASK-00276](../tasks/00276-TASK.md) | Listing pending self-registrations | needs-triage |
+| 19 | [TASK-00277](../tasks/00277-TASK.md) | Correcting a pending registration address | needs-triage |
+| 20 | [TASK-00278](../tasks/00278-TASK.md) | Reissuing expired registration activation | needs-triage |

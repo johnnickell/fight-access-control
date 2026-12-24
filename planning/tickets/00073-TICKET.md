@@ -1,11 +1,11 @@
 ---
 id: TICKET-00073
 epic: EPIC-00022
-title: Qualify managed policy preview and apply
+title: Managed policy preview and apply
 status: needs-triage
 ---
 
-# Qualify managed policy preview and apply
+# Managed policy preview and apply
 
 ## Outcome
 
@@ -26,5 +26,5 @@ TASK priorities 61–62: preview a managed-policy sync; apply a managed-policy s
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 61 | [TASK-00330](../tasks/00330-TASK.md) | Qualify and align managed-policy preview | needs-triage |
-| 62 | [TASK-00331](../tasks/00331-TASK.md) | Qualify and align applying managed policy | needs-triage |
+| 61 | [TASK-00330](../tasks/00330-TASK.md) | Managed-policy preview | needs-triage |
+| 62 | [TASK-00331](../tasks/00331-TASK.md) | Applying managed policy | needs-triage |
