@@ -1,11 +1,11 @@
 ---
 id: TICKET-00070
 epic: EPIC-00022
-title: Qualify viewing and revoking selected sessions
+title: Viewing and revoking selected sessions
 status: needs-triage
 ---
 
-# Qualify viewing and revoking selected sessions
+# Viewing and revoking selected sessions
 
 ## Outcome
 
@@ -26,7 +26,7 @@ Planned TASK priorities 33–36: list own sessions; revoke an own session; list 
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 33 | [TASK-00294](../tasks/00294-TASK.md) | Qualify and align listing one's own active sessions | needs-triage |
-| 34 | [TASK-00295](../tasks/00295-TASK.md) | Qualify and align revoking one's own other session | needs-triage |
-| 35 | [TASK-00296](../tasks/00296-TASK.md) | Qualify and align listing another User's active sessions | needs-triage |
-| 36 | [TASK-00297](../tasks/00297-TASK.md) | Qualify and align revoking another User's selected session | needs-triage |
+| 33 | [TASK-00294](../tasks/00294-TASK.md) | Listing one's own active sessions | needs-triage |
+| 34 | [TASK-00295](../tasks/00295-TASK.md) | Revoking one's own other session | needs-triage |
+| 35 | [TASK-00296](../tasks/00296-TASK.md) | Listing another User's active sessions | needs-triage |
+| 36 | [TASK-00297](../tasks/00297-TASK.md) | Revoking another User's selected session | needs-triage |

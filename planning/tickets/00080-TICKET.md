@@ -1,11 +1,11 @@
 ---
 id: TICKET-00080
 epic: EPIC-00022
-title: Select and qualify private Mercure notification flows
+title: Select private Mercure notification flows
 status: needs-triage
 ---
 
-# Select and qualify private Mercure notification flows
+# Select private Mercure notification flows
 
 ## Outcome
 

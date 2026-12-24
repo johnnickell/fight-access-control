@@ -1,11 +1,11 @@
 ---
 id: TICKET-00077
 epic: EPIC-00022
-title: Qualify credential delivery workers and maintenance operations
+title: Credential delivery workers and maintenance operations
 status: needs-triage
 ---
 
-# Qualify credential delivery workers and maintenance operations
+# Credential delivery workers and maintenance operations
 
 ## Outcome
 
@@ -29,19 +29,19 @@ Do not create one TASK per queue adapter. Restart recovery depends on qualified 
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 93 | [TASK-00369](../tasks/00369-TASK.md) | Qualify and align delivering an invitation or activation email | needs-triage |
-| 94 | [TASK-00370](../tasks/00370-TASK.md) | Qualify and align delivering a password-reset email | needs-triage |
-| 95 | [TASK-00371](../tasks/00371-TASK.md) | Qualify and align delivering an email-change confirmation | needs-triage |
-| 96 | [TASK-00372](../tasks/00372-TASK.md) | Qualify and align discovering and resuming due human credential deliveries | needs-triage |
-| 97 | [TASK-00373](../tasks/00373-TASK.md) | Qualify and align finding expired human credential work | needs-triage |
-| 98 | [TASK-00374](../tasks/00374-TASK.md) | Qualify and align expiring invitation delivery | needs-triage |
-| 99 | [TASK-00375](../tasks/00375-TASK.md) | Qualify and align expiring password-reset delivery | needs-triage |
-| 100 | [TASK-00376](../tasks/00376-TASK.md) | Qualify and align expiring an email-change request | needs-triage |
-| 101 | [TASK-00377](../tasks/00377-TASK.md) | Qualify and align delivering an Agent credential to its protected destination | needs-triage |
-| 102 | [TASK-00378](../tasks/00378-TASK.md) | Qualify and align finding due Agent deliveries | needs-triage |
-| 103 | [TASK-00379](../tasks/00379-TASK.md) | Qualify and align resuming Agent delivery after interruption | needs-triage |
-| 104 | [TASK-00380](../tasks/00380-TASK.md) | Qualify and align listing Agent delivery maintenance work | needs-triage |
-| 105 | [TASK-00381](../tasks/00381-TASK.md) | Qualify and align counting Agent delivery key references | needs-triage |
-| 106 | [TASK-00382](../tasks/00382-TASK.md) | Qualify and align rewrapping retained Agent delivery material | needs-triage |
-| 107 | [TASK-00383](../tasks/00383-TASK.md) | Qualify and align expiring retained Agent delivery material | needs-triage |
-| 108 | [TASK-00384](../tasks/00384-TASK.md) | Qualify and align cleaning terminal Agent sink material | needs-triage |
+| 93 | [TASK-00369](../tasks/00369-TASK.md) | Delivering an invitation or activation email | needs-triage |
+| 94 | [TASK-00370](../tasks/00370-TASK.md) | Delivering a password-reset email | needs-triage |
+| 95 | [TASK-00371](../tasks/00371-TASK.md) | Delivering an email-change confirmation | needs-triage |
+| 96 | [TASK-00372](../tasks/00372-TASK.md) | Discovering and resuming due human credential deliveries | needs-triage |
+| 97 | [TASK-00373](../tasks/00373-TASK.md) | Finding expired human credential work | needs-triage |
+| 98 | [TASK-00374](../tasks/00374-TASK.md) | Expiring invitation delivery | needs-triage |
+| 99 | [TASK-00375](../tasks/00375-TASK.md) | Expiring password-reset delivery | needs-triage |
+| 100 | [TASK-00376](../tasks/00376-TASK.md) | Expiring an email-change request | needs-triage |
+| 101 | [TASK-00377](../tasks/00377-TASK.md) | Delivering an Agent credential to its protected destination | needs-triage |
+| 102 | [TASK-00378](../tasks/00378-TASK.md) | Finding due Agent deliveries | needs-triage |
+| 103 | [TASK-00379](../tasks/00379-TASK.md) | Resuming Agent delivery after interruption | needs-triage |
+| 104 | [TASK-00380](../tasks/00380-TASK.md) | Listing Agent delivery maintenance work | needs-triage |
+| 105 | [TASK-00381](../tasks/00381-TASK.md) | Counting Agent delivery key references | needs-triage |
+| 106 | [TASK-00382](../tasks/00382-TASK.md) | Rewrapping retained Agent delivery material | needs-triage |
+| 107 | [TASK-00383](../tasks/00383-TASK.md) | Expiring retained Agent delivery material | needs-triage |
+| 108 | [TASK-00384](../tasks/00384-TASK.md) | Cleaning terminal Agent sink material | needs-triage |

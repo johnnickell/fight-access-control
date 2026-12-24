@@ -1,11 +1,11 @@
 ---
 id: TICKET-00074
 epic: EPIC-00022
-title: Qualify Agent identity, lifecycle, credentials and direct grants
+title: Agent identity, lifecycle, credentials and direct grants
 status: needs-triage
 ---
 
-# Qualify Agent identity, lifecycle, credentials and direct grants
+# Agent identity, lifecycle, credentials and direct grants
 
 ## Outcome
 
@@ -27,21 +27,21 @@ TASK priorities 63–80, in order: provision an Agent; check credential-operatio
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 63 | [TASK-00332](../tasks/00332-TASK.md) | Qualify and align provisioning an Agent | needs-triage |
-| 64 | [TASK-00333](../tasks/00333-TASK.md) | Qualify and align checking one Agent credential operation | needs-triage |
-| 65 | [TASK-00334](../tasks/00334-TASK.md) | Qualify and align authenticating an Agent request | needs-triage |
-| 66 | [TASK-00335](../tasks/00335-TASK.md) | Qualify and align reading an Agent's own profile | needs-triage |
-| 67 | [TASK-00336](../tasks/00336-TASK.md) | Qualify and align updating an Agent's own profile | needs-triage |
-| 68 | [TASK-00337](../tasks/00337-TASK.md) | Qualify and align listing Agents | needs-triage |
-| 69 | [TASK-00338](../tasks/00338-TASK.md) | Qualify and align reading one Agent | needs-triage |
-| 70 | [TASK-00339](../tasks/00339-TASK.md) | Qualify and align updating Agent metadata | needs-triage |
-| 71 | [TASK-00340](../tasks/00340-TASK.md) | Qualify and align rotating an Agent credential | needs-triage |
-| 72 | [TASK-00341](../tasks/00341-TASK.md) | Qualify and align revoking an Agent credential | needs-triage |
-| 73 | [TASK-00342](../tasks/00342-TASK.md) | Qualify and align deleting an Agent | needs-triage |
-| 74 | [TASK-00343](../tasks/00343-TASK.md) | Qualify and align restoring an Agent | needs-triage |
-| 75 | [TASK-00344](../tasks/00344-TASK.md) | Qualify and align issuing a fresh credential for a restored Agent | needs-triage |
-| 76 | [TASK-00345](../tasks/00345-TASK.md) | Qualify and align viewing direct Agent grants | needs-triage |
-| 77 | [TASK-00346](../tasks/00346-TASK.md) | Qualify and align granting a direct Agent Permission | needs-triage |
-| 78 | [TASK-00347](../tasks/00347-TASK.md) | Qualify and align revoking a direct Agent Permission | needs-triage |
-| 79 | [TASK-00348](../tasks/00348-TASK.md) | Qualify and align replacing direct Agent grants | needs-triage |
-| 80 | [TASK-00349](../tasks/00349-TASK.md) | Qualify and align listing Agent credential-operation history | needs-triage |
+| 63 | [TASK-00332](../tasks/00332-TASK.md) | Provisioning an Agent | needs-triage |
+| 64 | [TASK-00333](../tasks/00333-TASK.md) | Checking one Agent credential operation | needs-triage |
+| 65 | [TASK-00334](../tasks/00334-TASK.md) | Authenticating an Agent request | needs-triage |
+| 66 | [TASK-00335](../tasks/00335-TASK.md) | Reading an Agent's own profile | needs-triage |
+| 67 | [TASK-00336](../tasks/00336-TASK.md) | Updating an Agent's own profile | needs-triage |
+| 68 | [TASK-00337](../tasks/00337-TASK.md) | Listing Agents | needs-triage |
+| 69 | [TASK-00338](../tasks/00338-TASK.md) | Reading one Agent | needs-triage |
+| 70 | [TASK-00339](../tasks/00339-TASK.md) | Updating Agent metadata | needs-triage |
+| 71 | [TASK-00340](../tasks/00340-TASK.md) | Rotating an Agent credential | needs-triage |
+| 72 | [TASK-00341](../tasks/00341-TASK.md) | Revoking an Agent credential | needs-triage |
+| 73 | [TASK-00342](../tasks/00342-TASK.md) | Deleting an Agent | needs-triage |
+| 74 | [TASK-00343](../tasks/00343-TASK.md) | Restoring an Agent | needs-triage |
+| 75 | [TASK-00344](../tasks/00344-TASK.md) | Issuing a fresh credential for a restored Agent | needs-triage |
+| 76 | [TASK-00345](../tasks/00345-TASK.md) | Viewing direct Agent grants | needs-triage |
+| 77 | [TASK-00346](../tasks/00346-TASK.md) | Granting a direct Agent Permission | needs-triage |
+| 78 | [TASK-00347](../tasks/00347-TASK.md) | Revoking a direct Agent Permission | needs-triage |
+| 79 | [TASK-00348](../tasks/00348-TASK.md) | Replacing direct Agent grants | needs-triage |
+| 80 | [TASK-00349](../tasks/00349-TASK.md) | Listing Agent credential-operation history | needs-triage |

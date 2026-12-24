@@ -3,9 +3,13 @@
 ## Current planning handoff — BootstrapSuperAdmin
 
 [TASK-00266](tasks/00266-TASK.md) records the accepted package revision and its Symfony handoff.
-Symfony must qualify that revision before cutover. The other [host adoption slices](tickets/00066-TICKET.md#host-adoption-handoffs)
-follow the qualified Symfony reference and still need their own records and evidence. Use the [Task Board](tasks/BOARD.md)
-for execution order. Other operations remain out of this slice.
+Use Common v2.0.0 and AccessControl v0.13.0 in each [host implementation](tickets/00066-TICKET.md#host-adoption-handoffs).
+Start with Symfony. Align Slim, Agent OS, Laravel, Yii and CodeIgniter. Keep tests with each actual change.
+Follow [EPIC-00022](epics/00022-EPIC.md) one operation at a time through the five starter v1.0.0 releases.
+[Invitations and activation](tickets/00067-TICKET.md) come next. Fight Systems documents shipped behavior in EventCatalog.
+
+The feature inventory describes intended behavior. Take a TASK into implementation only for a concrete gap.
+If the operation already works, move on. No separate qualification run, host report or no-change PR is required.
 
 ## Pre-v1 documentation and developer tooling — complete
 

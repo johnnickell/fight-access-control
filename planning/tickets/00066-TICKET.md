@@ -26,16 +26,16 @@ No redesign of ordinary invitations, later Super Admin appointment, or recovery 
 
 ## Host Adoption Handoffs
 
-[TASK-00266](../tasks/00266-TASK.md) records the accepted package candidate. Each host owns its adoption TASK, PR, and evidence; the local child list does not track downstream completion. Host records and implementation are not authorized by this decomposition. Link each owner’s accepted record and evidence here when available.
+[TASK-00266](../tasks/00266-TASK.md) records the accepted package candidate. Implement with Common v2.0.0 and AccessControl v0.13.0. Each host owns its implementation and tests. Start in Symfony without requiring a separate report for other hosts.
 
 | Host | Prerequisite | Adoption outcome |
 | --- | --- | --- |
-| Symfony | Installable candidate from TASK-00266 | Qualify native Console and real PostgreSQL first. Replace the staged flow and move invitation recovery to the shared status contract before removing its old progress adapter. Record the exact qualified revision. |
-| Slim | Qualified Symfony reference and approved revision to Slim’s scope | Revise [Slim TASK-00038](https://github.com/johnnickell/project-slim/blob/affbec6ef8aa17d8e0ea65b79f90de0c0d7b65ef/planning/tasks/00038-TASK.md#adoption-hold) rather than duplicate it. Replace bootstrap coordination; keep Role reads that still serve other callers. |
-| Fight Agent OS | Qualified Symfony reference | Replace staged Super Admin bootstrap without changing ordinary invitation or Role assignment. Coordinate the cutover with Slim without a dependency between the two. |
-| Laravel | Qualified Symfony reference | Adopt through Artisan and retire local progress orchestration after proving operator confirmation and recovery for the original User. |
-| Yii | Qualified Symfony reference | Adopt through native Console and move the invitation worker off the reservation gate before retiring it. Verify that the replacement does not broaden worker authority. |
-| CodeIgniter | Qualified Symfony reference | Adopt through Spark and preserve local-only admission, coupled PostgreSQL writes, and post-commit delivery. |
+| Symfony | Fresh PostgreSQL installs | Use native Console and fresh PostgreSQL first. Replace the staged flow and move invitation recovery to the shared status contract before removing its old progress adapter. |
+| Slim | Migrations and transactional audit | Revise [Slim TASK-00038](https://github.com/johnnickell/project-slim/blob/affbec6ef8aa17d8e0ea65b79f90de0c0d7b65ef/planning/tasks/00038-TASK.md#adoption-hold) rather than duplicate it. Replace bootstrap coordination; keep Role reads that still serve other callers. |
+| Fight Agent OS | Released package pair | Replace staged Super Admin bootstrap without changing ordinary invitation or Role assignment. Coordinate the cutover with Slim without a dependency between the two. |
+| Laravel | Released package pair | Adopt through Artisan and retire local progress orchestration after proving operator confirmation and recovery for the original User. |
+| Yii | Released package pair | Adopt through native Console and move the invitation worker off the reservation gate before retiring it. Verify that the replacement does not broaden worker authority. |
+| CodeIgniter | Released package pair | Adopt through Spark and preserve local-only admission, coupled PostgreSQL writes, and post-commit delivery. |
 
 Each host Engineer runs the shared acceptance scenarios on its actual CLI and disposable PostgreSQL. Independent Review checks the cutover and remaining callers. Independent QA exercises contention, rollback, lost commit acknowledgement, and delivery failure with exact-invitation recovery. Preserve the current operator procedure until that owner proves parity and updates the runbook. Package tests and local ticket status are not host qualification or v1 readiness evidence.
 

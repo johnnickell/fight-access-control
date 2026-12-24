@@ -1,11 +1,11 @@
 ---
 id: TICKET-00076
 epic: EPIC-00022
-title: Qualify audit evidence reads and private API documentation
+title: Audit evidence reads and private API documentation
 status: needs-triage
 ---
 
-# Qualify audit evidence reads and private API documentation
+# Audit evidence reads and private API documentation
 
 ## Outcome
 
@@ -26,6 +26,6 @@ TASK priorities 90–92: list scoped audit evidence; filter audit evidence by ac
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 90 | [TASK-00366](../tasks/00366-TASK.md) | Qualify and align listing scoped audit evidence | needs-triage |
-| 91 | [TASK-00367](../tasks/00367-TASK.md) | Qualify and align filtering audit evidence by actor | needs-triage |
-| 92 | [TASK-00368](../tasks/00368-TASK.md) | Qualify and align reading private API documentation | needs-triage |
+| 90 | [TASK-00366](../tasks/00366-TASK.md) | Listing scoped audit evidence | needs-triage |
+| 91 | [TASK-00367](../tasks/00367-TASK.md) | Filtering audit evidence by actor | needs-triage |
+| 92 | [TASK-00368](../tasks/00368-TASK.md) | Reading private API documentation | needs-triage |
