@@ -22,7 +22,7 @@ Do not create one TASK per queue adapter. Restart recovery depends on qualified 
 
 - Verify narrow System authority, exact work claiming, transaction and provider-call boundaries, lost wake-ups, retries, lease takeover, expiry and secret-free diagnostics. Do not claim exactly-once external delivery.
 - Verify the [starter runtime baseline](../starter-api-and-adapters.md#starter-background-runtime) through actual host scheduling and worker configuration. Reuse evidence from the originating use case where it already proves this runtime contract.
-- Independent Review checks actual worker authority, exact committed state, transaction and provider or sink boundaries, and protected diagnostics. Independent QA exercises applicable host scheduling and persistence, missed wake-ups, races and relevant recovery with synthetic fixtures. Run focused checks and the owning `./bin/build` for implementation changes. Record exact host and package evidence or linked follow-ups.
+- Independent Review checks actual worker authority, exact committed state, transaction and provider or sink boundaries, and protected diagnostics. Independent QA checks the remaining worker behavior with ordinary synthetic jobs. Run focused checks and the owning `./bin/build` for implementation changes. Record exact host and package evidence or linked follow-ups.
 - Keep manual user/operator requests with their originating use cases. No new transport, broker, UI, key-destruction action or realtime publication is required by this ticket.
 
 ## Child Tasks

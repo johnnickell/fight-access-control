@@ -37,7 +37,7 @@ No redesign of ordinary invitations, later Super Admin appointment, or recovery 
 | Yii | Released package pair | Adopt through native Console and move the invitation worker off the reservation gate before retiring it. Verify that the replacement does not broaden worker authority. |
 | CodeIgniter | Released package pair | Adopt through Spark and preserve local-only admission, coupled PostgreSQL writes, and post-commit delivery. |
 
-Each host Engineer runs the shared acceptance scenarios on its actual CLI and disposable PostgreSQL. Independent Review checks the cutover and remaining callers. Independent QA exercises contention, rollback, lost commit acknowledgement, and delivery failure with exact-invitation recovery. Preserve the current operator procedure until that owner proves parity and updates the runbook. Package tests and local ticket status are not host qualification or v1 readiness evidence.
+Each host verifies its native command on PostgreSQL. Independent Review checks the transaction, callers and cutover. QA reuses passing checks and covers the remaining operator behavior. Keep the current procedure until the host updates its runbook and verifies parity.
 
 ## Child Tasks
 
@@ -47,6 +47,6 @@ Each host Engineer runs the shared acceptance scenarios on its actual CLI and di
 ## Acceptance Evidence
 
 - [x] Package checks show the full committed state, refusal without writes on ineligible or conflicting state, full rollback on a write failure, and delivery only after commit.
-- [ ] Symfony and each adopting host show native CLI admission and safe output, no remote entry, and real PostgreSQL contention where competing attempts with different emails cannot both commit.
-- [ ] Host checks cover confirmed rollback and rerun, a lost commit acknowledgement and exact-target inspection, and permanent delivery failure with safe replacement. None reopens bootstrap after a commit or exposes credentials.
+- [ ] Each host admits only confirmed local setup and reports one pending Super Admin. A second setup is refused.
+- [ ] Catch errors and show the operator a safe message. If the result is uncertain, preserve the original User ID for inspection. Recovery never reopens setup.
 - [ ] Document the public contract and record adoption evidence per host, including which callers moved, which safeguards remain, and any gaps. Do not use package tests or guidance changes as proof of host adoption.

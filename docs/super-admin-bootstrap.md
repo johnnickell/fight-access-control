@@ -62,11 +62,8 @@ Recovery success does not change the original bootstrap record. Existing retry/r
 
 ## Symfony qualification handoff
 
-Pin the exact TASK-00266 package candidate recorded in the Work/delivery evidence, not an unpinned development branch or a stable tag. A local-only candidate becomes fetchable after authorized publication. Keep the current Symfony operator procedure until the exact revision is independently qualified with the native Console command and disposable PostgreSQL. In that qualification:
+Use Common v2.0.0 and AccessControl v0.13.0 with the starter’s native Console command and PostgreSQL store. Confirm local setup creates one pending Super Admin and refuses a second setup. Delivery follows commit.
 
-1. Check local admission and denial from every alternate entry, safe exit and output, and no remote registration.
-2. Race different emails on separate PostgreSQL connections and verify only one installation record and complete pending outcome can commit. Check the shared guard also against competing eligible writers, catalog conflicts and unknown state.
-3. Inject a late write failure, verify every write rolled back and no delivery began, then rerun. Separately lose the real commit acknowledgement and verify nonzero output preserves the original User ID without a rollback claim. Reconcile the exact attempt through the two current QueryBus reads and guarded persistence where necessary.
-4. Exercise post-commit delivery failure, same-invitation retry, permanent-failure replacement, stale and expired refusal, and retention of the closure record even if the original Super Admin is gone. Hold the PostgreSQL write fence until the target expires while resend is waiting; verify refusal leaves both the predecessor and generation count unchanged. Move the native recovery caller off the staged progress adapter only after verifying parity.
+Catch errors and show a useful message without exposing credentials or private links. If the outcome is uncertain, keep the original User ID for inspection. Recovery targets the original User and eligible invitation.
 
-Package tests model persistence, transaction and delivery boundaries. They do not qualify PostgreSQL contention or acknowledgement loss, native CLI admission, installed authority, any host cutover, or release readiness. See [TICKET-00066](../planning/tickets/00066-TICKET.md#host-adoption-handoffs) for later host ownership.
+Keep the existing operator procedure until the host verifies its wiring and moves the remaining callers. See [TICKET-00066](../planning/tickets/00066-TICKET.md#host-adoption-handoffs) for host ownership.

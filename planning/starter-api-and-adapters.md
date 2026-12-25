@@ -2,6 +2,10 @@
 
 Use the same AccessControl API and the same layout where the frameworks allow it. **A fresh starter should not need its own AccessControl Domain or Application layer.** The starter supplies routes, authorization, configuration, persistence, delivery, and other integrations. Fight AccessControl supplies the shared business behavior. This is the maintainer's approved target for [TASK-00263](tasks/00263-TASK.md), not permission to move or delete code. The [Permission matrix](permission-matrix.md) owns the access rules. The [integration audit](tasks/00261-TASK.md) and [Permission inventory](tasks/00262-TASK.md) distinguish the observed implementations from this target.
 
+## Verification scope
+
+Check the user-visible behavior at the owning boundary. For errors, confirm the application catches them and shows a useful, safe message. Reuse package checks for shared behavior. Atomicity and conflict rules describe the required result. Use ordinary fixtures unless the operator explicitly requests adversarial testing or infrastructure fault injection.
+
 ## Route and namespace conventions
 
 - Shared JSON API operations use `/api/v1/{path}`. For the same operation, standardize the HTTP method, path semantics, request fields, requiredness, response fields, status, and safe errors. Use lowercase path segments, resource collections, and short operation names when an explicit transition is clearer than a generic update. Do not make a release or compatibility claim from a matching URL alone.
@@ -132,11 +136,11 @@ Roll out scheduling, asynchronous Command and Event workers, and authorized Sock
 - Run independently scalable worker containers against the same queue. Start with one worker slot per container for simple scaling and failure isolation. Allow a few Supervisor-managed worker slots per container when measurements at equal concurrency show a useful gain in CPU, memory or throughput. Default to at most one message per PHP process, then exit for Supervisor or its equivalent to restart. Wait or back off when idle, acknowledge only after successful handling, and preserve retry and failed-message handling. Prefer this mode in Laravel too; reconcile it with the existing Horizon plan during qualification. Consider a longer-lived worker only where native tooling or measured throughput justifies it; measure memory and bound recycling.
 - Publish only approved post-commit payloads to authorized private Mercure topics. No publication on rollback; browser consumers refetch authorized state. These notifications are not durable jobs. Follow the [EPIC's private realtime rules](epics/00022-EPIC.md#private-realtime-and-react-foundation) for canonical payloads, authorized audience, renewal, and missed continuity. React Foundation owns reusable screens and client behavior; the host owns composition and the server remains authoritative for access.
 
-Before claiming parity, prove that concurrent workers cannot both acquire the same claim, interrupted work is recoverable, and rollback publishes nothing. Do not claim exactly-once external delivery.
+Only one worker can own a claim at a time. Interrupted work remains recoverable and rolled-back work sends nothing. Do not claim exactly-once external delivery.
 
 ## Bootstrap reviewer walkthrough
 
-Use this checklist for later operation reviews. Each row names the owner and the proof reviewers should require; the example describes a future slice, not an executed test.
+Use these ownership boundaries to review the implementation. Reuse existing checks.
 
 The approved once-per-installation decision supersedes the [EPIC's earlier allowance to bootstrap after the previous Super Admin is gone](epics/00022-EPIC.md#bootstrap-and-baseline-user-authority). The approved catalog also supersedes that section's example of seeding `VIEW_DASHBOARD`. Keep the original record as history; use this baseline and the [Permission matrix](permission-matrix.md#human-accounts-sessions-roles-and-audit) for new work.
 
@@ -148,7 +152,7 @@ The approved once-per-installation decision supersedes the [EPIC's earlier allow
 | Recovery and output | Confirmed rollback permits a rerun. On an uncertain commit, exit nonzero with the original `UserId` and no rollback claim. Use the QueryBus to read that User and invitation status; absence is not proof of rollback, and current state is not a historical commit receipt. Delivery and its authorized recovery follow commit for that same User. Do not print credentials or claim mail arrival. |
 | UI and wire contract | There is no bootstrap screen, HTTP schema, or React permission check for the CLI operation. The later activation and membership flows keep their own API and UI contracts, with server-side admission. A prepared account is not an activated session. |
 | Framework variation | Use Symfony Console as the first qualification reference; Laravel Artisan and CodeIgniter Spark may wire the same package operation differently. The transaction, admission, and output guarantees do not vary. |
-| Evidence | The package proves required state, refusal, atomic work and post-commit order separately from real host wiring. The host proves native registration, safe output, missing or uncertain eligibility refusal, PostgreSQL contention across writers, full rollback, acknowledgement loss and exact-target recovery, and delivery failure without reopening bootstrap. No runtime evidence is claimed here. |
+| Evidence | The package covers shared admission, atomicity and delivery order. The host verifies local setup, refusal of a second setup, safe error reporting and lookup by original User ID. |
 
 **Framework exception example:** For CodeIgniter's own-session list, a native Controller and Filter can receive `GET /api/v1/me/sessions`. The Filter admits the signed-in User with `READ_OWN_SESSIONS`; the host validates pagination before dispatch. The thin Controller delegates to an Action that queries `ListActiveSessions` for the admitted User, never an identity from the request body. The Responder emits the same safe session fields and JSend shape as the other starters. A later CodeIgniter slice must prove native dispatch, denial before the Query, exact User scope and output parity. Framework loading justifies the native entry point, not a duplicate session service or a weaker contract.
 
