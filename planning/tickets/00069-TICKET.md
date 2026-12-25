@@ -18,7 +18,7 @@ TASK priorities 21–32: sign in; refresh; sign out; view the current principal;
 ## Acceptance evidence
 
 - Match the [API baseline](../starter-api-and-adapters.md) for credential and cookie handling, safe failures, request validation and the difference between `/me` and the separately gated profile read.
-- Prove current-session and exact-request boundaries, including concurrency, expiry, replay refusal, current-password checks where required, and the documented session effects of password reset. Do not expose account existence or credential material. Use the [delivery contract](../../docs/credential-delivery.md) for recovery, commit, and audit behavior.
+- Prove current-session and exact-request boundaries, including stale requests, expiry, replay refusal, current-password checks where required, and the documented session effects of password reset. Do not expose account existence or credential material. Use the [delivery contract](../../docs/credential-delivery.md) for recovery, commit, and audit behavior.
 - For each TASK, use independent Review against the package and API contract and independent QA of applicable host behavior with synthetic accounts. Run focused checks and the owning `./bin/build` when implementation inputs change.
 - [TASK-00293](../tasks/00293-TASK.md) owns private Mercure updates for the current email-change view. Other use cases in this ticket do not add Mercure surfaces.
 - Selected-session revocation belongs to [TICKET-00070](00070-TICKET.md). Super Admin–initiated recovery for another User belongs to [TICKET-00081](00081-TICKET.md). No operator password-reset resend or MCP recovery tool is added.

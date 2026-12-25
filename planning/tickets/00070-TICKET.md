@@ -18,7 +18,7 @@ Planned TASK priorities 33–36: list own sessions; revoke an own session; list 
 ## Acceptance evidence
 
 - Prove the distinct own and administrative [Permissions](../permission-matrix.md) and exact User/session targeting. Show that a denied, missing, or mismatched target cannot affect another session.
-- Prove revocation takes effect through the real host authentication path and leaves other sessions intact. Verify safe read fields, refusal, concurrent state changes and applicable audit.
+- Prove revocation takes effect through the real host authentication path and leaves other sessions intact. Verify safe read fields, refusal, stale requests and applicable audit.
 - Independent Review checks the API, Permission and transaction boundaries. Independent QA exercises each applicable host's actual HTTP and authentication paths using synthetic accounts and sessions. Run focused checks and the owning `./bin/build` for implementation changes. Record exact revisions, matching evidence and any linked host follow-ups on each TASK.
 - Current-session refresh and sign-out remain in [TICKET-00069](00069-TICKET.md). [TASK-00298](../tasks/00298-TASK.md) and [TASK-00299](../tasks/00299-TASK.md) own Mercure qualification for the two views; the revoke actions do not add feeds.
 
