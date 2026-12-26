@@ -8,7 +8,7 @@ The ten canonical standards below are copied into this checkout for self-contain
 
 | Standard | Source SHA-256 | Installed SHA-256 |
 | --- | --- | --- |
-| [Architecture](standards/Architecture.md) | `3937a128e280f93bb9eece8dea9f612f02a63fdd79bd0f7d63b41a167e190980` | `a9677ac7e44cc1a1119403e63e908c30c1a71ae43e581576750ded3ce0c4a38f` |
+| [Architecture](standards/Architecture.md) | `3937a128e280f93bb9eece8dea9f612f02a63fdd79bd0f7d63b41a167e190980` | `1541e589c06e5dd76359095e5c9506e47a386717e7820143edef69c9fa9a6938` |
 | [Delivery](standards/Delivery.md) | `f846b7dbb8977d7ef195cdbd339ce91a1632691a7664455ebdd2067de4ad925e` | `b6ed7e19d2064523b4c5e32630c45dedb04196ec7f828a022b544e790a8a4afa` |
 | [Frontend](standards/Frontend.md) | `236d9fae3bd94af3a22b6158953979be04c0c8e388f62d56461579d58e9eb8ec` | `236d9fae3bd94af3a22b6158953979be04c0c8e388f62d56461579d58e9eb8ec` |
 | [Governance](standards/Governance.md) | `b15f5ccc7804f0c3a7745aa0d7ba9f200c24f7652e81883217ae80aa7e37b81d` | `d9843d7aaae83a74d04d1e7a4f0aa4cd17654431b6cebca119ca09f72236bdc6` |
@@ -28,6 +28,11 @@ The baseline AGENTS links were rewritten from `Standards/<name>.md` to `docs/eng
 This adoption does not certify all existing code against the baseline. Its compatibility scan and deferred cleanup are preserved in the ignored adoption handoff. The package boundary, container runtime, exact-coverage gate, and release-certification procedure remain project-specific bindings.
 
 ## Project deviations
+
+### Starter integration — 2026-12-26
+
+[Architecture](standards/Architecture.md#starter-integration) assigns shared workflows, complete Views
+and write outcomes to AccessControl. This amendment leaves the released contracts unchanged.
 
 ### AccessControl domain glossary — TASK-00184
 

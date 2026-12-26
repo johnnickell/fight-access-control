@@ -22,6 +22,18 @@ if (!$this->uniqueEmailSpecification->isSatisfiedBy($emailAddress)) {
 
 Prefer capability interfaces and dependency injection for testable business coordination. Apply SOLID to concrete responsibilities: cohesive reasons to change, substitutable contract behavior, interfaces limited to consumer needs, and dependencies pointing inward. Add abstractions for demonstrated variation or boundaries, not speculative extensibility. Fowler-style refactoring should reduce duplication and misplaced knowledge while preserving behavior; principle names alone are not review findings.
 
+### Starter integration
+
+Treat AccessControl as a black box. The starter wires configuration, repositories and service adapters.
+Its HTTP Action, MCP tool or Console command validates input, checks caller and target access, then
+dispatches a typed Command or Query directly through the injected bus. Keep the synchronous contract
+for sensitive input. Pass safe results and useful errors to the Responder or native output.
+
+If another starter would repeat a workflow, assemble a View from individual lookups or infer a write's
+outcome, put that behavior in AccessControl. Keep transactions and recovery decisions with the use case.
+Remove forwarding services. Report a missing package capability at its owning layer instead of moving
+business logic into the entry point. See the [starter baseline](../../../planning/starter-api-and-adapters.md).
+
 ## AccessControl placement and dependency rules
 
 Apply this section when placing or moving a type, selecting an inward dependency, or reviewing a namespace.
