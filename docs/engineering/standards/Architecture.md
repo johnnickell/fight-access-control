@@ -24,15 +24,29 @@ Prefer capability interfaces and dependency injection for testable business coor
 
 ### Starter integration
 
-Treat AccessControl as a black box. The starter wires configuration, repositories and service adapters.
-Its HTTP Action, MCP tool or Console command validates input, checks caller and target access, then
-dispatches a typed Command or Query directly through the injected bus. Keep the synchronous contract
-for sensitive input. Pass safe results and useful errors to the Responder or native output.
+Treat AccessControl as a black box. The HTTP Action, MCP tool or Console command validates input
+and dispatches a typed Command or Query directly through the injected bus. Keep sensitive input
+synchronous. Pass safe results and useful errors to the Responder or native output.
 
-If another starter would repeat a workflow, assemble a View from individual lookups or infer a write's
-outcome, put that behavior in AccessControl. Keep transactions and recovery decisions with the use case.
-Remove forwarding services. Report a missing package capability at its owning layer instead of moving
-business logic into the entry point. See the [starter baseline](../../../planning/starter-api-and-adapters.md).
+**AccessControl decides what must commit together. The starter implements the transaction.**
+A starter owns no AccessControl business rules, even when it is the only consumer.
+
+- Check caller permission and target scope before dispatch. An ordinary admitted request may finish
+  after revocation. Check each new request or worker action afresh. Do not recheck or lock caller
+  permissions inside the transaction.
+- AccessControl owns eligibility, write ordering, required audit and recovery. For an ordinary
+  invitation resend, the use case must check the invitation origin and current delivery ID at write
+  time. Keep those decisions out of starter callbacks, middleware and entry points.
+- The host wires configuration, middleware, service adapters and repositories. Persistence adapters
+  implement the locks and conditional writes the use case requires.
+
+Remove duplicate checks and forwarding services. Existing code and tests alone do not establish a
+requirement. If the package falls short, identify the approved behavior and owning AccessControl
+use case. Do not add a compatibility layer. Flag any public contract change for a decision.
+
+Return complete Views and write outcomes so starters need no per-item lookups or inference from audit rows.
+See [request-time authorization](../../../planning/adr/0010-permission-eligibility-and-caller-authorization.md#approved-amendment-request-time-authorization)
+and the [starter baseline](../../../planning/starter-api-and-adapters.md).
 
 ## AccessControl placement and dependency rules
 
