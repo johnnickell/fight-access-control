@@ -1,12 +1,13 @@
 # Request authority and continuation contracts
 
-These unreleased contracts are owned by [TASK-00145](../planning/tasks/archive/00145-TASK.md). They preserve separate
+These contracts are owned by [TASK-00145](../planning/tasks/archive/00145-TASK.md). They preserve separate
 User session/Role authority and Agent credential/direct-Permission authority; typed IDs or snapshots grant nothing.
 Consumers still own authentication adapters, grants, target relationships, cryptography, persistence and runtime.
 
 ## Current request composition
 
-For AccessControl 1.0.0, the supported binding for each User request is a fresh `CurrentPrincipalProvider` with
+AccessControl supports this constructor binding from v0.13.0, including pre-v1 development.
+For each User request, create a fresh `CurrentPrincipalProvider` with
 both the consumer's trusted `AuthenticationContextProvider` and the package's `AuthoritativePrincipalResolver`.
 Inject the resolver into the provider; calling `resolve()` directly is not part of this supported binding.
 
