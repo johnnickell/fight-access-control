@@ -88,9 +88,10 @@ The interface accepts a trusted `RequestMatcherInterface`; that is not a claim e
 | AccessControl PermissionSubscriber | `kernel.request` priority 16, main **and** subrequests |
 | ControllerResolver | After all request listeners; may instantiate a class here |
 | AccessControl controller association checkpoint | `kernel.controller` priority 256, before validation |
-| Common SymfonyValidationSubscriber | `kernel.controller`, priority 0 |
+| Common 2.0–2.1 SymfonyValidationSubscriber | `kernel.controller`, priority 0 |
 | Native ArgumentResolver | After controller listeners |
 | Native IsGranted attributes | `kernel.controller_arguments`; Symfony 8.1 ControllerAttributesListener at -10000 dispatches the IsGranted-specific events |
+| Common 2.2 SymfonyValidationSubscriber | `kernel.controller_arguments`, priority -10001, after native IsGranted |
 | Action and response listeners | Only after successful earlier stages; normal kernel.response still runs |
 
 If you use Common validation, register `SymfonyValidationSubscriber` once as an event subscriber. Common 2 no
