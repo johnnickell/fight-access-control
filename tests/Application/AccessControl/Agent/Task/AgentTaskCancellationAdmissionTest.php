@@ -110,7 +110,7 @@ final class AgentTaskCancellationAdmissionTest extends TestCase
         $fixture->input->fault = true;
         foreach (['allowsCancellation', 'allowsCancellationObservation'] as $method) {
             try {
-                $admission->$method('scope', $fixture::id(), 'caller');
+                $admission->{$method}('scope', $fixture::id(), 'caller');
                 self::fail('Adapter must not convert operational faults into Boolean success or denial.');
             } catch (RuntimeException $failure) {
                 self::assertStringContainsString('Private', $failure->getMessage());

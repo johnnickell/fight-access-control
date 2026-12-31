@@ -52,7 +52,9 @@ Supported forms are `Class::method`, `[Class::class, 'method']`, invokable class
 object and the exact route closure. Inherited and overridden public methods retain ancestor gates. Service IDs/aliases,
 function strings, magic dispatch, ambiguous arrays and unsupported controller forms fail closed; they are not silently
 unprotected. This is deliberately narrower than every possible FrameworkBundle controller resolver. Native resolved
-controller code is checked again at kernel.controller priority 256 before Common validation at 0. Mutating trusted
+controller code is checked again at `kernel.controller` priority 256 before native validation and authorization.
+See [Symfony native order](symfony-permission-admission.md#native-order-controllers-and-authorization-attributes)
+for the installed Common version. Mutating trusted
 routes or replacing controllers after this integrity checkpoint is not supported: consumers must qualify their listener
 ordering and prohibit such late replacement, including custom argument resolvers. Routes/matchers must be immutable,
 deterministic and side-effect-free; matching also occurs at the integrity checkpoint.
@@ -94,7 +96,7 @@ flowchart TD
     Restrict -->|configuration or operational fault| Error[Private throwable]
     Restrict -->|available, not authorized| Resolve[Native controller resolution and construction]
     Resolve --> Integrity[FeatureSubscriber controller 256: selected code integrity]
-    Integrity --> Validate[Common validation then native arguments and IsGranted]
+    Integrity --> Validate[Common validation and native arguments and IsGranted]
     Validate --> Action[Consumer action and normal response listeners]
     Missing --> Safe[Common safe Symfony owner at exception 64]
     Error --> Safe

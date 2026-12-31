@@ -155,7 +155,21 @@ final class FeatureSubscriberTest extends TestCase
         $invalid = $this->request();
         $invalid->query->set('name', '123');
         self::assertSame(400, $native->request($invalid)->getStatusCode());
-        self::assertSame(['construct', 'validation', 'report', 'response'], $native->trace->events);
+        $expected = NativeKernel::validatesAfterNativeAuthorization() ? [
+            'construct',
+            'arguments',
+            'is-granted:CONSUMER_SCOPE:none',
+            'is-granted:CONSUMER_RECORD:123',
+            'validation',
+            'report',
+            'response'
+        ] : [
+            'construct',
+            'validation',
+            'report',
+            'response'
+        ];
+        self::assertSame($expected, $native->trace->events);
         $native->trace->events = [];
         $native->trace->nativeGranted = false;
         self::assertSame(403, $native->request($this->request())->getStatusCode());
@@ -164,10 +178,24 @@ final class FeatureSubscriberTest extends TestCase
         $native->trace->nativeGranted = true;
         $native->trace->events = [];
         self::assertSame(204, $native->request($this->request())->getStatusCode());
-        self::assertSame([
-            'construct', 'validation', 'arguments', 'is-granted:CONSUMER_SCOPE:none',
-            'is-granted:CONSUMER_RECORD:123', 'action', 'response'
-        ], $native->trace->events);
+        $expected = NativeKernel::validatesAfterNativeAuthorization() ? [
+            'construct',
+            'arguments',
+            'is-granted:CONSUMER_SCOPE:none',
+            'is-granted:CONSUMER_RECORD:123',
+            'validation',
+            'action',
+            'response'
+        ] : [
+            'construct',
+            'validation',
+            'arguments',
+            'is-granted:CONSUMER_SCOPE:none',
+            'is-granted:CONSUMER_RECORD:123',
+            'action',
+            'response'
+        ];
+        self::assertSame($expected, $native->trace->events);
     }
 
     public function test_trusted_bindings_ignore_copied_requirements_and_reject_swapped_controllers(): void

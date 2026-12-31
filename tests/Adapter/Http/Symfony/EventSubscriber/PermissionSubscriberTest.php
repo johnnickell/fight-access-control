@@ -94,7 +94,15 @@ final class PermissionSubscriberTest extends TestCase
         $events = $native->trace->snapshot();
         self::assertSame('authority', $events[0]);
         self::assertContains('is-granted:CONSUMER_RECORD:123', $events);
-        self::assertLessThan(array_search('arguments', $events, true), array_search('validation', $events, true));
+        $validation = array_search('validation', $events, true);
+        self::assertIsInt($validation);
+        if (NativeKernel::validatesAfterNativeAuthorization()) {
+            self::assertGreaterThan(array_search('is-granted:CONSUMER_RECORD:123', $events, true), $validation);
+        } else {
+            self::assertLessThan(array_search('arguments', $events, true), $validation);
+        }
+
+        self::assertLessThan(array_search('action', $events, true), $validation);
         self::assertLessThan(array_search('action', $events, true), array_search('arguments', $events, true));
         self::assertSame(
             in_array($form, ['method-string', 'method-array', 'invokable-class'], true),
@@ -113,7 +121,21 @@ final class PermissionSubscriberTest extends TestCase
         $invalid = $this->request();
         $invalid->query->set('name', '123');
         self::assertSame(400, $native->request($invalid)->getStatusCode());
-        self::assertSame(['construct', 'validation', 'report', 'response'], $native->trace->events);
+        $expected = NativeKernel::validatesAfterNativeAuthorization() ? [
+            'construct',
+            'arguments',
+            'is-granted:CONSUMER_SCOPE:none',
+            'is-granted:CONSUMER_RECORD:123',
+            'validation',
+            'report',
+            'response'
+        ] : [
+            'construct',
+            'validation',
+            'report',
+            'response'
+        ];
+        self::assertSame($expected, $native->trace->events);
         $native->trace->events = [];
         $native->trace->nativeGranted = false;
         self::assertSame(403, $native->request($this->request())->getStatusCode());
@@ -687,19 +709,57 @@ final class PermissionSubscriberTest extends TestCase
         $invalid = $this->request();
         $invalid->query->set('name', '123');
         self::assertSame(400, $native->request($invalid)->getStatusCode());
-        self::assertSame(['construct', 'validation', 'report', 'response'], $native->trace->events);
+        $expected = NativeKernel::validatesAfterNativeAuthorization() ? [
+            'construct',
+            'arguments',
+            'is-granted:CONSUMER_RECORD:123',
+            'validation',
+            'report',
+            'response'
+        ] : [
+            'construct',
+            'validation',
+            'report',
+            'response'
+        ];
+        self::assertSame($expected, $native->trace->events);
         $native->trace->events = [];
         $native->trace->nativeGranted = false;
         self::assertSame(403, $native->request($this->request())->getStatusCode());
-        self::assertSame([
-            'construct', 'validation', 'arguments', 'is-granted:CONSUMER_RECORD:123', 'report', 'response'
-        ], $native->trace->events);
+        $expected = NativeKernel::validatesAfterNativeAuthorization() ? [
+            'construct',
+            'arguments',
+            'is-granted:CONSUMER_RECORD:123',
+            'report',
+            'response'
+        ] : [
+            'construct',
+            'validation',
+            'arguments',
+            'is-granted:CONSUMER_RECORD:123',
+            'report',
+            'response'
+        ];
+        self::assertSame($expected, $native->trace->events);
         $native->trace->nativeGranted = true;
         $native->trace->events = [];
         self::assertSame(204, $native->request($this->request())->getStatusCode());
-        self::assertSame([
-            'construct', 'validation', 'arguments', 'is-granted:CONSUMER_RECORD:123', 'action', 'response'
-        ], $native->trace->events);
+        $expected = NativeKernel::validatesAfterNativeAuthorization() ? [
+            'construct',
+            'arguments',
+            'is-granted:CONSUMER_RECORD:123',
+            'validation',
+            'action',
+            'response'
+        ] : [
+            'construct',
+            'validation',
+            'arguments',
+            'is-granted:CONSUMER_RECORD:123',
+            'action',
+            'response'
+        ];
+        self::assertSame($expected, $native->trace->events);
     }
 
     public function test_inherited_overridden_repeatable_and_route_requirements_accumulate(): void
