@@ -214,12 +214,12 @@ final readonly class NativeKernel
         );
     }
 
-    /** @phpstan-impure */
     public static function validatesAfterNativeAuthorization(): bool
     {
         return array_key_exists(KernelEvents::CONTROLLER_ARGUMENTS, SymfonyValidationSubscriber::getSubscribedEvents());
     }
 
+    /** @phpstan-impure */
     public function request(Request $request, int $type = HttpKernel::MAIN_REQUEST): Response
     {
         return $this->kernel->handle($request, $type);
