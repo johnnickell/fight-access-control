@@ -19,8 +19,6 @@ RUN apt-get update \
 
 FROM php:8.5.14-cli
 
-COPY --from=git-build /opt/git/usr/local/ /usr/local/
-
 COPY --from=composer:2.8.12 /usr/bin/composer /usr/local/bin/composer
 
 RUN apt-get update \
@@ -30,6 +28,9 @@ RUN apt-get update \
     && docker-php-ext-enable xdebug \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Reuse the PHP extension layer when only the patched Git build changes.
+COPY --from=git-build /opt/git/usr/local/ /usr/local/
 
 WORKDIR /app
 
