@@ -487,9 +487,9 @@ final class AgentTaskRemovalAdmissionTest extends TestCase
             $script .= 'try { if ($argv[2] === "producer then remove") { $j->remove(); } ';
             $script .= 'else { $j->record('.TaskState::class.'::create("working", ';
             $script .= 'message: "late")); } ';
-            $script .= 'echo "success\\n"; } catch (Fight\\Common\\Application\\Mcp\\Task\\Exception\\TaskRejected) ';
+            $script .= 'echo "success\\n"; } catch ('.TaskRejected::class.') ';
             $script .= '{ echo "rejected\\n"; } catch ';
-            $script .= '(Fight\\Common\\Application\\Mcp\\Task\\Exception\\TaskConflict) ';
+            $script .= '('.TaskConflict::class.') ';
             $script .= '{ echo "conflict\\n"; } echo json_encode($j->read());';
             $process = new Process([PHP_BINARY, '-r', $script, $path, $schedule], dirname(__DIR__, 5));
             $process->start();
