@@ -8,10 +8,10 @@ on:
 permissions:
   contents: read
 
-# Serialize main builds and deployments without interrupting an active deploy.
+# Cancel superseded PR builds and let active main deployments finish.
 concurrency:
   group: consumer-docs-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
