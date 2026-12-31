@@ -51,7 +51,7 @@ final readonly class Inventory
         $drift = InventoryJson::hash($observed) !== InventoryJson::hash($expected);
         $changed = [];
         foreach (array_keys((array) $observed->owners + (array) $expected->owners) as $task) {
-            if (($observed->owners->$task ?? null) != ($expected->owners->$task ?? null)) {
+            if (($observed->owners->{$task} ?? null) != ($expected->owners->{$task} ?? null)) {
                 $changed[] = $task;
             }
         }
@@ -212,14 +212,14 @@ final readonly class Inventory
             $row = $lookup[$id];
             $owners = array_column([$row->owner, ...$row->concerns], 'task');
             self::require(in_array($task, $owners, true), 'Wrong judgment owner');
-            self::require(!isset($row->judgments->$task), 'Duplicate judgment');
+            self::require(!isset($row->judgments->{$task}), 'Duplicate judgment');
             self::require(
                 in_array($judgment->status, ['pending', 'corrected', 'unchanged'], true),
                 'Unsupported judgment status'
             );
             foreach (self::SEMANTICS as $key) {
                 self::require(
-                    self::nonblank($judgment->$key ?? null),
+                    self::nonblank($judgment->{$key} ?? null),
                     'Judgment needs contract/callers/semantics/disposition/verification; justify each N/A'
                 );
             }
@@ -233,7 +233,7 @@ final readonly class Inventory
             }
 
             $row->judgments ??= new stdClass();
-            $row->judgments->$task = $judgment;
+            $row->judgments->{$task} = $judgment;
         }
 
         $pending = array_fill_keys(self::SEMANTICS, 'Pending owner review; discovery supplies no semantic judgment');
