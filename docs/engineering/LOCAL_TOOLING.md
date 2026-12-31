@@ -40,6 +40,9 @@ loopback. Compose health is not proof of a consumer or browser journey.
 Run just the wrapper you need, for example `./bin/exec php --version`, `./bin/phpunit --no-coverage PATH`
 or `./bin/deptrac`. [Testing](standards/Testing.md#gate-boundaries) decides when focused proof is
 sufficient and when to run `./bin/build`; do not preinstall dependencies or rerun its phases on autopilot.
+Pass a test file or directory for a focused PHPUnit run. When using `--filter`, pass the narrowest
+applicable path too so PHPUnit discovers only those tests. The wrapper uses the full gate's 512 MiB
+PHP limit.
 
 A cold focused invocation prepares and starts the selected `php` service. On later calls
 [`bin/.runtime-focused`](../../bin/.runtime-focused) reuses it only when admission policy, inputs, tagged
