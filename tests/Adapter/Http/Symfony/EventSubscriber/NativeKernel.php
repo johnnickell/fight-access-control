@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Controller\ArgumentResolver;
 use Symfony\Component\HttpKernel\Controller\ArgumentResolverInterface;
 use Symfony\Component\HttpKernel\Controller\ControllerResolver;
+use Symfony\Component\HttpKernel\Event\ControllerArgumentsEvent;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -114,6 +115,12 @@ final readonly class NativeKernel
             {
                 $this->trace->events[] = 'validation';
                 parent::validateControllerInput($event);
+            }
+
+            public function validateControllerArguments(ControllerArgumentsEvent $event): void
+            {
+                $this->trace->events[] = 'validation';
+                parent::validateControllerArguments($event);
             }
         };
         $this->eventDispatcher->addSubscriber($validation);
@@ -205,6 +212,11 @@ final readonly class NativeKernel
             $arguments,
             handleAllThrowables: $handleAllThrowables
         );
+    }
+
+    public static function validatesAfterNativeAuthorization(): bool
+    {
+        return array_key_exists(KernelEvents::CONTROLLER_ARGUMENTS, SymfonyValidationSubscriber::getSubscribedEvents());
     }
 
     /** @phpstan-impure */

@@ -164,7 +164,7 @@ final class Discovery
         $result = new stdClass();
         foreach ($value as $key => $item) {
             if ($key !== 'attributes' && $key !== 'stmts') {
-                $result->$key = self::clean($item);
+                $result->{$key} = self::clean($item);
             }
         }
 
@@ -195,7 +195,7 @@ final class Discovery
         $header = new stdClass();
         foreach (['nodeType', 'name', 'class'] as $key) {
             if (property_exists($node, $key)) {
-                $header->$key = self::clean($node->$key);
+                $header->{$key} = self::clean($node->{$key});
             }
         }
 

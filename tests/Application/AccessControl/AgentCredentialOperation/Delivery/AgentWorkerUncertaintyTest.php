@@ -227,7 +227,7 @@ final class AgentWorkerUncertaintyTest extends TestCase
             ): mixed {
                 // Cleanup can have physically succeeded without starting a database acknowledgement.
                 if ($source === 'cleanup') {
-                    $delegate->$method(...$arguments);
+                    $delegate->{$method}(...$arguments);
                     $hit($source);
 
                     return null;
@@ -235,7 +235,7 @@ final class AgentWorkerUncertaintyTest extends TestCase
 
                 $hit($source);
 
-                return $delegate->$method(...$arguments);
+                return $delegate->{$method}(...$arguments);
             });
         }
 
