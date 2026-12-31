@@ -101,7 +101,7 @@ proof there before retirement. Do not move the build cache or mount the shared e
 
 | Path under canonical main | Owner |
 | --- | --- |
-| `.runs/build/<TASK-ID>/<run>/` | Build/Sync ledger and stage attempts; coordination and locks stay with their owner. |
+| `.runs/build/<TASK-ID>/<run>/` | Historical Build and Sync evidence when available. |
 | `.runs/tasks/<TASK-ID>/runs/<run>/` | Work/Land handoffs and proof, including retirement; standalone Work uses its own unique run. |
 | `.runs/reviews/<TASK-ID>/review.md`, `.runs/qa/<TASK-ID>/qa.md` | Independent verdicts for exact subjects. |
 | `.runs/handoffs/<scope>/` | Cross-task or consumer handoffs, not alternative TASK runs. |

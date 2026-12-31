@@ -10,11 +10,11 @@ implementation, independent assessment and delivery. For checkout selection and 
 [Delivery](../../docs/engineering/standards/Delivery.md). Use the [stage routes](../CONVENTIONS.md#workflow-continuations)
 for continuations. A recommendation is not an invocation.
 
-When Agent OS Build is explicitly invoked, Agent OS owns its skill discovery, worker bindings and repair
-mechanics. Apply its independent Standards and Spec review assignments and applicable QA within that workflow.
-The local [Review standard](../../docs/engineering/standards/Review.md) requires independent acceptance but does
-not prescribe worker count, models or tooling. Neither rule replaces the other. Apply AccessControl's scope,
-commands, gates and evidence paths to the delegated stages, not the provider application's requirements.
+Apply the [Review standard](../../docs/engineering/standards/Review.md) and AccessControl's scope,
+commands, gates and evidence paths. For delegated Build, pass the TASK, base and permissions to each role.
+Check the registered checkout, exact revision, active writers and matching evidence before resuming.
+Use fresh agents or direct handoffs for independent Standards and Spec reviews, then independent QA.
+A failed launch supplies no verdict. Start the missing assessment directly without a dispatcher or session receipt.
 
 ## Integrated delivery and resource retirement
 

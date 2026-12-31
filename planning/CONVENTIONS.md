@@ -48,7 +48,7 @@ explicit-only skills; load the owning instructions when invoked.
 
 | Established state | Recommend and stop |
 | --- | --- |
-| Unimplemented approved work, ongoing implementation or confirmed implementation/QA defects | `/skill:build TASK-NNNNN`; preserve the selected checkout, ledger and consumed revision allowance |
+| Unimplemented approved work, ongoing implementation or confirmed implementation/QA defects | `/skill:build TASK-NNNNN`; preserve the selected checkout, matching evidence and explicit operator limits |
 | Explicit implementation-only request | `/skill:work TASK-NNNNN` |
 | Committed implementation with required verification, awaiting independent acceptance | `/skill:review TASK-NNNNN` in a fresh independent session |
 | Current acceptance, but QA or its applicability unresolved | `/skill:qa TASK-NNNNN` in a fresh independent session, including non-UI instructions |
@@ -62,8 +62,8 @@ explicit-only skills; load the owning instructions when invoked.
 Stage handoffs remain narrower than default navigation: Work hands committed changes to independent Review;
 Review implementation blockers and QA-confirmed defects hand canonical findings to Work, then fresh Review and
 affected QA. An active Build coordinator continues those delegated stages instead of stopping to ask for approvals
-already included in invocation. QA INCOMPLETE is evidence recovery, not speculative repair; QA FAIL does not reset
-the shared revision allowance. Preserve canonical reports and previous attempts on resume.
+already included in invocation. QA INCOMPLETE calls for the missing evidence.
+Respect explicit operator limits. Preserve canonical reports and previous attempts on resume.
 
 Finish each stage with outcome, subject, verification/limitations, durable evidence pointer and an explicit `Next:`
 command or concrete prerequisite. Do not replace a known continuation with generic `/skill:next`. Planning handoffs
