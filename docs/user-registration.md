@@ -35,11 +35,11 @@ from email and Role-reference conflicts. Success remains void.
 
 ## Creation-time persistence contract
 
-Consumers implement the new mandatory Domain method directly; there is no optional capability, compatibility default,
-Application Store or production Adapter in this package. Ordinary invitation still uses `UserRepository::add()`;
-name-resolved initial registration assignments must use `addWithRoleAssignments()`, not a post-commit assignment command.
-`add()` itself also validates every initial Role ID under that reference fence; it is not a bypass for Role-bearing
-creation. The extra expected-snapshot method binds registration's configured **names and definitions**, not only IDs.
+Consumers implement `UserRepository::addWithRoleAssignments()` directly; the package supplies no production adapter.
+Both self-registration and [ordinary invitations](user-lifecycle-contracts.md#ordinary-invitation-composition) use
+this method to bind complete expected Role snapshots through commit, not a post-commit assignment command.
+`add()` validates initial Role IDs under the reference fence, but cannot substitute for checking the expected Role
+definitions.
 
 The consumer adapter must, on the same connection and transaction:
 
