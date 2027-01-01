@@ -35,9 +35,10 @@ not in disposable source or the commit. Preserve unrelated changes; do not copy 
 
 ## Package PHP runtime
 
-Use [Local Tooling](docs/engineering/LOCAL_TOOLING.md#focused-php-commands) for isolated runtime setup,
-focused commands and wrapper qualification. Use [Testing](docs/engineering/standards/Testing.md#gate-boundaries)
-to select the required checks. Package CLI evidence does not qualify a consumer's web runtime; consumers
+Use [Local Tooling](docs/engineering/LOCAL_TOOLING.md#focused-php-commands) for managed TASKs and
+[standalone setup](docs/engineering/LOCAL_TOOLING.md#standalone-contributor-setup) for an independent clone.
+Use the [check selector](docs/engineering/LOCAL_TOOLING.md#select-and-run-checks) and
+[Testing](docs/engineering/standards/Testing.md#gate-boundaries) for required proof. Package CLI evidence does not qualify a consumer's web runtime; consumers
 assess and update their own runtime and restart services through their own procedures.
 
 ## Consumer documentation site
@@ -57,8 +58,8 @@ with the allowlist in `etc/docs-site/consumer_files.py`: publish only consumer p
 engineering standards, planning and evidence are not part of the site artifact. Run `./bin/documentation-check`
 separately for repository Markdown links.
 
-The **Consumer docs** Actions workflow runs this build on pull requests. A push to `main` also uploads the
-successful build and deploys that artifact to GitHub Pages. Pull requests and `develop` do not deploy. If the
+The **Consumer docs** Actions workflow runs this build when the package lane is selected. A push to `main`
+with that lane selected also uploads the successful build and deploys that artifact to GitHub Pages. Pull requests and `develop` do not deploy. If the
 build, upload, or deployment fails, check the failed job in Actions; a failed run does not replace the last
 successful site.
 

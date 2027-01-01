@@ -135,7 +135,11 @@ final readonly class BuildEvidence
         clearstatcache(true);
         $result = new stdClass();
         foreach ($this->outputs as $name) {
-            $result->{$name} = self::tree(($this->outputRoot ?? $this->root).'/'.$name);
+            $path = $this->root.'/'.$name;
+            if ($this->outputRoot !== null && str_starts_with($name, 'var/')) {
+                $path = $this->outputRoot.'/'.substr($name, strlen('var/'));
+            }
+            $result->{$name} = self::tree($path);
         }
 
         return $result;

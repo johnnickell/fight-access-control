@@ -3,9 +3,35 @@ services:
     build: ./etc/docker
     init: true
     command: ["sleep", "infinity"]
+    healthcheck:
+      test: ["CMD", "php", "-n", "-r", "exit(PHP_VERSION_ID >= 80514 && preg_match('/^8\\.5\\.[1-9][0-9]*$/D', PHP_VERSION) ? 0 : 1);"]
+      interval: 2s
+      timeout: 2s
+      retries: 3
     working_dir: /app
-    user: "${FIGHT_UID}:${FIGHT_GID}"
-    volumes: [".:/app"]
+    user: "${FIGHT_AGENT_OS_DEFAULT_USER:?Use fight-project or set the contributor UID:GID}"
+    volumes:
+      - type: bind
+        source: .
+        target: /app
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FIGHT_ACCESS_CONTROL_GIT_COMMON:-./.git}"
+        target: "${FIGHT_ACCESS_CONTROL_GIT_COMMON:-/app/.git}"
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FIGHT_ACCESS_CONTROL_OUTPUT:-./var}/reports"
+        target: /app/var/reports
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${FIGHT_ACCESS_CONTROL_OUTPUT:-./var}/cache"
+        target: /app/var/cache
+        bind:
+          create_host_path: false
     environment:
       HOME: /tmp
       COMPOSER_HOME: /app/var/cache/composer

@@ -109,7 +109,8 @@ nor live PR proof.
 Establish visibility from trusted metadata or a one-time repository lookup, not a public docs site. For
 public repositories apply their declared hosted-check requirements at the applicable stage. Workflow files
 alone do not declare required checks. AccessControl's [Tests workflow](../../../.github/workflows/tests.yml)
-resolves latest-compatible dependencies and calls `./bin/quality`; it is not a second checklist or proof of
+uses the shared selector before resolving latest-compatible dependencies and calling `./bin/quality` for the
+package lane; it is not a second checklist or proof of
 current protection. Private repositories require local proof and review, not hosted success for readiness;
 pending, skipped, failed or unavailable CI alone does not block readiness. An independently substantiated
 defect still counts; infrastructure or quota failure is not by itself a product finding.

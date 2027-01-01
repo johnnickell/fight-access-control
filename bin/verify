@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $# != 2 || $1 != --base ]]; then
+    printf 'Usage: ./bin/verify --base BASE_OID\n' >&2
+    exit 2
+fi
+identity=$(./bin/.managed-php verification-selection --discover)
+FIGHT_TOOLING_PAIR=$(jq -er '.pair' <<< "$identity")
+export FIGHT_TOOLING_PAIR
+printf 'Verification host tooling: %s\n' "$identity"
+scope=$(./bin/.managed-php verification-selection scripts/verification_scope.php "$2")
+printf '%s\n' "$scope"
+package=$(jq -er '.passes.package.selected | booleans | tostring' <<< "$scope")
+planning=$(jq -er '.passes.planning.selected | booleans | tostring' <<< "$scope")
+if [[ $package == true ]]; then exec ./bin/build; fi
+if [[ $planning == true ]]; then exec ./bin/planning-check; fi

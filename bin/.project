@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+action=$1; shift
+checkout=$(pwd -P)
+if [[ -n ${FIGHT_PROJECT_CHECKOUT:-} && $FIGHT_PROJECT_CHECKOUT != "$checkout" ]]; then
+    printf 'AccessControl %s: run from the assigned checkout %s.\n' "$action" "$FIGHT_PROJECT_CHECKOUT" >&2
+    exit 1
+fi
+selector=${FIGHT_ACCESS_CONTROL_TARGET:-}
+if [[ $selector != --main && ! $selector =~ ^TASK-[0-9]{5}$ ]]; then
+    printf 'AccessControl %s: set FIGHT_ACCESS_CONTROL_TARGET to the assigned TASK-ID or explicitly to --main.\n' "$action" >&2
+    exit 1
+fi
+launcher=${FIGHT_ACCESS_CONTROL_PROJECT_COMMAND:-fight-project}
+if ! command -v "$launcher" >/dev/null; then
+    printf 'AccessControl %s: restore the assigned fight-project executable (%s).\n' "$action" "$launcher" >&2
+    exit 1
+fi
+export FIGHT_PROJECT_CHECKOUT="$checkout"
+exec "$launcher" fight-access-control "$action" "$selector" "$@"
