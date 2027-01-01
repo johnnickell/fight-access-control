@@ -1,11 +1,5 @@
 # TASK Board
 
-## Ready Frontier
-
-| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2 | [TASK-00411](00411-TASK.md) | Define first User bootstrap and a common invitation CLI contract | — (standalone chore) | ready-for-agent | — |  |
-
 ## Needs Info
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
