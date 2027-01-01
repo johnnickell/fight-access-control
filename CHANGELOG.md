@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- [Ordinary invitation composition](docs/user-lifecycle-contracts.md#ordinary-invitation-composition) now requires
+  `AuditEvidenceRepository`, `ManagedPolicy`, and `RoleRepository` in `InvitePendingUserHandler`. The invitation
+  commits only the configured managed `ROLE_USER` assignment with the pending User, activation grant, queued
+  delivery and audit. `USER_INVITED` evidence now requires initial assignment revision `1`; previous revision-`0`
+  evidence is outside the current contract. Command and Event payloads are unchanged.
+
 ## [0.13.0] - 2026-12-20
 
 Prepared on this date (UTC); see the [release overview](docs/release-0.13.0.md).

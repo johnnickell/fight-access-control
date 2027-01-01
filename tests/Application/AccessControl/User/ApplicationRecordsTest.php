@@ -14,6 +14,7 @@ use Fight\AccessControl\Domain\AccessControl\Audit\AuditGrantState;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditSubject;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditUserOutcome;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditUserRevisions;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Domain\Value\Internet\EmailAddress;
@@ -28,6 +29,7 @@ final class ApplicationRecordsTest extends TestCase
         $at = new DateTimeImmutable('2030-01-01T12:00:00Z');
         $actorId = UserId::generate();
         $user = User::invite(UserId::generate(), EmailAddress::fromString('recipient@example.test'), $at);
+        $user->assignRole(RoleId::generate(), $at);
         $grant = ActivationGrant::issue(
             ActivationOrigin::PRIVATE_INVITATION,
             $user->getId(),

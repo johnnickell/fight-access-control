@@ -62,7 +62,7 @@ final class AuditOutcomeAdmissionTest extends TestCase
      */
     public static function userTransitions(): iterable
     {
-        yield 'invited' => [AuditAction::USER_INVITED, null, ['pending_activation', 1, 0, 0, 0, 0]];
+        yield 'invited' => [AuditAction::USER_INVITED, null, ['pending_activation', 1, 0, 1, 0, 0]];
         yield 'registered with default Roles' => [
             AuditAction::USER_REGISTERED, null, ['pending_activation', 1, 0, 2, 0, 0]
         ];
@@ -225,6 +225,10 @@ final class AuditOutcomeAdmissionTest extends TestCase
 
                     yield $name.' skipped or unrelated '.$field.' '.(int) $hydrate
                         => [$action, $invalid, $hydrate];
+                    if ($action === AuditAction::USER_INVITED && $field === 'authorization_assignment') {
+                        $invalid['after'][$field] = 0;
+                        yield 'invited without baseline assignment '.(int) $hydrate => [$action, $invalid, $hydrate];
+                    }
                     if ($before !== null) {
                         $invalid = $facts;
                         $invalid['after'][$field] = $facts['before'][$field] - 1;
