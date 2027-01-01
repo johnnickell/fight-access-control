@@ -97,7 +97,8 @@ final readonly class AuditUserRevisions implements Arrayable
     public function assertOutcome(AuditAction $action, ?self $before): void
     {
         if ($before === null) {
-            $assignmentsValid = $this->authorizationAssignment === 0;
+            $initialAssignments = $action === AuditAction::USER_INVITED ? 1 : 0;
+            $assignmentsValid = $this->authorizationAssignment === $initialAssignments;
             if ($action === AuditAction::USER_REGISTERED) {
                 $assignmentsValid = $this->authorizationAssignment > 0;
             }

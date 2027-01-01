@@ -20,6 +20,10 @@ use Fight\AccessControl\Domain\AccessControl\Audit\AuditGrantState;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditSubject;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditUserOutcome;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditUserRevisions;
+use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedPolicy;
+use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedRoleDefinition;
+use Fight\AccessControl\Domain\AccessControl\Role\Role;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
 use Fight\AccessControl\Domain\AccessControl\User\Command\InvitePendingUser;
 use Fight\AccessControl\Domain\AccessControl\User\Event\UserInvited;
 use Fight\AccessControl\Domain\AccessControl\User\Exception\DuplicateEmailException;
@@ -54,7 +58,9 @@ final readonly class InvitePendingUserHandler implements CommandHandler
         private InvitationDeliveryCipher $invitationDeliveryCipher,
         private Clock $clock,
         private EventDispatcher $eventDispatcher,
-        private ?AuditEvidenceRepository $auditEvidenceRepository = null
+        private AuditEvidenceRepository $auditEvidenceRepository,
+        private ManagedPolicy $managedPolicy,
+        private RoleRepository $roleRepository
     ) {
     }
 
@@ -82,14 +88,20 @@ final readonly class InvitePendingUserHandler implements CommandHandler
                 $commandMessage,
                 $issuedAt
             ): ActivationDeliveryId {
+                $role = $this->resolveBaselineRole();
                 $user = User::invite($command->getUserId(), $command->getEmail(), $issuedAt);
+                $user->assignRole($role->getId(), $issuedAt);
                 try {
-                    $this->userRepository->add($user);
+                    $added = $this->userRepository->addWithRoleAssignments($user, [$role]);
                 } catch (DuplicateEmailException $duplicateEmailException) {
                     throw new StateConflict(
                         'The invitation email is already claimed.',
                         previous: $duplicateEmailException
                     );
+                }
+
+                if (!$added) {
+                    throw new StateConflict('The invitation Role definition changed concurrently.');
                 }
 
                 $credential = $this->activationCredentialGenerator->generate();
@@ -106,7 +118,7 @@ final readonly class InvitePendingUserHandler implements CommandHandler
                     throw new LogicException('The activation grant could not be added.');
                 }
 
-                $this->auditEvidenceRepository?->add(AuditEvidence::record(
+                $this->auditEvidenceRepository->add(AuditEvidence::record(
                     $command->getActorId(),
                     new AuditSubject($user->getId()),
                     AuditAction::USER_INVITED,
@@ -139,5 +151,33 @@ final readonly class InvitePendingUserHandler implements CommandHandler
 
             throw $throwable;
         }
+    }
+
+    /**
+     * Resolves the existing Role against the configured managed baseline
+     *
+     * @throws LogicException When the configured managed baseline is missing or does not match the catalog
+     */
+    private function resolveBaselineRole(): Role
+    {
+        $definition = array_find(
+            $this->managedPolicy->getRoles(),
+            static fn(ManagedRoleDefinition $role): bool => $role->getName()->toString() === 'ROLE_USER'
+        );
+        if ($definition === null) {
+            throw new LogicException('Invitations require a managed ROLE_USER definition.');
+        }
+
+        $role = $this->roleRepository->getById($definition->getId());
+        if (
+            $role === null || !$role->getId()->equals($definition->getId())
+            || !$role->getName()->equals($definition->getName()) || !$role->isManaged()
+            || count($role->getPermissionIds()) !== count($definition->getPermissionIds())
+            || !array_all($definition->getPermissionIds(), $role->hasPermission(...))
+        ) {
+            throw new LogicException('The invitation Role catalog does not match managed ROLE_USER.');
+        }
+
+        return $role;
     }
 }

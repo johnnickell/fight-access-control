@@ -129,7 +129,9 @@ final readonly class LifecycleDispatchFixture
                 $cipher,
                 $clock,
                 $fixture->eventDispatcher,
-                ...$auditArguments
+                $this->audit,
+                new InvitationPolicyFixture($fixture->roleRepository)->policy,
+                $fixture->roleRepository
             ),
             'enable' => new EnableUserHandler(
                 $fixture->userRepository,

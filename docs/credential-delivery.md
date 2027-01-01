@@ -229,8 +229,9 @@ The in-progress [audit contract replacement](audit-evidence.md) additionally req
 `actor_id` on invitation delivery/resend/retry/expiry and reset delivery/expiry payloads and their affected Events. Direct
 UserId/AgentId/SystemId/AnonymousId values preserve the admitted origin; workers do not parse labels or substitute
 themselves. Deliberate public registration/reset-request subscribers establish AnonymousId. See the current
-[exact cancellation contract](#cancel-the-exact-email-change-request-unreleased) for the required request ID. TASK-00123 separately makes the
-eight account lifecycle handlers' final audit repository optional.
+[exact cancellation contract](#cancel-the-exact-email-change-request-unreleased) for the required request ID.
+[Ordinary invitation issuance](user-lifecycle-contracts.md#ordinary-invitation-composition) requires audit;
+the other seven account lifecycle handlers retain optional audit.
 Timestamp-bearing payloads require an explicit valid RFC3339 instant, never relative dates or calendar rollover.
 Canonical field names, nullability and existing timestamp output precision are unchanged. `fromArray()` remains a
 dynamic input boundary; exact `toArray()` shapes describe validated output, not unchecked input assertions.
