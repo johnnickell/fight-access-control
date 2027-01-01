@@ -64,9 +64,12 @@ final readonly class Views
     {
         $source = "$this->planning/tasks";
         $groups = array_fill_keys([
-            'In Progress', 'Ready Frontier', 'Waiting', 'Needs Info', 'Human Action', 'Triage', 'Recently Done'
+            'In Progress', 'Ready Frontier', 'Waiting', 'Needs Info', 'Human Action', 'Triage'
         ], []);
         foreach ($tasks as $task) {
+            if ($task->terminal()) {
+                continue;
+            }
             $unblocked = array_all($task->blockers(), fn (string $id): bool => $this->all[$id]->terminal());
             $group = match ($task->fields['status']) {
                 'in-progress' => 'In Progress',
@@ -74,46 +77,17 @@ final readonly class Views
                 'needs-info' => 'Needs Info',
                 'ready-for-human' => 'Human Action',
                 'needs-triage' => 'Triage',
-                'done', 'wontfix' => 'Recently Done',
             };
             $groups[$group][] = $task;
         }
 
-        $active = $groups['In Progress'][0] ?? null;
-        $activeLabel = $active === null ? '' : 'Active Task: '.$this->label($source, $active).'.';
-        $ready = $groups['Ready Frontier'][0] ?? null;
-        $info = $groups['Needs Info'][0] ?? null;
-        $triage = $groups['Triage'][0] ?? null;
-        $missing = 'This Task is not executable until the missing information is resolved.';
-        $untriaged = 'This Task is not executable until it is triaged.';
-        $empty = 'No non-terminal Task exists. Any future release decision requires separate human authorization.';
-        $next = match (true) {
-            isset($groups['Human Action'][0]) => rtrim(
-                'Human decision required: '.$this->label($source, $groups['Human Action'][0]).'. '.$activeLabel
-            ),
-            $active !== null => $activeLabel,
-            $ready !== null => 'First ready Task: '.$this->label($source, $ready).'.',
-            $info !== null => 'Needs information: '.$this->label($source, $info).". $missing",
-            $triage !== null => 'Needs triage: '.$this->label($source, $triage).". $untriaged",
-            default => $empty,
-        };
-        $board = <<<MARKDOWN
-            # Task Board
-
-            This generated execution view preserves the portfolio. Individual Task records are canonical for scope,
-            dependencies, acceptance, and verification.
-
-            ## What's Next?
-
-            $next
-            MARKDOWN;
-        foreach ($groups as $heading => $records) {
-            $rows = self::TASK_COLUMNS."\n".$this->taskRows($records);
-            $table = $records === [] ? 'No Tasks are currently in this state.' : $rows;
-            $board .= "\n\n## $heading\n\n$table";
+        $sections = [];
+        foreach (array_filter($groups) as $heading => $records) {
+            $sections[] = "## $heading\n\n".self::TASK_COLUMNS."\n".$this->taskRows($records);
         }
+        $body = $sections === [] ? 'No open TASKs.' : implode("\n\n", $sections);
 
-        return $board."\n";
+        return "# TASK Board\n\n$body\n\n[Roadmap](../ROADMAP.md) · [TASK history](archive/)\n";
     }
 
     private static function replaceSection(string $text, string $heading, string $content): string

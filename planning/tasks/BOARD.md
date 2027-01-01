@@ -1,15 +1,4 @@
-# Task Board
-
-This generated execution view preserves the portfolio. Individual Task records are canonical for scope,
-dependencies, acceptance, and verification.
-
-## What's Next?
-
-First ready Task: [TASK-00264](00264-TASK.md) — Adopt shared Docker resource lifecycle management in Fight AccessControl.
-
-## In Progress
-
-No Tasks are currently in this state.
+# TASK Board
 
 ## Ready Frontier
 
@@ -18,19 +7,11 @@ No Tasks are currently in this state.
 | 1 | [TASK-00264](00264-TASK.md) | Adopt shared Docker resource lifecycle management in Fight AccessControl | — (standalone chore) | ready-for-agent | — |  |
 | 2 | [TASK-00411](00411-TASK.md) | Define first User bootstrap and a common invitation CLI contract | — (standalone chore) | ready-for-agent | — |  |
 
-## Waiting
-
-No Tasks are currently in this state.
-
 ## Needs Info
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 5 | [TASK-00255](00255-TASK.md) | Retire the Fight Access Control file backlog at hosted activation | — (standalone chore) | needs-info | [TASK-00251](00251-TASK.md) |  |
-
-## Human Action
-
-No Tasks are currently in this state.
 
 ## Triage
 
@@ -174,28 +155,4 @@ No Tasks are currently in this state.
 | 146 | [TASK-00364](00364-TASK.md) | Refresh the Features directory through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select private Mercure notification flows | needs-triage | [TASK-00355](00355-TASK.md) | — |
 | 147 | [TASK-00365](00365-TASK.md) | Refresh Feature detail through private Mercure updates | [TICKET-00080](../tickets/00080-TICKET.md) — Select private Mercure notification flows | needs-triage | [TASK-00356](00356-TASK.md) | — |
 
-## Recently Done
-
-| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | [TASK-00251](00251-TASK.md) | Keep isolated PHP verification and cleanup outside the main mount | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/359 |
-| 1 | [TASK-00260](00260-TASK.md) | Verify Access Control teardown and distinguish missing binds from unreadable paths | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/366 |
-| 1 | [TASK-00265](00265-TASK.md) | Require patched PHP 8.5.14 in Access Control tooling | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/378 |
-| 2 | [TASK-00252](00252-TASK.md) | Adopt Fight Common v2.0.0 and audit AccessControl for v1.0.0 readiness | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/360 |
-| 2 | [TASK-00266](00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | [TICKET-00066](../tickets/00066-TICKET.md) — Bootstrap the first Super Admin through one shared command | done | — | https://github.com/johnnickell/fight-access-control/pull/379 |
-| 3 | [TASK-00253](00253-TASK.md) | Generate clean empty planning indexes | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/357 |
-| 4 | [TASK-00254](00254-TASK.md) | Keep Fight Access Control run evidence in its owning workspace | — (standalone chore) | done | [TASK-00251](00251-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/362 |
-| 4 | [TASK-00268](00268-TASK.md) | Qualify AccessControl lifecycle with the v3 ingress supplier | — (standalone chore) | wontfix | [TASK-00264](00264-TASK.md) |  |
-| 6 | [TASK-00256](00256-TASK.md) | Align the active-session paging schema with Common 2 validation | — (standalone bug) | done | [TASK-00252](00252-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/364 |
-| 6 | [TASK-00267](00267-TASK.md) | Replace legacy public PHP properties with accessors | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/380 |
-| 7 | [TASK-00257](00257-TASK.md) | Define the AccessControl v1 compatibility contract and support scope | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/367 |
-| 8 | [TASK-00258](00258-TASK.md) | Qualify AccessControl v1 against existing consumer evidence | — (standalone chore) | done | [TASK-00256](00256-TASK.md), [TASK-00257](00257-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/368 |
-| 9 | [TASK-00259](00259-TASK.md) | Reconcile historical Access Control run evidence | — (standalone chore) | done | [TASK-00254](00254-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/372 |
-| 10 | [TASK-00261](00261-TASK.md) | Trace AccessControl integrations and propose shared engineering rules | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | done | — | https://github.com/johnnickell/fight-access-control/pull/370 |
-| 11 | [TASK-00262](00262-TASK.md) | Inventory managed AccessControl Permissions for naming review | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | done | — | https://github.com/johnnickell/fight-access-control/pull/373 |
-| 12 | [TASK-00263](00263-TASK.md) | Record the approved AccessControl baseline in the owning guides | [TICKET-00065](../tickets/00065-TICKET.md) — Approve the shared AccessControl engineering and Permission baseline | done | [TASK-00261](00261-TASK.md), [TASK-00262](00262-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/376 |
-| 148 | [TASK-00406](00406-TASK.md) | Shorten agent intake and default fresh work to isolation | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/385 |
-| 149 | [TASK-00407](00407-TASK.md) | Shorten maintainer runbooks and unify verification guidance | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/386 |
-| 150 | [TASK-00408](00408-TASK.md) | Reconcile current AccessControl consumer guides | [TICKET-00054](../tickets/archive/00054-TICKET.md) — Publish and streamline consumer documentation | done | — | https://github.com/johnnickell/fight-access-control/pull/387 |
-| 151 | [TASK-00409](00409-TASK.md) | Remove repeated planning and release prose | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/388 |
-| 152 | [TASK-00410](00410-TASK.md) | Generate one complete TASK table on the Board | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/389 |
+[Roadmap](../ROADMAP.md) · [TASK history](archive/)
