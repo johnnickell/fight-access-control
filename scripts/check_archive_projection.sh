@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# Run directly with Bash; the check writes only synthetic records in a disposable clone.
+# Run with Bash, PHP 8.4+ on PATH for protocol probes, and the managed Fight tooling for the public wrapper.
+# The check writes only synthetic records in a disposable clone.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd -P)
+if ! command -v php >/dev/null || ! php -n -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);'; then
+    printf 'Archive check requires PHP 8.4 or newer on PATH.\n' >&2
+    exit 1
+fi
+(cd "$root" && ./bin/archive-planning --help >/dev/null)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 git clone --quiet --no-local "$root" "$work/checkout"
@@ -29,34 +35,58 @@ protocol() {
         $planningPaths = $mode === "paths";
         require "scripts/archive_planning.php";' -- "$1" "$id"
 }
-snapshot() { git ls-files --cached --others --exclude-standard -z | xargs -0 shasum -a 256; }
-snapshot > "$work/before"
+snapshot() {
+    git ls-files --cached --others --exclude-standard -z | php -n -r '
+        foreach (explode("\0", rtrim(stream_get_contents(STDIN), "\0")) as $path) {
+            $state = is_link($path) ? ["link", readlink($path)] : ["file", is_file($path) ? hash_file("sha256", $path) : null];
+            echo serialize([$path, $state]), "\n";
+        }'
+}
 
-failed=0
 check() {
     if ! "$@"; then printf 'FAIL: %s\n' "$*" >&2; failed=1; fi
 }
-status=0
-protocol eligibility > "$work/eligibility" 2>&1 || status=$?
-printf 'Invalid eligibility exit: %s\n' "$status"
-check test "$status" -eq 2
-check grep -F 'record is both live and archived: TASK-99999' "$work/eligibility"
-status=0
-protocol paths > "$work/paths" 2>&1 || status=$?
-printf 'Invalid paths-only exit: %s\n' "$status"
-check test "$status" -eq 0
-check test ! -s "$work/paths"
-status=0
-archive --apply > "$work/apply" 2>&1 || status=$?
-printf 'Invalid direct apply exit: %s\n' "$status"
-check test "$status" -eq 2
-check grep -F 'record is both live and archived: TASK-99999' "$work/apply"
-snapshot > "$work/after"
-check cmp -s "$work/before" "$work/after"
-if (( failed )); then exit 1; fi
-printf 'Invalid projection kept checkout paths and bytes unchanged.\n'
+refuses() {
+    local expected=$1 status=0 failed=0
+    snapshot > "$work/before"
+    protocol eligibility > "$work/eligibility" 2>&1 || status=$?
+    printf 'Invalid eligibility exit: %s\n' "$status"
+    check test "$status" -eq 2
+    check grep -F "$expected" "$work/eligibility"
+    status=0
+    protocol paths > "$work/paths" 2>&1 || status=$?
+    printf 'Invalid paths-only exit: %s\n' "$status"
+    check test "$status" -eq 0
+    check test ! -s "$work/paths"
+    status=0
+    archive --apply > "$work/apply" 2>&1 || status=$?
+    printf 'Invalid direct apply exit: %s\n' "$status"
+    check test "$status" -eq 2
+    check grep -F "$expected" "$work/apply"
+    snapshot > "$work/after"
+    check cmp -s "$work/before" "$work/after"
+    if (( failed )); then exit 1; fi
+    printf 'Invalid projection kept checkout paths and bytes unchanged.\n'
+}
 
+refuses 'record is both live and archived: TASK-99999'
 rm -- "$duplicate"
+
+alias=planning/tasks/archive/archive-check-alias-TASK.md
+[[ ! -e $alias && ! -L $alias ]]
+ln -s "${destination##*/}" "$alias"
+refuses 'archive moves would affect a planning symbolic link'
+rm -- "$alias"
+
+child=planning/tasks/99998-TASK.md
+notes=planning/tasks/archive-check-notes.md
+[[ ! -e $child && ! -e $notes ]]
+printf '%s\n' '---' 'id: TASK-99998' 'title: [Notes](archive-check-notes.md)' 'order: 99998' \
+    'status: ready-for-agent' 'ticket: TICKET-00067' '---' > "$child"
+printf '# Notes\n' > "$notes"
+refuses 'planning/tickets/00067-TICKET.md: broken link archive-check-notes.md'
+rm -- "$child" "$notes"
+
 archive > "$work/preview"
 status=0
 protocol eligibility || status=$?

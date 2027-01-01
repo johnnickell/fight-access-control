@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Fight\AccessControl\Tooling\Planning;
 
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
 
 final readonly class Archive
@@ -41,11 +44,11 @@ final readonly class Archive
             }
 
             if ($apply) {
+                $this->requireStablePlanningLinks($moves);
                 $links = $this->linkChanges($moves);
-                $snapshot = new PlanningSnapshot($moves, $links);
-                $projection = new Portfolio($this->root, $snapshot)->project();
-                if ($projection['errors'] !== []) {
-                    throw new RuntimeException(implode('; ', $projection['errors']));
+                $views = $this->projectedChanges($moves, $links);
+                if ($views !== [] && $this->projectedChanges($moves, $views + $links) !== []) {
+                    throw new RuntimeException('generated planning files would remain stale');
                 }
             }
         } catch (RuntimeException $runtimeException) {
@@ -64,7 +67,7 @@ final readonly class Archive
 
         if ($pathsOnly) {
             if ($apply) {
-                WritePaths::emit($this->root, $links + $projection['changes'], $moves);
+                WritePaths::emit($this->root, $links + $views, $moves);
             }
 
             return 0;
@@ -236,6 +239,36 @@ final readonly class Archive
         }
 
         return $moves;
+    }
+
+    private function projectedChanges(array $moves, array $changes): array
+    {
+        $snapshot = new PlanningSnapshot($moves, $changes);
+        $projection = new Portfolio($this->root, $snapshot)->project();
+        if ($projection['errors'] !== []) {
+            throw new RuntimeException(implode('; ', $projection['errors']));
+        }
+
+        return $projection['changes'];
+    }
+
+    private function requireStablePlanningLinks(array $moves): void
+    {
+        $entries = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($this->planning, FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($entries as $entry) {
+            if (!$entry->isLink()) {
+                continue;
+            }
+
+            $target = $entry->getRealPath();
+            // shortcut: refuse unresolved planning aliases; model them only if archives need to allow them.
+            if ($target === false || isset($moves[$target])) {
+                $path = Files::relative($this->root, $entry->getPathname());
+                throw new RuntimeException("archive moves would affect a planning symbolic link: $path");
+            }
+        }
     }
 
     private function linkChanges(array $moves): array
