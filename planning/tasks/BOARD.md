@@ -16,7 +16,6 @@ No Tasks are currently in this state.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [TASK-00264](00264-TASK.md) | Adopt shared Docker resource lifecycle management in Fight AccessControl | — (standalone chore) | ready-for-agent | — |  |
-| 2 | [TASK-00411](00411-TASK.md) | Define first User bootstrap and a common invitation CLI contract | — (standalone chore) | ready-for-agent | — |  |
 
 ## Waiting
 
@@ -183,6 +182,7 @@ No Tasks are currently in this state.
 | 1 | [TASK-00265](00265-TASK.md) | Require patched PHP 8.5.14 in Access Control tooling | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/378 |
 | 2 | [TASK-00252](00252-TASK.md) | Adopt Fight Common v2.0.0 and audit AccessControl for v1.0.0 readiness | — (standalone chore) | done | — | https://github.com/johnnickell/fight-access-control/pull/360 |
 | 2 | [TASK-00266](00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | [TICKET-00066](../tickets/00066-TICKET.md) — Bootstrap the first Super Admin through one shared command | done | — | https://github.com/johnnickell/fight-access-control/pull/379 |
+| 2 | [TASK-00411](00411-TASK.md) | Define first User bootstrap and a common invitation CLI contract | — (standalone chore) | done | — |  |
 | 3 | [TASK-00253](00253-TASK.md) | Generate clean empty planning indexes | — (standalone bug) | done | — | https://github.com/johnnickell/fight-access-control/pull/357 |
 | 4 | [TASK-00254](00254-TASK.md) | Keep Fight Access Control run evidence in its owning workspace | — (standalone chore) | done | [TASK-00251](00251-TASK.md) | https://github.com/johnnickell/fight-access-control/pull/362 |
 | 4 | [TASK-00268](00268-TASK.md) | Qualify AccessControl lifecycle with the v3 ingress supplier | — (standalone chore) | wontfix | [TASK-00264](00264-TASK.md) |  |
