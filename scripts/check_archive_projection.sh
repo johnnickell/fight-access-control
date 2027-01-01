@@ -75,7 +75,7 @@ rm -- "$duplicate"
 alias=planning/tasks/archive/archive-check-alias-TASK.md
 [[ ! -e $alias && ! -L $alias ]]
 ln -s "${destination##*/}" "$alias"
-refuses 'archive moves would affect a planning symbolic link'
+refuses 'archive changes would affect a planning symbolic link'
 rm -- "$alias"
 
 child=planning/tasks/99998-TASK.md
@@ -86,6 +86,27 @@ printf '%s\n' '---' 'id: TASK-99998' 'title: [Notes](archive-check-notes.md)' 'o
 printf '# Notes\n' > "$notes"
 refuses 'planning/tickets/00067-TICKET.md: broken link archive-check-notes.md'
 rm -- "$child" "$notes"
+
+alias=planning/tickets/archive-check-alias.md
+linked=planning/tasks/archive-check-alias-target.md
+other=planning/tickets/99999-TASK.md
+for path in "$alias" "$linked" "$other"; do [[ ! -e $path && ! -L $path ]]; done
+printf '[Archive check](99999-TASK.md)\n' > "$linked"
+printf '# Other target\n' > "$other"
+ln -s ../tasks/archive-check-alias-target.md "$alias"
+refuses 'archive changes would affect a planning symbolic link: planning/tickets/archive-check-alias.md'
+rm -- "$alias" "$linked" "$other"
+
+board=planning/tasks/BOARD.md
+boardTarget=planning/tasks/archive-check-board.md
+[[ -f $board && ! -L $board && ! -e $boardTarget && ! -L $boardTarget ]]
+mv "$board" "$boardTarget"
+ln -s "${boardTarget##*/}" "$board"
+printf '%s\n' '---' 'id: TASK-99998' 'title: Active TASK' 'order: 99998' \
+    'status: ready-for-agent' 'kind: bug' '---' > "$child"
+refuses 'archive write paths must not cross symbolic links: planning/tasks/BOARD.md'
+rm -- "$board" "$child"
+mv "$boardTarget" "$board"
 
 archive > "$work/preview"
 status=0

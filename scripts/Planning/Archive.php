@@ -44,10 +44,11 @@ final readonly class Archive
             }
 
             if ($apply) {
-                $this->requireStablePlanningLinks($moves);
                 $links = $this->linkChanges($moves);
                 $views = $this->projectedChanges($moves, $links);
-                if ($views !== [] && $this->projectedChanges($moves, $views + $links) !== []) {
+                $changes = $views + $links;
+                $this->requireStablePlanningLinks($moves, $changes);
+                if ($views !== [] && $this->projectedChanges($moves, $changes) !== []) {
                     throw new RuntimeException('generated planning files would remain stale');
                 }
             }
@@ -67,7 +68,7 @@ final readonly class Archive
 
         if ($pathsOnly) {
             if ($apply) {
-                WritePaths::emit($this->root, $links + $views, $moves);
+                WritePaths::emit($this->root, $changes, $moves);
             }
 
             return 0;
@@ -252,8 +253,15 @@ final readonly class Archive
         return $projection['changes'];
     }
 
-    private function requireStablePlanningLinks(array $moves): void
+    private function requireStablePlanningLinks(array $moves, array $changes): void
     {
+        foreach (array_keys($changes) as $path) {
+            if (is_link($path) || Files::resolve($path) !== $path) {
+                $label = Files::relative($this->root, $path);
+                throw new RuntimeException("archive write paths must not cross symbolic links: $label");
+            }
+        }
+
         $entries = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($this->planning, FilesystemIterator::SKIP_DOTS)
         );
@@ -264,9 +272,9 @@ final readonly class Archive
 
             $target = $entry->getRealPath();
             // shortcut: refuse unresolved planning aliases; model them only if archives need to allow them.
-            if ($target === false || isset($moves[$target])) {
+            if ($target === false || isset($moves[$target]) || isset($changes[$target])) {
                 $path = Files::relative($this->root, $entry->getPathname());
-                throw new RuntimeException("archive moves would affect a planning symbolic link: $path");
+                throw new RuntimeException("archive changes would affect a planning symbolic link: $path");
             }
         }
     }
