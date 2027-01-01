@@ -58,17 +58,7 @@ final readonly class Portfolio
         return $this->project()['changes'];
     }
 
-    private static function splitDocument(string $text, string $path): array
-    {
-        $parts = explode("\n---\n", substr($text, 4), 2);
-        if (count($parts) !== 2) {
-            throw new RuntimeException("Invalid frontmatter delimiter: $path");
-        }
-
-        return $parts;
-    }
-
-    private function project(): array
+    public function project(): array
     {
         $errors = [];
         $live = $this->records(false, $errors);
@@ -107,6 +97,16 @@ final readonly class Portfolio
             'total'   => count($live),
             'active'  => count(array_filter($live, static fn (Record $record): bool => !$record->terminal()))
         ];
+    }
+
+    private static function splitDocument(string $text, string $path): array
+    {
+        $parts = explode("\n---\n", substr($text, 4), 2);
+        if (count($parts) !== 2) {
+            throw new RuntimeException("Invalid frontmatter delimiter: $path");
+        }
+
+        return $parts;
     }
 
     private function records(bool $archived, array &$errors): array

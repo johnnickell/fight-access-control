@@ -4,7 +4,6 @@
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 571 | [TASK-00412](00412-TASK.md) | Refuse invalid planning archive projections before writing | — (standalone bug) | ready-for-agent | — | — |
 | 572 | [TASK-00413](00413-TASK.md) | Enforce Agent issuance and revocation audit facts | — (standalone bug) | ready-for-agent | — | — |
 | 573 | [TASK-00414](00414-TASK.md) | Check Agent delivery retention at rewrap admission | — (standalone bug) | ready-for-agent | — | — |
 | 574 | [TASK-00415](00415-TASK.md) | Reject empty Agent envelopes before persistence | — (standalone bug) | ready-for-agent | — | — |
