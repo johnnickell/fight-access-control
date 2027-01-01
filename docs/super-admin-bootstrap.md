@@ -87,7 +87,12 @@ owns escalation, not a second first-account setup. Correcting the address is not
 
 The handler checks expiry after reading the latest generation inside the transaction. The host implementation of `ActivationGrantRepository::replaceWithSuccessor()` must recheck the stored predecessor and expiry with fresh authoritative time at the atomic write decision, under the per-User fence and after any wait that can delay that decision. In PostgreSQL, use a live clock such as `clock_timestamp()` at that boundary, not a transaction- or statement-start timestamp or the handler's revocation time. If expiry is reached or time cannot be verified, refuse without changing either generation. This rule applies only to bootstrap replacement; ordinary resend may still replace an expired, unconsumed and unrevoked grant.
 
-A successful retry or resend prepares delivery work; it does not send mail, activate the User or change the original bootstrap record. Existing retry/resend notifications are post-commit and may fail after the work is durable; inspect the same User and exact invitation rather than replaying blindly. The bootstrap marker and exact recovery payloads are for PHP host composition; no new wire schemas, endpoints or remote admission are supplied.
+A successful retry or resend means the delivery work committed. If the host registers the optional synchronous
+`InvitationDeliverySubscriber`, it can attempt delivery after commit and before the recovery command returns.
+Success does not prove that mail arrived or that the User activated. Recovery does not change the original
+bootstrap record. A post-commit notification can fail after the work is durable; inspect the same User and
+exact invitation rather than replaying blindly. The bootstrap marker and exact recovery payloads are for PHP
+host composition; no new wire schemas, endpoints or remote admission are supplied.
 
 ## Symfony qualification handoff
 
