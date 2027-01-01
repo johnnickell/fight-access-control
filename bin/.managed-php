@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Hosted installation exports an exact pair. Locally resolve the selected pair before running.
+capability=$1; script=$2; shift 2
+launcher=${FIGHT_TOOLING_LAUNCHER:-$HOME/.fight-php-tooling/fight-tooling}
+if [[ ! -x $launcher ]]; then
+    printf '%s: install the qualified Fight tooling kit (see docs/engineering/LOCAL_TOOLING.md).\n' "$script" >&2
+    exit 1
+fi
+pair=${FIGHT_TOOLING_PAIR:-active}
+if ! identity=$("$launcher" discover "$pair" 1 "$capability") || ! pair=$(jq -er '.pair' <<< "$identity"); then
+    printf '%s: restore the selected Fight tooling kit with API 1 (%s).\n' "$script" "$capability" >&2
+    exit 1
+fi
+if [[ $script == --discover ]]; then
+    printf '%s\n' "$identity"
+    exit 0
+fi
+exec "$launcher" run "$pair" 1 "$capability" "$script" "$@"
