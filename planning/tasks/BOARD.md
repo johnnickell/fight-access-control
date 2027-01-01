@@ -1,5 +1,70 @@
 # TASK Board
 
+## Ready Frontier
+
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 571 | [TASK-00412](00412-TASK.md) | Refuse invalid planning archive projections before writing | — (standalone bug) | ready-for-agent | — | — |
+| 572 | [TASK-00413](00413-TASK.md) | Enforce Agent issuance and revocation audit facts | — (standalone bug) | ready-for-agent | — | — |
+| 573 | [TASK-00414](00414-TASK.md) | Check Agent delivery retention at rewrap admission | — (standalone bug) | ready-for-agent | — | — |
+| 574 | [TASK-00415](00415-TASK.md) | Reject empty Agent envelopes before persistence | — (standalone bug) | ready-for-agent | — | — |
+| 575 | [TASK-00416](00416-TASK.md) | Reject backward timestamps on real Agent Permission changes | — (standalone bug) | ready-for-agent | — | — |
+| 576 | [TASK-00417](00417-TASK.md) | Reject blank Agent diagnostic correlation consistently | — (standalone bug) | ready-for-agent | — | — |
+| 577 | [TASK-00418](00418-TASK.md) | Require list-shaped Agent Permission audit facts | — (standalone bug) | ready-for-agent | — | — |
+| 578 | [TASK-00419](00419-TASK.md) | Normalize native credential timestamp parse errors | — (standalone bug) | ready-for-agent | — | — |
+| 579 | [TASK-00420](00420-TASK.md) | Make managed policy event time decoding deterministic | — (standalone bug) | ready-for-agent | — | — |
+| 580 | [TASK-00421](00421-TASK.md) | Preserve fractions in delivery and User event wire timestamps | — (standalone bug) | ready-for-agent | — | — |
+| 581 | [TASK-00422](00422-TASK.md) | Match fixed actor IDs in OpenAPI to the decoders | — (standalone bug) | ready-for-agent | — | — |
+| 582 | [TASK-00423](00423-TASK.md) | Use live record membership for planning parent completion | — (standalone bug) | ready-for-agent | — | — |
+| 583 | [TASK-00424](00424-TASK.md) | Align planning frontmatter read and rewrite boundaries | — (standalone bug) | ready-for-agent | — | — |
+| 584 | [TASK-00425](00425-TASK.md) | Leave external URIs untouched during archive link repair | — (standalone bug) | ready-for-agent | — | — |
+| 585 | [TASK-00426](00426-TASK.md) | Reject zero-byte PHP source during contract discovery | — (standalone bug) | ready-for-agent | — | — |
+| 586 | [TASK-00427](00427-TASK.md) | Fail the documentation gate for unreadable Markdown | — (standalone bug) | ready-for-agent | — | — |
+| 588 | [TASK-00429](00429-TASK.md) | Bind audit transaction tests to the injected failure phase | — (standalone bug) | ready-for-agent | — | — |
+| 589 | [TASK-00430](00430-TASK.md) | Repair in-memory Activation and User transaction ownership | — (standalone bug) | ready-for-agent | — | — |
+| 590 | [TASK-00431](00431-TASK.md) | Sort due grant fixtures by exact instants | — (standalone bug) | ready-for-agent | — | — |
+| 591 | [TASK-00432](00432-TASK.md) | Make HTTP error and admission tests observe real outcomes | — (standalone bug) | ready-for-agent | — | — |
+| 592 | [TASK-00433](00433-TASK.md) | Make human delivery callbacks prove leases and dispatch | — (standalone bug) | ready-for-agent | — | — |
+| 594 | [TASK-00435](00435-TASK.md) | Tighten Agent restoration and detail test evidence | — (standalone chore) | ready-for-agent | — | — |
+| 595 | [TASK-00436](00436-TASK.md) | Tighten Agent execution, notice and Task test evidence | — (standalone chore) | ready-for-agent | — | — |
+| 600 | [TASK-00441](00441-TASK.md) | Strengthen RefreshSession lifecycle and revocation evidence | — (standalone chore) | ready-for-agent | — | — |
+| 601 | [TASK-00442](00442-TASK.md) | Strengthen Permission and authority resolver proof | — (standalone chore) | ready-for-agent | — | — |
+| 605 | [TASK-00446](00446-TASK.md) | Preserve MCP admission with less duplicate logic and stronger proof | — (standalone chore) | ready-for-agent | — | — |
+| 607 | [TASK-00448](00448-TASK.md) | Make OpenAPI tests pin the distributed contract | — (standalone chore) | ready-for-agent | — | — |
+| 608 | [TASK-00449](00449-TASK.md) | Remove duplicate static contract probes without losing distinct checks | — (standalone chore) | ready-for-agent | — | — |
+| 611 | [TASK-00452](00452-TASK.md) | Remove redundant package gate and local wrapper configuration | — (standalone chore) | ready-for-agent | — | — |
+| 612 | [TASK-00453](00453-TASK.md) | Omit empty PHPUnit method override maps | — (standalone chore) | ready-for-agent | — | — |
+| 615 | [TASK-00456](00456-TASK.md) | Make Feature qualification compare persisted state, not object identity | — (standalone bug) | ready-for-agent | — | — |
+| 619 | [TASK-00460](00460-TASK.md) | Decide which shipped exception names are safe to retire | — (standalone chore) | ready-for-agent | — | — |
+| 620 | [TASK-00461](00461-TASK.md) | Qualify the legacy build flag and watchdog boundary | — (standalone chore) | ready-for-agent | — | — |
+| 621 | [TASK-00462](00462-TASK.md) | Assess Agent Authority and worker simplifications | — (standalone chore) | ready-for-agent | — | — |
+| 622 | [TASK-00463](00463-TASK.md) | Assess Human delivery fallback and proof consolidation | — (standalone chore) | ready-for-agent | — | — |
+| 623 | [TASK-00464](00464-TASK.md) | Assess remaining authority, policy and User refactors | — (standalone chore) | ready-for-agent | — | — |
+| 624 | [TASK-00465](00465-TASK.md) | Assess framework and OpenAPI deduplication boundaries | — (standalone chore) | ready-for-agent | — | — |
+| 625 | [TASK-00466](00466-TASK.md) | Assess remaining planning and qualification tooling cleanup | — (standalone chore) | ready-for-agent | — | — |
+
+## Waiting
+
+| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| 587 | [TASK-00428](00428-TASK.md) | Prove audit storage round-trips every current fact shape | — (standalone bug) | ready-for-agent | [TASK-00413](00413-TASK.md), [TASK-00418](00418-TASK.md) | — |
+| 593 | [TASK-00434](00434-TASK.md) | Strengthen Agent domain and principal snapshot proof | — (standalone chore) | ready-for-agent | [TASK-00415](00415-TASK.md), [TASK-00416](00416-TASK.md), [TASK-00417](00417-TASK.md) | — |
+| 596 | [TASK-00437](00437-TASK.md) | Simplify Agent delivery maintenance internals and strengthen their tests | — (standalone chore) | ready-for-agent | [TASK-00414](00414-TASK.md) | — |
+| 597 | [TASK-00438](00438-TASK.md) | Remove duplicate invitation and activation proof | — (standalone chore) | ready-for-agent | [TASK-00430](00430-TASK.md), [TASK-00431](00431-TASK.md), [TASK-00433](00433-TASK.md) | — |
+| 598 | [TASK-00439](00439-TASK.md) | Consolidate EmailChange grants and test proof | — (standalone chore) | ready-for-agent | [TASK-00431](00431-TASK.md), [TASK-00433](00433-TASK.md) | — |
+| 599 | [TASK-00440](00440-TASK.md) | Strengthen human credential query and payload evidence | — (standalone chore) | ready-for-agent | [TASK-00419](00419-TASK.md), [TASK-00421](00421-TASK.md), [TASK-00432](00432-TASK.md) | — |
+| 602 | [TASK-00443](00443-TASK.md) | Strengthen Role lifecycle and fixture evidence | — (standalone chore) | ready-for-agent | [TASK-00432](00432-TASK.md) | — |
+| 603 | [TASK-00444](00444-TASK.md) | Consolidate managed policy and Feature domain proof | — (standalone chore) | ready-for-agent | [TASK-00420](00420-TASK.md) | — |
+| 604 | [TASK-00445](00445-TASK.md) | Remove duplicate shared application and audit proof | — (standalone chore) | ready-for-agent | [TASK-00429](00429-TASK.md) | — |
+| 606 | [TASK-00447](00447-TASK.md) | Trim redundant framework adapter fixture plumbing | — (standalone chore) | ready-for-agent | [TASK-00432](00432-TASK.md) | — |
+| 609 | [TASK-00450](00450-TASK.md) | Strengthen User domain tests and trim duplicate message proof | — (standalone chore) | ready-for-agent | [TASK-00421](00421-TASK.md) | — |
+| 610 | [TASK-00451](00451-TASK.md) | Strengthen User repository and credential lifecycle test proof | — (standalone chore) | ready-for-agent | [TASK-00430](00430-TASK.md) | — |
+| 613 | [TASK-00454](00454-TASK.md) | Strengthen Agent credential operation recovery and delivery test proof | — (standalone chore) | ready-for-agent | [TASK-00414](00414-TASK.md) | — |
+| 614 | [TASK-00455](00455-TASK.md) | Strengthen PasswordReset recovery and trim redundant transitions | — (standalone chore) | ready-for-agent | [TASK-00431](00431-TASK.md), [TASK-00433](00433-TASK.md) | — |
+| 616 | [TASK-00457](00457-TASK.md) | Prove Feature management outcomes and remove duplicate setup | — (standalone chore) | ready-for-agent | [TASK-00456](00456-TASK.md) | — |
+| 617 | [TASK-00458](00458-TASK.md) | Strengthen User handler transaction and refusal proof | — (standalone chore) | ready-for-agent | [TASK-00430](00430-TASK.md) | — |
+| 618 | [TASK-00459](00459-TASK.md) | Tighten Agent authentication and issuance test evidence | — (standalone chore) | ready-for-agent | [TASK-00415](00415-TASK.md), [TASK-00416](00416-TASK.md), [TASK-00417](00417-TASK.md) | — |
+
 ## Needs Info
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
