@@ -144,11 +144,13 @@ Match the frozen candidate, independent reports and digests. CI evidence belongs
 ### Preview historical evidence separately
 
 Use the provider's read-only inventory only if qualified for the installed revision and this checkout.
-Otherwise list top-level `.runs/` names and types without following aliases or opening transcripts. Classify
-using exact owner references: **keep**, proposed **relocate**/**retire** if ownership and eligibility are
-established, or **unresolved**. Protect coordination, locks, independent reports, release and CI evidence,
-registered worktrees and unique/shared data. Do not move, delete, upload or import from a preview. See
-[TASK-00259](../../planning/tasks/00259-TASK.md#completion-notes) for the disposable rehearsal.
+Otherwise, from canonical main list top-level `.runs/` names and types without following aliases or opening
+transcripts. Use exact owner references and known group metadata to classify entries as **keep**, proposed
+**relocate**/**retire** if ownership and eligibility are established, or **unresolved**. Record owners,
+reasons, counts and inaccessible items separately. Protect coordination, locks, independent reports, release
+and CI evidence, registered worktrees and unique/shared data. Age, branch status and a completed TASK do not
+prove inactivity. Do not move, delete, upload or import from a preview. See [TASK-00259's historical
+rehearsal](../../planning/tasks/archive/00259-TASK.md#completion-notes) for the disposable exercise and its limits.
 
 ## Retire Docker before source
 

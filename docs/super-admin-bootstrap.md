@@ -66,4 +66,4 @@ Use Common v2.0.0 and AccessControl v0.13.0 with the starter’s native Console 
 
 Catch errors and show a useful message without exposing credentials or private links. If the outcome is uncertain, keep the original User ID for inspection. Recovery targets the original User and eligible invitation.
 
-Keep the existing operator procedure until the host verifies its wiring and moves the remaining callers. See [TICKET-00066](../planning/tickets/00066-TICKET.md#host-adoption-handoffs) for host ownership.
+Keep the existing operator procedure until the host verifies its wiring and moves the remaining callers. See [TICKET-00066](../planning/tickets/archive/00066-TICKET.md#host-adoption-handoffs) for host ownership.

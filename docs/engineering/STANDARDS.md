@@ -59,7 +59,7 @@ Released contracts are unchanged.
   selections (including main only when explicitly selected) and resume the exact existing run. Never fall back to main.
 - **Scope:** AccessControl checkout selection only. Ownership checks and delivery authority are unchanged.
 - **Rationale:** Let approved work start without another checkout decision while protecting main and preserving run ownership.
-- **Approval/reference:** [TASK-00406](../../planning/tasks/00406-TASK.md) approves the local default. The installed
+- **Approval/reference:** [TASK-00406](../../planning/tasks/archive/00406-TASK.md) approves the local default. The installed
   Delivery digest identifies the local text; the source digest and adoption history still describe the baseline.
 
 ### AccessControl standalone contributor proof — TASK-00264

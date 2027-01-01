@@ -1,6 +1,6 @@
 # AccessControl Permission matrix for v1
 
-This records the maintainer's approved Permission baseline for [TASK-00263](tasks/00263-TASK.md) and [TICKET-00065](tickets/00065-TICKET.md). It describes the target, not installed policy or implemented endpoints. The [integration audit](tasks/00261-TASK.md) and [Permission inventory](tasks/00262-TASK.md) are the source checkpoints. Use the adoption checks below before changing code or stored authority.
+This records the maintainer's approved Permission baseline for [TASK-00263](tasks/archive/00263-TASK.md) and [TICKET-00065](tickets/archive/00065-TICKET.md). It describes the target, not installed policy or implemented endpoints. The [integration audit](tasks/archive/00261-TASK.md) and [Permission inventory](tasks/archive/00262-TASK.md) are the source checkpoints. Use the adoption checks below before changing code or stored authority.
 
 ## How to read the matrix
 
@@ -182,7 +182,7 @@ Register tools individually. A host can register the approved set for testing, b
 | Agent OS product Permissions | Keep local: `REGISTER_PROJECTS`, `READ_PROJECTS`, `ARCHIVE_PROJECTS`, `RESTORE_PROJECTS`, `CHANGE_PROJECT_SOURCE`, `READ_PROJECT_CHECKOUTS`, `LINK_PROJECT_CHECKOUTS`, `RELINK_PROJECT_CHECKOUTS`, `PREVIEW_PROJECT_CHECKOUTS`, `EXPLAIN_CHECKOUT_MATCH`, `DESIGNATE_PROJECT_WORKTREES`, `READ_WAYFINDER`, `CREATE_WAYFINDER_MAPS`, `CREATE_WAYFINDER_TICKETS`, `GENERATE_REFERENCE_IDS`, `READ_INSTALLATION_INFORMATION`. `READ_SWAGGER` moves to the shared catalog as `ADMIN_SAFE`; do not widen existing grants implicitly. |
 | Agent OS log Permissions | Keep local as-is: `READ_LOGS`, `EXPORT_LOGS`, `DOWNLOAD_LOG_ARCHIVES`, `RESTORE_LOG_ARCHIVES`. Not shared and not marked for retirement. `READ_AUDIT_LOG` is a separate Permission for administrative audit evidence. |
 
-Keep the other shared spellings shown in the matrix; the tier and default columns describe the target, not existing allocations. The [inventory](tasks/00262-TASK.md) has 82 definition rows, plus four Slim name-only runtime grants. Use the following owner-specific dispositions with the spelling table above:
+Keep the other shared spellings shown in the matrix; the tier and default columns describe the target, not existing allocations. The [inventory](tasks/archive/00262-TASK.md) has 82 definition rows, plus four Slim name-only runtime grants. Use the following owner-specific dispositions with the spelling table above:
 
 | Owner / rows | Adoption differences to resolve |
 | --- | --- |

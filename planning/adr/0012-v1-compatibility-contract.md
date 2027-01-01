@@ -74,7 +74,7 @@ The intended package contract is **PHP 8.5+**, with [Composer](../../composer.js
 Fight Common `^2.0.0`, `psr/http-message ^2.0` and `psr/http-server-middleware ^1.0`. Frameworks are not needed
 for the core. [Local tooling](../../docs/engineering/LOCAL_TOOLING.md#focused-php-commands) has a
 separate security floor; Composer's simulated platform `8.5.4` is a solver input, not a test result. The ordinary package gate has run on PHP 8.5.13, and
-[TASK-00252](../tasks/00252-TASK.md) separately resolved exact Common v2.0.0 on that PHP version. Neither proves
+[TASK-00252](../tasks/archive/00252-TASK.md) separately resolved exact Common v2.0.0 on that PHP version. Neither proves
 every PHP patch or future minor, every allowed dependency solution, or any real host. Operators still run patched PHP.
 
 The table is the intended **qualification shortlist** for optional support at `1.0.0`, not an approved version
@@ -98,7 +98,7 @@ from Composer `suggest`/`require-dev` or the existence of shipped code. In parti
 composition](../../docs/agent-live-disclosure.md) need a separate scope choice if intended at launch; neither a
 Common fixture nor the core Agent lifecycle promise certifies those end-to-end compositions.
 
-[TASK-00258](../tasks/00258-TASK.md) should map the core registration, session, authorization and Agent paths to
+[TASK-00258](../tasks/archive/00258-TASK.md) should map the core registration, session, authorization and Agent paths to
 actual consumer routes, workers, and durable storage and recovery evidence. Use the shortlist to identify the
 exact adapter/version decisions; treat unapproved combinations as provisional, not as required coverage or proven
 support. Record versions, scenarios and gaps for the selected combinations only. Follow the separate

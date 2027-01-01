@@ -2,11 +2,8 @@
 
 ## Work routing
 
-For “What's next?”, `next`, `/skill:next` or an unqualified `/ask-matt`, start at the
-[Board](planning/tasks/BOARD.md). Honor a narrower selection; otherwise surface the current human decision and
-active work before choosing the first executable ready TASK. Follow [lightweight routing](planning/CONVENTIONS.md#lightweight-work-routing)
-and use the [Wayfinder index](planning/wayfinder/README.md) for map frontiers. Recommend the [next stage](planning/CONVENTIONS.md#workflow-continuations)
-and stop. Do not dispatch work, change files or check historical PRs from navigation.
+For “what’s next?”, follow [work routing](planning/CONVENTIONS.md#lightweight-work-routing)
+and the [Board](planning/tasks/BOARD.md). Recommend one next step and stop.
 
 ## Begin work
 
