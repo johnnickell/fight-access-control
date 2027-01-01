@@ -8,4 +8,3 @@ for leaf in reports cache; do
     fi
 done
 mkdir -p -- "$output"/{reports,cache}
-BUILDX_NO_DEFAULT_ATTESTATIONS=1 exec "$@" build --pull

@@ -1,6 +1,11 @@
 services:
   php:
-    build: ./etc/docker
+    # Build during native up, after managed resource admission.
+    pull_policy: build
+    build:
+      context: ./etc/docker
+      pull: true
+      provenance: false
     init: true
     command: ["sleep", "infinity"]
     healthcheck:

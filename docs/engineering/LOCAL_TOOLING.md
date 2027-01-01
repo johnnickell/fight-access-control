@@ -18,8 +18,9 @@ fight-project fight-access-control stop TASK-00264
 ```
 
 Main is separate: request `fight-project fight-access-control status --main` explicitly. `worktree`, `status`
-and `logs` do not start the package or require enrollment. `up` refreshes the selected package image, prepares
-only the declared output leaves and waits for PHP health; `stop` retains the allocation and outputs. Report
+and `logs` do not start the package or require enrollment. `up` prepares only the declared output leaves,
+checks resource ownership, then lets Compose refresh the selected package image and wait for PHP health.
+`stop` retains the allocation and outputs. Report
 selected checkout, Compose name and completed steps. Restore missing prerequisites on the original executor;
 never guess the checkout or fall back to main. Use a separate unbound shell to intentionally inspect main.
 
@@ -59,7 +60,7 @@ requires stable PHP 8.5, minimum 8.5.14; consumer web and [release images](../re
 Use these commands in an independent, ordinary clone without a managed or legacy allocation. If a local
 PHP CLI on the supported 8.5 build line (8.5.14+) already has the required extensions and Composer, run
 `composer update --no-interaction --no-progress --prefer-dist` and `./bin/quality` directly in the clone.
-Otherwise use native Compose with an unused project name for this clone:
+Otherwise use Docker Compose 2.39 or newer with an unused project name for this clone:
 
 ```sh
 export FIGHT_AGENT_OS_DEFAULT_USER="$(id -u):$(id -g)"
