@@ -84,7 +84,8 @@ final class AuditCreationAdmissionTest extends TestCase
         yield 'Agent provision' => [AuditAction::AGENT_PROVISIONED, new AuditAgentOutcome(
             null,
             AuditAgentState::fromAgent($agent),
-            AgentDeliveryId::generate()
+            AgentDeliveryId::generate(),
+            0
         )->toArray()];
         foreach ([0, 99, PHP_INT_MAX - 1, PHP_INT_MAX] as $revision) {
             $existing = Agent::reconstitute(
@@ -116,7 +117,8 @@ final class AuditCreationAdmissionTest extends TestCase
                 yield 'Agent rotate '.$revision => [AuditAction::AGENT_CREDENTIAL_ROTATED, new AuditAgentOutcome(
                     $before,
                     AuditAgentState::fromAgent($rotated),
-                    AgentDeliveryId::generate()
+                    AgentDeliveryId::generate(),
+                    0
                 )->toArray()];
             }
         }
@@ -217,6 +219,7 @@ final class AuditCreationAdmissionTest extends TestCase
                 if ($action !== AuditAction::AGENT_CREDENTIAL_REVOKED) {
                     $invalid['missing delivery'] = $facts;
                     $invalid['missing delivery']['delivery_id'] = null;
+                    $invalid['missing delivery']['operation_revision'] = null;
                 }
             } else {
                 foreach ([AuditAction::ROLE_CREATED, AuditAction::ROLE_RENAMED, AuditAction::ROLE_REMOVED] as $other) {
@@ -248,6 +251,42 @@ final class AuditCreationAdmissionTest extends TestCase
                 }
             }
         }
+    }
+
+    /** @return iterable<string, array{AuditAction, array<array-key, mixed>}> */
+    public static function ambiguousAgentOperationFacts(): iterable
+    {
+        foreach (self::authoritativeOutcomes() as $name => [$action, $facts]) {
+            if ($name === 'Agent provision' || $name === 'Agent rotate 99') {
+                $facts['operation_revision'] = null;
+                yield $name.' without operation revision' => [$action, $facts];
+            }
+
+            if ($name === 'Agent revoke 99') {
+                $facts['delivery_id'] = AgentDeliveryId::generate()->toString();
+                yield $name.' with delivery alone' => [$action, $facts];
+                $facts['operation_revision'] = 0;
+                yield $name.' with delivery and operation revision' => [$action, $facts];
+            }
+        }
+    }
+
+    /** @param array<array-key, mixed> $facts */
+    #[DataProvider('ambiguousAgentOperationFacts')]
+    public function test_new_agent_evidence_rejects_ambiguous_operation_facts(AuditAction $action, array $facts): void
+    {
+        $this->expectException(DomainException::class);
+        $this->admit($action, $facts, false);
+    }
+
+    /** @param array<array-key, mixed> $facts */
+    #[DataProvider('ambiguousAgentOperationFacts')]
+    public function test_agent_readback_preserves_previously_admitted_operation_facts(
+        AuditAction $action,
+        array $facts
+    ): void {
+        $evidence = $this->admit($action, $facts, true);
+        self::assertSame($facts, $evidence->toArray()['facts']);
     }
 
     /** @param array<array-key, mixed> $facts */
