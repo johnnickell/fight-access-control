@@ -218,6 +218,8 @@ class AuditEvidence implements Arrayable
 
     /**
      * Records a new outcome with a unique evidence identity and explicitly supplied trusted time
+     *
+     * @throws DomainException When facts do not describe the declared outcome
      */
     public static function record(
         UserId|AgentId|SystemId|AnonymousId $actorId,
@@ -230,7 +232,30 @@ class AuditEvidence implements Arrayable
         |AuditAgentMaintenanceOutcome|AuditAgentDeliveryOutcome $facts,
         ?AuditCorrelation $correlation
     ): static {
-        return new static(AuditEvidenceId::generate(), $actorId, $subject, $action, $occurredAt, $facts, $correlation);
+        $evidence = new static(
+            AuditEvidenceId::generate(),
+            $actorId,
+            $subject,
+            $action,
+            $occurredAt,
+            $facts,
+            $correlation
+        );
+
+        // Retained rows may contain previously admitted facts; enforce these rules only on new records.
+        if (!$facts instanceof AuditAgentOutcome) {
+            return $evidence;
+        }
+
+        if ($action === AuditAction::AGENT_CREDENTIAL_REVOKED) {
+            if ($facts->getDeliveryId() !== null || $facts->getOperationRevision() !== null) {
+                throw new DomainException('Audit revocation cannot include issuance delivery or operation revision.');
+            }
+        } elseif ($facts->getOperationRevision() === null) {
+            throw new DomainException('Audit issuance requires its actual operation revision.');
+        }
+
+        return $evidence;
     }
 
     /**

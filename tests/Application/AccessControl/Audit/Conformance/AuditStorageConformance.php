@@ -185,7 +185,8 @@ abstract class AuditStorageConformance extends TestCase
             [new AuditSubject(AgentId::generate()), AuditAction::AGENT_PROVISIONED, new AuditAgentOutcome(
                 null,
                 new AuditAgentState(AgentCredentialId::generate(), 0, AgentState::ACTIVE),
-                AgentDeliveryId::generate()
+                AgentDeliveryId::generate(),
+                0
             )],
             [$roleSubject, AuditAction::ROLE_CREATED, new AuditRoleRevisions(null, $role)],
             [$roleSubject, AuditAction::ROLE_RENAMED, new AuditRoleRevisions($role, $role->next())],

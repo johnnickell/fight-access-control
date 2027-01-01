@@ -225,10 +225,10 @@ final class AuditEvidenceContractTest extends TestCase
         );
         $correlation = new AuditCorrelation(MessageId::generate(), $key);
         $cases = [
-            [AuditAction::AGENT_PROVISIONED, new AuditAgentOutcome(null, $provisioned, AgentDeliveryId::generate())],
+            [AuditAction::AGENT_PROVISIONED, new AuditAgentOutcome(null, $provisioned, AgentDeliveryId::generate(), 0)],
             [
                 AuditAction::AGENT_CREDENTIAL_ROTATED,
-                new AuditAgentOutcome($active, $successor, AgentDeliveryId::generate())
+                new AuditAgentOutcome($active, $successor, AgentDeliveryId::generate(), 0)
             ],
             [AuditAction::AGENT_CREDENTIAL_REVOKED, new AuditAgentOutcome(
                 $active,
@@ -500,9 +500,9 @@ final class AuditEvidenceContractTest extends TestCase
             [new AuditSubject(RoleId::generate()), AuditAction::PASSWORD_CHANGED,
                 new AuditRoleRevisions($revision, $revision->next())],
             [new AuditSubject(AgentId::generate()), AuditAction::AGENT_PROVISIONED,
-                new AuditAgentOutcome($agentState, $agentState, AgentDeliveryId::generate())],
+                new AuditAgentOutcome($agentState, $agentState, AgentDeliveryId::generate(), 0)],
             [new AuditSubject(AgentId::generate()), AuditAction::PASSWORD_CHANGED,
-                new AuditAgentOutcome(null, $agentState, AgentDeliveryId::generate())]
+                new AuditAgentOutcome(null, $agentState, AgentDeliveryId::generate(), 0)]
         ];
         foreach ($cases as [$subject, $action, $facts]) {
             try {
@@ -525,7 +525,8 @@ final class AuditEvidenceContractTest extends TestCase
             new AuditAgentOutcome(
                 null,
                 new AuditAgentState(AgentCredentialId::generate(), 0, AgentState::ACTIVE),
-                AgentDeliveryId::generate()
+                AgentDeliveryId::generate(),
+                0
             ),
             new AuditCorrelation(MessageId::generate(), null)
         );
