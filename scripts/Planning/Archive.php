@@ -39,6 +39,15 @@ final readonly class Archive
                     throw new RuntimeException('archive paths must not cross symbolic links');
                 }
             }
+
+            if ($apply) {
+                $links = $this->linkChanges($moves);
+                $snapshot = new PlanningSnapshot($moves, $links);
+                $projection = new Portfolio($this->root, $snapshot)->project();
+                if ($projection['errors'] !== []) {
+                    throw new RuntimeException(implode('; ', $projection['errors']));
+                }
+            }
         } catch (RuntimeException $runtimeException) {
             if ($pathsOnly) {
                 return 0; // Dispatch as read-only to report the original refusal.
@@ -55,10 +64,7 @@ final readonly class Archive
 
         if ($pathsOnly) {
             if ($apply) {
-                $links = $this->linkChanges($moves);
-                $snapshot = new PlanningSnapshot($moves, $links);
-                $views = new Portfolio($this->root, $snapshot)->writeChanges();
-                WritePaths::emit($this->root, $links + $views, $moves);
+                WritePaths::emit($this->root, $links + $projection['changes'], $moves);
             }
 
             return 0;
@@ -77,7 +83,6 @@ final readonly class Archive
             return 0;
         }
 
-        $links = $this->linkChanges($moves);
         foreach ($moves as $source => $destination) {
             Files::mkdir(dirname($destination));
             if (!@rename($source, $destination)) {
