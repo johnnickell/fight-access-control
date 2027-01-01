@@ -40,7 +40,7 @@ no host qualification, MCP qualification or realtime behavior is established her
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 11 | [TASK-00269](../tasks/00269-TASK.md) | Inviting an ordinary User | needs-triage |
+| 11 | [TASK-00269](../tasks/00269-TASK.md) | Inviting an ordinary User | done |
 | 12 | [TASK-00270](../tasks/00270-TASK.md) | Inspecting invitation delivery | needs-triage |
 | 13 | [TASK-00271](../tasks/00271-TASK.md) | Retrying invitation delivery | needs-triage |
 | 14 | [TASK-00272](../tasks/00272-TASK.md) | Resending an invitation | needs-triage |

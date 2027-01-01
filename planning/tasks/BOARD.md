@@ -75,7 +75,6 @@
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 11 | [TASK-00269](00269-TASK.md) | Inviting an ordinary User | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
 | 12 | [TASK-00270](00270-TASK.md) | Inspecting invitation delivery | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
 | 13 | [TASK-00271](00271-TASK.md) | Retrying invitation delivery | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
 | 14 | [TASK-00272](00272-TASK.md) | Resending an invitation | [TICKET-00067](../tickets/00067-TICKET.md) — Bring invitations and account activation up to the AccessControl baseline | needs-triage | — | — |
