@@ -4,7 +4,6 @@
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [TASK-00264](00264-TASK.md) | Adopt shared Docker resource lifecycle management in Fight AccessControl | — (standalone chore) | ready-for-agent | — |  |
 | 2 | [TASK-00411](00411-TASK.md) | Define first User bootstrap and a common invitation CLI contract | — (standalone chore) | ready-for-agent | — |  |
 
 ## Needs Info
