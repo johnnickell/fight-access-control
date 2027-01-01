@@ -36,6 +36,24 @@ single dispatch without follow-up writes or audit lookup, the real persistence f
 safe original-ID recovery after uncertain outcomes, and post-commit delivery. Record those results separately;
 no host qualification, MCP qualification or realtime behavior is established here.
 
+## Ordinary invitation downstream adoption
+
+[TASK-00269](../tasks/00269-TASK.md) is the package prerequisite. Inspection found gaps in all six hosts and the Fight Systems catalog. The planning PRs below were published ready for review, and their planning worktrees were retired. This is planning evidence, not adoption or merge evidence.
+
+| Project | Gap and owning TASK | Planning PR |
+| --- | --- | --- |
+| `fight-agent-os` | Adapt existing issuance: [TASK-00899](https://github.com/johnnickell/fight-agent-os/blob/53ec5a935f21c13b96cfd0f5af04bf00fb79f9d6/planning/tasks/00899-TASK.md) | [#700](https://github.com/johnnickell/fight-agent-os/pull/700) |
+| `project-symfony` | Adapt existing issuance: [TASK-00053](https://github.com/johnnickell/project-symfony/blob/6ddecfb72a0a8457a431626159259541c66bc196/planning/tasks/00053-TASK.md) | [#127](https://github.com/johnnickell/project-symfony/pull/127) |
+| `project-laravel` | Add the ordinary issuance route: [TASK-00055](https://github.com/johnnickell/project-laravel/blob/0bc08e81766678ee2fcf974c87dc4e3929504e27/planning/tasks/00055-TASK.md) | [#101](https://github.com/johnnickell/project-laravel/pull/101) |
+| `project-codeigniter` | Add the ordinary issuance route and support ordinary Role assignments on insert: [TASK-00054](https://github.com/johnnickell/project-codeigniter/blob/7a4d3f5d84d66a415fdddc440481314f02dde25b/planning/tasks/00054-TASK.md) | [#99](https://github.com/johnnickell/project-codeigniter/pull/99) |
+| `project-slim` | Add the ordinary issuance route: [TASK-00074](https://github.com/johnnickell/project-slim/blob/4a2173a5d6e43ade9032d020eecc91ce6e6a16f0/planning/tasks/00074-TASK.md) | [#111](https://github.com/johnnickell/project-slim/pull/111) |
+| `project-yii` | Add the ordinary issuance route: [TASK-00058](https://github.com/johnnickell/project-yii/blob/068d95cd96aa23ccedb893233703c852184c16e0/planning/tasks/00058-TASK.md) | [#91](https://github.com/johnnickell/project-yii/pull/91) |
+| `fight-systems` | Extend EventCatalog beyond first-admin bootstrap: [TASK-00011](https://github.com/johnnickell/fight-systems/blob/d6b5ca9a282ad2050c6ce27827b459ac022de2f0/planning/tasks/00011-TASK.md) | [#29](https://github.com/johnnickell/fight-systems/pull/29) |
+
+The six hosts need an installable AccessControl Composer release containing [PR #412](https://github.com/johnnickell/fight-access-control/pull/412). No qualifying version is assigned; `v0.13.0` is insufficient. Fight Systems can document the pinned candidate as unreleased without waiting for host adoption.
+
+After all six hosts adopt ordinary invitations, run `$compare` on their route admission, single dispatch, original-ID recovery and post-commit delivery. Record the compared revisions, concrete differences and any justified exceptions here.
+
 ## Child Tasks
 
 | Order | TASK ID | Title | Status |
