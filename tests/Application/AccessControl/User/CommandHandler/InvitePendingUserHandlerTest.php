@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace Fight\Test\AccessControl\Application\AccessControl\User\CommandHandler;
 
+use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\InvitePendingUserHandler;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationOrigin;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditAction;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditEvidence;
+use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedPermissionDefinition;
 use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedPolicy;
+use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedRoleDefinition;
+use Fight\AccessControl\Domain\AccessControl\Permission\Permission;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionId;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionTier;
 use Fight\AccessControl\Domain\AccessControl\User\Command\InvitePendingUser;
 use Fight\AccessControl\Domain\AccessControl\User\Event\UserInvited;
 use Fight\AccessControl\Domain\AccessControl\User\User;
@@ -25,6 +32,7 @@ use Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Service\F
 use Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Service\PrefixInvitationDeliveryCipher;
 use Fight\Test\AccessControl\Application\AccessControl\Audit\Repository\InMemoryAuditEvidenceRepository;
 use Fight\Test\AccessControl\Application\AccessControl\Event\InMemoryEventDispatcher;
+use Fight\Test\AccessControl\Application\AccessControl\Permission\Repository\InMemoryPermissionRepository;
 use Fight\Test\AccessControl\Application\AccessControl\Role\Repository\InMemoryRoleRepository;
 use Fight\Test\AccessControl\Application\AccessControl\Timing\Service\FixedClock;
 use Fight\Test\AccessControl\Application\AccessControl\User\InMemoryUnitOfWork;
@@ -54,7 +62,7 @@ final class InvitePendingUserHandlerTest extends TestCase
     {
         $this->unitOfWork = new InMemoryUnitOfWork();
         $this->roleRepository = new InMemoryRoleRepository($this->unitOfWork);
-        $this->baseline = new InvitationPolicyFixture($this->roleRepository);
+        $this->baseline = new InvitationPolicyFixture($this->roleRepository, $this->managedPermission('VIEW_PROFILE'));
     }
 
     /**
@@ -173,6 +181,38 @@ final class InvitePendingUserHandlerTest extends TestCase
                 self::assertSame([], $audit->all());
                 self::assertNull($this->roleRepository->getById($otherBaseline->role->getId()));
             }
+        }
+    }
+
+    public function test_it_refuses_an_invitation_when_the_managed_role_has_a_substituted_permission(): void
+    {
+        $configuredPermission = $this->managedPermission('VIEW_HELP');
+        $storedRole = $this->baseline->role;
+        $policy = new ManagedPolicy(
+            [...$this->baseline->policy->getPermissions(), $configuredPermission],
+            [new ManagedRoleDefinition($storedRole->getId(), $storedRole->getName(), [$configuredPermission->getId()])]
+        );
+        $users = $this->createMock(UserRepository::class);
+        $users->expects(self::never())->method('addWithRoleAssignments');
+        $grants = new InMemoryActivationGrantRepository($this->unitOfWork);
+        $audit = new InMemoryAuditEvidenceRepository($this->unitOfWork);
+        $events = new InMemoryEventDispatcher();
+
+        $message = CommandMessage::create(new InvitePendingUser(
+            UserId::generate(),
+            UserId::generate(),
+            EmailAddress::fromString('alice@example.test')
+        ));
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The invitation Role catalog does not match managed ROLE_USER.');
+        try {
+            $this->handler($users, $grants, $audit, $events, $policy)->handle($message);
+        } finally {
+            self::assertFalse($this->unitOfWork->transactionCompleted);
+            self::assertSame([], $grants->all());
+            self::assertSame([], $audit->all());
+            self::assertCount(1, $events->events());
+            self::assertInstanceOf(CommandFailedEvent::class, $events->events()[0]);
         }
     }
 
@@ -355,6 +395,18 @@ final class InvitePendingUserHandlerTest extends TestCase
                 self::assertSame('user.invited', $auditEvidenceRepository->all()[0]->action()->value);
             }
         }
+    }
+
+    private function managedPermission(string $name): ManagedPermissionDefinition
+    {
+        $id = PermissionId::generate();
+        $permissionName = PermissionName::fromString($name);
+        $tier = PermissionTier::ADMIN_SAFE;
+        new InMemoryPermissionRepository($this->unitOfWork)->add(
+            Permission::defineManaged($id, $permissionName, $tier, new DateTimeImmutable('2030-01-01T00:00:00Z'))
+        );
+
+        return new ManagedPermissionDefinition($id, $permissionName, $tier);
     }
 
     private function handler(

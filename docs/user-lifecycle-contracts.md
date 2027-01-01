@@ -4,6 +4,8 @@ The eight account handlers are registered, success-only **void** Commands. Use t
 with Common's configured command router/bus; canonical message decoding does not grant permission or prove commit.
 For an installed version, use the [matching tagged guides](../README.md#release-and-installation).
 
+<a name="optional-account-audit-composition"></a>
+
 ## Account audit composition
 
 Ordinary invitations require `AuditEvidenceRepository`. The other seven constructors take a last nullable
