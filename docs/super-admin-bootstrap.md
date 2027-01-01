@@ -31,7 +31,7 @@ Under [ADR 0012](../planning/adr/0012-v1-compatibility-contract.md), the intende
 
 ## Hold one authoritative transaction
 
-The [v0.14.0 candidate](release-0.14.0.md) specifies that any User occupies the installation, regardless of Role.
+As of [v0.14.0](release-0.14.0.md), the bootstrap contract specifies that any User occupies the installation, regardless of Role.
 
 The package handler opens one outermost `TransactionalUnitOfWork`. The host must not wrap independently committing handlers in an enclosing transaction or acknowledge a savepoint as commit. Use the same PostgreSQL connection and transaction for the guard, evidence, Role and Permission catalogs, User and both Role assignments, and activation grant with encrypted delivery work. A callback failure must never commit its writes. Do not automatically rerun the transaction after an ambiguous commit.
 

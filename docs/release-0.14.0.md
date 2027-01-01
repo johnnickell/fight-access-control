@@ -1,6 +1,6 @@
 # v0.14.0 release and integration overview
 
-**Prepared on 2027-01-01 (UTC); not yet published.** This breaking pre-v1 minor follows
+**Published on 2027-01-01 (UTC).** This breaking pre-v1 minor follows
 [v0.13.0](release-0.13.0.md). PHP 8.5+ and Fight Common `^2.0.0` remain required.
 
 ## Before upgrading
@@ -29,5 +29,8 @@ MCP, realtime behavior, or deployment.
 Maintainers now use the shared [TASK lifecycle and check selector](engineering/LOCAL_TOOLING.md) for managed
 checkouts. This does not change consumer dependencies.
 
-Independent acceptance of the release content and certification of the exact release merge on `main` remain
-pending. No signed tag, GitHub release or Packagist publication is claimed here.
+Independent reviewers accepted the release content. The [release merge](https://github.com/johnnickell/fight-access-control/pull/416)
+was certified at `675b87c41db1f826328d0a12390cf3fc5616b794`. The signed tag, [immutable GitHub release](https://github.com/johnnickell/fight-access-control/releases/tag/v0.14.0)
+and its attestation were verified. [Packagist](https://packagist.org/packages/johnnickell/fight-access-control#v0.14.0) source and dist
+references match that commit, and the downloaded dist contents matched the certified Git export. No consumer installation
+was tested. The tagged overview preserves the preparation checkpoint.

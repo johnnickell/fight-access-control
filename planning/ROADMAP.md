@@ -73,12 +73,15 @@ TASK-00104 has independent Review ACCEPT and behavioral QA PASS on candidate
 current result: `.runs/handoffs/TASK-00104/land.md`. Actual consumer qualification remains separate.
 The remaining EPIC scope and combined release remain unfinished. The planning history below retains its original checkpoint.
 
-## Current release handoff — v0.14.0 prepared, not published
+## Current release handoff — v0.14.0 published
 
-See the [v0.14.0 overview](../docs/release-0.14.0.md) for the candidate and consumer requirements. Independent
-release-content acceptance and integration into `main` come before certification of the exact release merge.
-[v0.13.0](../docs/release-0.13.0.md) remains the latest published release.
-The [Released](https://github.com/johnnickell/fight-access-control/blob/09536e83e95d071a1848b8410637eb22be0781b2/planning/ROADMAP.md#released) table links published versions and their evidence.
+### Released
+
+| Version | Date | Outcome |
+| --- | --- | --- |
+| `v0.14.0` | 2027-01-01 (UTC) | Ordinary invitation baseline and required audit, plus the bootstrap occupancy contract. See the [release overview](../docs/release-0.14.0.md) for verified publication and outstanding consumer checks. |
+
+The [earlier releases](https://github.com/johnnickell/fight-access-control/blob/09536e83e95d071a1848b8410637eb22be0781b2/planning/ROADMAP.md#released) table preserves previous versions and their evidence.
 
 ## Human delivery expiry readiness prerequisite
 

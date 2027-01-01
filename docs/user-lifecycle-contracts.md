@@ -42,7 +42,7 @@ See the [typed contract](audit-evidence.md) and [current audit composition](audi
 
 ## Ordinary invitation composition
 
-This composition is part of the [v0.14.0 candidate](release-0.14.0.md).
+This composition ships in [v0.14.0](release-0.14.0.md).
 
 `InvitePendingUserHandler` takes, in order: `userRepository`, `activationGrantRepository`, `unitOfWork`,
 `activationCredentialGenerator`, `invitationDeliveryCipher`, `clock`, `eventDispatcher`, required
