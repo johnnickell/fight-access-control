@@ -1,11 +1,5 @@
 # TASK Board
 
-## Ready Frontier
-
-| Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | [TASK-00264](00264-TASK.md) | Adopt shared Docker resource lifecycle management in Fight AccessControl | — (standalone chore) | ready-for-agent | — |  |
-
 ## Needs Info
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |

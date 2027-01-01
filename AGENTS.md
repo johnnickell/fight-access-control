@@ -25,6 +25,9 @@ Fresh Build or Work defaults to a registered isolated checkout. Honor an explici
 existing run. Do not fall back to main. [Delivery](docs/engineering/standards/Delivery.md#worktree-and-resource-ownership)
 owns selection, conflict checks and resource evidence.
 
+Use the [shared lifecycle and check selector](docs/engineering/LOCAL_TOOLING.md) for managed TASKs.
+Keep existing allocations and interrupted work on their owning installation.
+
 Use focused checks while iterating. Bugs start with a failing regression. Apply the local gate and reuse policy
 in Testing; report warnings and incomplete evidence. Keep requirements in planning and private run evidence in
 canonical ignored `.runs/`. Do not accept your own work.

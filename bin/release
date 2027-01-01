@@ -121,7 +121,10 @@ mkdir -p "${EVIDENCE_DIR}"
 
 run_step 'release documentation' "${EVIDENCE_DIR}/release-docs.log" read_certification_heading
 run_step 'package quality' "${EVIDENCE_DIR}/build.log" ./bin/build --force
-PHP_IMAGE="${PHP_IMAGE:-$(./bin/runtime image-name php)}"
+if [[ -z "$PHP_IMAGE" ]]; then
+    selection=$(./bin/.project output)
+    PHP_IMAGE="$(jq -er '.compose_project | select(length > 0)' <<< "$selection")-php"
+fi
 source ./bin/.php-runtime
 admit_php_runtime
 run_step 'OpenAPI consumer composition' "${EVIDENCE_DIR}/openapi-composition.log" verify_openapi_composition

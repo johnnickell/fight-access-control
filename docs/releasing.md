@@ -47,9 +47,9 @@ untracked release files in `git status` as well. Never globally replace every ol
 
 ## Check and certify
 
-Prepare or refresh the release-docs image with `docker pull php:8.5.14-cli`. For planning validation and certification,
-prepare the [package planning image](../planning/CONVENTIONS.md#offline-planning-toolchain) as well. From the selected checkout,
-substitute the approved version:
+Prepare or refresh the release-docs image with `docker pull php:8.5.14-cli`. Planning validation and
+certification also use the [managed host planning toolchain](../planning/CONVENTIONS.md#offline-planning-toolchain).
+From the selected checkout, substitute the approved version:
 
 ```bash
 ./bin/release check-docs <version>
@@ -79,11 +79,12 @@ fixtures to exercise the production checker and verify its output, exit codes an
 of product PHPUnit, ordinary CI or `./bin/build`. Neither command invokes certification.
 Implementation/build-input changes still require the normal full build and independent Review/QA.
 
-After independent release-content acceptance and authorized integration, run on the **exact clean main release
-merge commit**, not merely a tree-equivalent earlier candidate:
+After independent release-content acceptance and authorized integration, run from canonical main at the
+**exact clean main release merge commit**, not merely a tree-equivalent earlier candidate. Use the
+[registered project command and managed host tooling](engineering/LOCAL_TOOLING.md#select-and-run-checks):
 
 ```bash
-./bin/release certify <version>
+FIGHT_ACCESS_CONTROL_TARGET=--main ./bin/release certify <version>
 ```
 
 Use a checkout with no concurrent writers from the start of certification until it writes the receipt.
@@ -91,8 +92,8 @@ Certification requires a successful, empty Git status before running checks and 
 receipt. These snapshots cannot detect an edit that was made and reverted between them. Certification also
 verifies that HEAD still matches the exact starting commit.
 
-Prepare the release-docs and package planning images as above. Certification checks version metadata with the
-same checker as `check-docs`, then runs `./bin/build --force` once and checks OpenAPI consumer composition.
+Prepare the release-docs image as above. Certification checks version metadata with the same checker as
+`check-docs`, then runs `./bin/build --force` once and checks OpenAPI consumer composition.
 That build validates planning and runs one fresh `composer update` and one full quality gate, even if a cached
 build would qualify. Ordinary `./bin/build` still reuses qualifying results.
 

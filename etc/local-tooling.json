@@ -1,25 +1,21 @@
 {
   "project": "fight-access-control",
   "project_lifecycle": "fight-project",
+  "environment": {
+    "FIGHT_ACCESS_CONTROL_GIT_COMMON": "{git_common}",
+    "FIGHT_ACCESS_CONTROL_OUTPUT": "{runtime_output}"
+  },
+  "startup": ["./bin/.compose-prepare"],
   "gate": [
     "./bin/.build-full"
   ],
   "outputs": [
     "var/reports"
   ],
-  "directories": [
-    "var/cache"
-  ],
   "build_options": [
     "--latest"
   ],
   "build_prepare": [
     "./bin/.build-prepare"
-  ],
-  "images": [
-    "php"
-  ],
-  "setup": [
-    "./bin/.php-admit"
   ]
 }

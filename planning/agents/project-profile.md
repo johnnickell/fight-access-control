@@ -5,8 +5,9 @@ with [AGENTS.md](../../AGENTS.md), the selected record, current source and the r
 
 ## Agent OS workflow binding
 
-Fight Agent OS and Pi are optional. Without them, use the same local standards and repository commands for
-implementation, independent assessment and delivery. For checkout selection and effect limits, follow
+Managed TASKs use the qualified Agent OS command with the existing registered assignment. Pi is optional;
+without it, bind the saved command and target explicitly. Independent contributor clones use the
+[standalone setup](../../docs/engineering/LOCAL_TOOLING.md#standalone-contributor-setup). For checkout selection and effect limits, follow
 [Delivery](../../docs/engineering/standards/Delivery.md). Use the [stage routes](../CONVENTIONS.md#workflow-continuations)
 for continuations. A recommendation is not an invocation.
 
@@ -55,10 +56,11 @@ for immutable DTOs, handlers and services where extension is not part of the con
 
 ## Tests and delivery
 
-Use the isolated PHP package runtime via `./bin/*`; package-only work does not need a webserver, database,
-shared ingress or provider enrollment. [Local tooling](../../docs/engineering/LOCAL_TOOLING.md) owns runtime,
-cache and cleanup. [Testing](../../docs/engineering/standards/Testing.md) owns `./bin/build`, documentation-only
-evidence reuse and hosted-check policy. Run scoped planning and documentation checks under the owning rules.
+Use the selected PHP service via `./bin/*`; package-only work needs no webserver, database, shared ingress
+or domain enrollment. Use `./bin/verify --base FULL_OID` for scope including pending edits. [Local tooling](../../docs/engineering/LOCAL_TOOLING.md) owns runtime,
+cache and cleanup. [Testing](../../docs/engineering/standards/Testing.md) owns managed receipts, standalone
+contributor proof, documentation-only evidence reuse and hosted-check policy. Run scoped planning and
+documentation checks under the owning rules.
 
 Default PHPStan analyzes production `src/` and shipped `openapi/` only, not `tests/` or `scripts/` directly or
 through another pass. [Production type-contract fixtures](../../docs/type-contracts.md) remain required. Keep

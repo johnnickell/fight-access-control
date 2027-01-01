@@ -17,7 +17,7 @@ The ten canonical standards below are copied into this checkout for self-contain
 | [PHP](standards/PHP.md) | `b102071e4939424796e4edc20d0b46373210634189c8f024038214e0e18cf623` | `8c948208cc882f1d14db436a954187fb63c58256dca6e31c68df56708d508a2b` |
 | [Planning](standards/Planning.md) | `616c8e3a793e200747a98b9b918ed921ac17708f4e08b0925a94bd04a79a1bd1` | `659a3436fb1e91a28ec35ab80c479cb18e237b58345f0bfad7eef821375be6f4` |
 | [Review](standards/Review.md) | `46b53d075a5cae328391eb57d645404c3fb55bc76aee461def94aa123f04ea35` | `5b7139dce3276ac26e25ff30601ca5e136ebbfc306e3ab119d363f323c7c2c63` |
-| [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `ae3c10f1c9b64fd132ff8ec91e3dffb5fd356889baf34a451d72d90d527475ba` |
+| [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `da0cc24895270d25906d40992e53975194254d6978e30350767b9baa18a5260c` |
 
 ## Link transformations
 
@@ -61,6 +61,14 @@ Released contracts are unchanged.
 - **Rationale:** Let approved work start without another checkout decision while protecting main and preserving run ownership.
 - **Approval/reference:** [TASK-00406](../../planning/tasks/archive/00406-TASK.md) approves the local default. The installed
   Delivery digest identifies the local text; the source digest and adoption history still describe the baseline.
+
+### AccessControl standalone contributor proof — TASK-00264
+
+- **Rule and scope:** [Testing](standards/Testing.md#standalone-contributor-proof) defines proof for independent
+  contributor clones only. Managed TASKs still require `./bin/build` and native receipt evidence.
+- **Rationale and approval:** Preserve standalone contribution without private tooling or a managed fallback,
+  as approved in [TASK-00264](../../planning/tasks/00264-TASK.md). The
+  [single quality gate](../../planning/adr/0002-single-quality-gate.md#amendment--standalone-contributor-proof) is unchanged.
 
 ### AccessControl run layout
 

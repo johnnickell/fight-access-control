@@ -15,8 +15,15 @@ for arg in "$@"; do
     fi
 done
 
-# The host wrapper owns checkout admission, Git and Docker calls; PHP owns evidence.
-source "$root/bin/.planning-runtime"
+# Keep the evidence worker and planning on one selected host PHP pair.
+identity=$(./bin/.managed-php - --discover) || incomplete 'Cannot select managed host PHP'
+FIGHT_TOOLING_PAIR=$(jq -er '.pair' <<< "$identity") || incomplete 'Invalid tooling identity'
+export FIGHT_TOOLING_PAIR
+printf 'Build host tooling: %s\n' "$identity"
+output=$(./bin/.project output) || incomplete 'Cannot select build output storage'
+FIGHT_BUILD_OUTPUT_ROOT=$(jq -er '.runtime_output | select(startswith("/"))' <<< "$output") ||
+    incomplete 'Invalid selected runtime output path'
+export FIGHT_BUILD_OUTPUT_ROOT
 
 command_from_config() {
     local rows row
@@ -47,7 +54,7 @@ tracked_inputs() {
 guard="$root/var/build.lock.d"
 ready="$root/var/build.ready.d"
 recovery() {
-    printf 'Before removing the build guard, verify the prior wrapper, evidence worker (including any worker container), and all preparation/gate writers have stopped. Then run in Bash:\n  rmdir -- %q\n' "$guard" >&2
+    printf 'Before removing the build guard, verify the prior wrapper, host evidence worker, and all preparation/gate writers have stopped. Then run in Bash:\n  rmdir -- %q\n' "$guard" >&2
 }
 
 umask 077
@@ -63,8 +70,6 @@ if ! mkdir -- "$guard"; then
 fi
 
 pipes=
-worker_container=
-worker_admitted=no
 worker_stopped=yes
 phase_stopped=yes
 interrupted=no
@@ -73,7 +78,7 @@ cleanup() {
     local status=$?
     if [[ -n "$pipes" ]]; then
         if [[ -s "$pipes/worker.err" ]]; then head -c 65536 "$pipes/worker.err" >&2 || :; fi
-        rm -f -- "$pipes/request" "$pipes/reply" "$pipes/worker.err" "$pipes/worker.cid" || :
+        rm -f -- "$pipes/request" "$pipes/reply" "$pipes/worker.err" || :
         rmdir -- "$pipes" || :
     fi
     if [[ "$interrupted:$worker_stopped:$phase_stopped" == no:yes:yes ]] &&
@@ -86,9 +91,6 @@ cleanup() {
         fi
     fi
     printf 'Build guard retained or release failed: %s\n' "$guard" >&2
-    if [[ -n "$worker_container" ]]; then
-        printf 'Evidence worker container: %s\n' "$worker_container" >&2
-    fi
     recovery
     if (( status == 0 )); then exit 1; fi
     exit "$status"
@@ -96,34 +98,13 @@ cleanup() {
 trap cleanup EXIT
 trap 'interrupted=yes; exit 130' INT
 trap 'interrupted=yes; exit 143' TERM
-FIGHT_BUILD_OUTPUT_ROOT=$("$root/bin/runtime" output-root) || incomplete 'Cannot select build output storage'
-export FIGHT_BUILD_OUTPUT_ROOT
 pipes=$(mktemp -d "${TMPDIR:-/tmp}/fight-build.XXXXXXXXXX")
 mkfifo "$pipes/request" "$pipes/reply"
-PHP_IMAGE=
-if host_tooling_php_available; then
-    worker_command=(php)
-else
-    DOCKER_BIN=${DOCKER_BIN:-docker}
-    PHP_IMAGE=$("$DOCKER_BIN" image inspect --format '{{.Id}}' fight-access-control-php) ||
-        incomplete 'Planning tooling image unavailable. Prepare it with ./bin/up --build-only (main).'
-    mount=${root//\"/\"\"}
-    worker_container="fight-build-${pipes##*.}"
-    worker_command=("$DOCKER_BIN" container run -i --rm --pull=never --network=none --read-only --label com.docker.compose.project=
-        --name "$worker_container" --cidfile "$pipes/worker.cid" --cap-drop ALL --security-opt no-new-privileges
-        --mount "type=bind,\"source=$mount\",\"target=$mount\"" --workdir "$root"
-        --user "$(id -u):$(id -g)" --env HOME=/tmp --env FIGHT_BUILD_OUTPUT_ROOT)
-    if [[ "$FIGHT_BUILD_OUTPUT_ROOT" != "$root" ]]; then
-        mount=${FIGHT_BUILD_OUTPUT_ROOT//\"/\"\"}
-        worker_command+=(--mount "type=bind,\"source=$mount\",\"target=$mount\",readonly")
-    fi
-    worker_command+=(--entrypoint php "$PHP_IMAGE")
-fi
 # Keep the transport in its own host group, with no caller output pipe.
 # Even a transport that cannot be reaped must not delay the caller's EOF.
 worker_stopped=no
 set -m
-"${worker_command[@]}" -n scripts/build_cache.php "$@" < "$pipes/request" > "$pipes/reply" 2> "$pipes/worker.err" &
+./bin/.managed-php - scripts/build_cache.php "$@" < "$pipes/request" > "$pipes/reply" 2> "$pipes/worker.err" &
 worker=$!
 set +m
 exec 7> "$pipes/request" 8< "$pipes/reply"
@@ -135,7 +116,7 @@ finish() {
     local outcome="${1:-1}" worker_status=0
     exec 7>&- 8<&-
     wait "$worker" || worker_status=$?
-    confirm_worker_stopped "$worker_status"
+    if worker_group_stopped 0; then worker_stopped=yes; fi
     cat "$pipes/worker.err" >&2 || :
     rm -f -- "$pipes/worker.err"
     if (( worker_status != 0 )); then exit "$worker_status"; fi
@@ -149,37 +130,19 @@ worker_group_stopped() {
         sleep 0.1
     done
 }
-confirm_worker_stopped() {
-    local status="$1" state
-    worker_group_stopped 0 || return 0
-    if [[ -n "$worker_container" ]]; then
-        # The protocol carries the gate result; Docker's exit belongs to the worker transport.
-        [[ "$worker_admitted" == yes ]] && (( status < 125 )) || return 0
-        state=$(bounded 5 "$DOCKER_BIN" container ls --all --filter "name=^/$worker_container\$" --format '{{.State}}') || return 0
-        [[ -z "$state" || "$state" == exited || "$state" == dead ]] || return 0
-    fi
-    worker_stopped=yes
-}
 stop_phase_worker() {
-    local outcome='exited after EOF request' transport='host PHP' container='' worker_status=0
-    if [[ -n "$PHP_IMAGE" ]]; then
-        # Read the ID before Docker has a chance to remove its cidfile on exit.
-        if [[ -f "$pipes/worker.cid" ]]; then IFS= read -r container < "$pipes/worker.cid" || :; fi
-        [[ "$container" =~ ^[0-9a-f]{64}$ ]] || container='unknown ID'
-        transport="container $container"
-    fi
+    local outcome='exited after EOF request'
     exec 7>&- 8<&-
     if ! worker_group_stopped 20; then
-        # Kill only the host transport group; do not proxy TERM to Docker
-        # or infer the container stopped when the client disconnects.
+        # Stop only the host evidence worker group, not preparation or gate commands.
         kill -KILL -- "-$worker" 2>/dev/null || :
         outcome='exited after host KILL request'
         worker_group_stopped 10 || outcome='shutdown not confirmed after host KILL request'
     else
-        wait "$worker" || worker_status=$?
-        if [[ "$interrupted" == no ]]; then confirm_worker_stopped "$worker_status"; fi
+        wait "$worker" || :
+        worker_stopped=yes
     fi
-    printf 'Evidence worker group %s: %s (%s).\n' "$worker" "$outcome" "$transport" >&2
+    printf 'Evidence worker group %s: %s.\n' "$worker" "$outcome" >&2
 }
 run_phase() {
     local status=0
@@ -196,7 +159,6 @@ run_phase() {
 }
 receive || finish
 [[ "$reply" == PLAN ]] || incomplete 'Unexpected planning protocol state'
-worker_admitted=yes
 run_phase "$root/bin/planning-check"
 tracked=$(tracked_inputs)
 send "$tracked"

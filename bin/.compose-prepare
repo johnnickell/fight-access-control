@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+output=${FIGHT_ACCESS_CONTROL_OUTPUT:?Select the AccessControl runtime with fight-project up}
+for leaf in reports cache; do
+    if [[ -L $output/$leaf ]]; then
+        printf 'AccessControl startup: expected a real output directory at %s/%s.\n' "$output" "$leaf" >&2
+        exit 1
+    fi
+done
+mkdir -p -- "$output"/{reports,cache}

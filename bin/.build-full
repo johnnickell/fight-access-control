@@ -2,7 +2,7 @@
 set -eu
 # bin/build validates planning before it selects or executes the application gate.
 # Report the check status separately so a Docker client failure cannot look like a completed check.
-exec ./bin/runtime docker compose exec -T php sh -c '
+exec ./bin/exec sh -c '
     status=0
     ./bin/quality --planning-checked || status=$?
     # A signal-style exit can leave check subprocesses running.
