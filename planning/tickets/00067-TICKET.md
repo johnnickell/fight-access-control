@@ -50,7 +50,7 @@ no host qualification, MCP qualification or realtime behavior is established her
 | `project-yii` | Add the ordinary issuance route: [TASK-00058](https://github.com/johnnickell/project-yii/blob/068d95cd96aa23ccedb893233703c852184c16e0/planning/tasks/00058-TASK.md) | [#91](https://github.com/johnnickell/project-yii/pull/91) |
 | `fight-systems` | Extend EventCatalog beyond first-admin bootstrap: [TASK-00011](https://github.com/johnnickell/fight-systems/blob/d6b5ca9a282ad2050c6ce27827b459ac022de2f0/planning/tasks/00011-TASK.md) | [#29](https://github.com/johnnickell/fight-systems/pull/29) |
 
-The six hosts need an installable AccessControl Composer release containing [PR #412](https://github.com/johnnickell/fight-access-control/pull/412). No qualifying version is assigned; `v0.13.0` is insufficient. Fight Systems can document the pinned candidate as unreleased without waiting for host adoption.
+[AccessControl v0.14.0](../../docs/release-0.14.0.md) is available from Packagist and includes [PR #412](https://github.com/johnnickell/fight-access-control/pull/412); `v0.13.0` is insufficient. This satisfies the package availability prerequisite, not host implementation or qualification. Fight Systems can document the tagged package behavior without waiting for host adoption.
 
 After all six hosts adopt ordinary invitations, run `$compare` on their route admission, single dispatch, original-ID recovery and post-commit delivery. Record the compared revisions, concrete differences and any justified exceptions here.
 
