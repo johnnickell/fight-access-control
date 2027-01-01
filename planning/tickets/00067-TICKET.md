@@ -23,6 +23,19 @@ An authorized inviter can issue an ordinary invitation, check delivery, and reco
 
 Bootstrap cutover and self-registration are separate. Keep the [local-only bootstrap recovery rules](archive/00066-TICKET.md) distinct from ordinary invitation administration. No release, deployment, stored authority migration, or MySQL data work is included.
 
+## Ordinary invitation evidence boundary
+
+[TASK-00269](../tasks/00269-TASK.md) changes the package transaction and documents
+[starter composition](../../docs/user-lifecycle-contracts.md#ordinary-invitation-composition). Package proof
+covers the managed baseline assignment, required audit, atomic rollback, original-ID correlation during
+uncertainty, and recoverable delivery after commit. Exact revision and gate evidence belong to the private
+TASK run; package verification does not qualify `POST /invitations` in a starter.
+
+Each applicable host owner still needs to prove live `INVITE_USERS` admission and email-only validation,
+single dispatch without follow-up writes or audit lookup, the real persistence fence and audit transaction,
+safe original-ID recovery after uncertain outcomes, and post-commit delivery. Record those results separately;
+no host qualification, MCP qualification or realtime behavior is established here.
+
 ## Child Tasks
 
 | Order | TASK ID | Title | Status |

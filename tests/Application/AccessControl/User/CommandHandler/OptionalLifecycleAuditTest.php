@@ -56,7 +56,17 @@ final class OptionalLifecycleAuditTest extends TestCase
         }
     }
 
-    #[DataProvider('operations')]
+    /** @return iterable<string, array{string}> */
+    public static function optionalAuditOperations(): iterable
+    {
+        foreach (self::operations() as $name => $arguments) {
+            if ($name !== 'invite') {
+                yield $name => $arguments;
+            }
+        }
+    }
+
+    #[DataProvider('optionalAuditOperations')]
     public function test_null_and_omitted_audit_preserve_the_complete_business_outcome(string $operation): void
     {
         foreach ([false, true] as $omitAudit) {
@@ -70,12 +80,12 @@ final class OptionalLifecycleAuditTest extends TestCase
             self::assertNotInstanceOf(CommandFailedEvent::class, $fixture->registration->eventDispatcher->events()[0]);
             $user = $fixture->registration->userRepository->all()[0];
             self::assertSame(match ($operation) {
-                'register', 'invite', 'recover', 'correct' => UserState::PENDING_ACTIVATION,
+                'register', 'recover', 'correct' => UserState::PENDING_ACTIVATION,
                 'disable' => UserState::DISABLED,
                 'delete' => UserState::DELETED,
                 default => UserState::ACTIVE
             }, $user->getState());
-            if (in_array($operation, ['register', 'invite', 'correct', 'recover'], true)) {
+            if (in_array($operation, ['register', 'correct', 'recover'], true)) {
                 $grant = $fixture->registration->activationGrantRepository->getLatestByUserId($user->getId());
                 self::assertNotNull($grant);
                 self::assertTrue($grant->isIssued());

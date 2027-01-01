@@ -521,7 +521,9 @@ final class HandlerFailureContractTest extends TestCase
                 $cipher,
                 $clock,
                 $eventDispatcher,
-                $auditEvidenceRepository
+                $auditEvidenceRepository,
+                new ManagedPolicy([], []),
+                $roleRepository
             ),
             User\RecoverPendingRegistrationHandler::class => new User\RecoverPendingRegistrationHandler(
                 $userRepository,

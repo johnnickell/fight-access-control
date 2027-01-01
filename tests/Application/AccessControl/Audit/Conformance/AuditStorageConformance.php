@@ -215,8 +215,8 @@ abstract class AuditStorageConformance extends TestCase
         $emailDelivery = EmailChangeDeliveryId::generate();
         $emailBefore = new AuditGrantState($email, 4, $emailDelivery);
         $emailAfter = new AuditGrantState($email, 5, $emailDelivery);
-        $pendingBefore = new AuditUserRevisions(UserState::PENDING_ACTIVATION, 1, 0, 0, 0, 0);
-        $pendingAfter = new AuditUserRevisions(UserState::PENDING_ACTIVATION, 1, 0, 0, 0, 1);
+        $pendingBefore = new AuditUserRevisions(UserState::PENDING_ACTIVATION, 1, 0, 1, 0, 0);
+        $pendingAfter = new AuditUserRevisions(UserState::PENDING_ACTIVATION, 1, 0, 1, 0, 1);
         $facts[] = [$user, AuditAction::USER_INVITED, new AuditUserOutcome(
             null,
             $pendingBefore,

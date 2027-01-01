@@ -15,6 +15,7 @@ use Fight\AccessControl\Application\AccessControl\User\CommandHandler\RegisterUs
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\RestoreUserHandler;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDeliveryId;
 use Fight\AccessControl\Domain\AccessControl\User\Command\CorrectPendingInvitation;
+use Fight\AccessControl\Domain\AccessControl\User\Command\InvitePendingUser;
 use Fight\AccessControl\Domain\AccessControl\User\Command\RecoverPendingRegistration;
 use Fight\AccessControl\Domain\AccessControl\User\Event\PendingInvitationCorrected;
 use Fight\AccessControl\Domain\AccessControl\User\Event\PendingRegistrationRecovered;
@@ -162,7 +163,16 @@ final class UserLifecycleDispatchTest extends TestCase
                 }
 
                 self::assertCount(1, $fixture->registration->eventDispatcher->events());
-                self::assertInstanceOf(CommandFailedEvent::class, $fixture->registration->eventDispatcher->events()[0]);
+                $failed = $fixture->registration->eventDispatcher->events()[0];
+                self::assertInstanceOf(CommandFailedEvent::class, $failed);
+                self::assertSame($fixture->command, $failed->getCommand());
+                if ($fixture->command instanceof InvitePendingUser) {
+                    $userId = $fixture->command->getUserId();
+                    $user = $fixture->registration->userRepository->getById($userId);
+                    $grant = $fixture->registration->activationGrantRepository->getLatestByUserId($userId);
+                    self::assertSame($committed, $user !== null);
+                    self::assertSame($committed, $grant !== null);
+                }
             }
         }
     }

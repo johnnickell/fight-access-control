@@ -43,7 +43,9 @@ use Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Repositor
 use Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Service\FixedCredentialGenerator;
 use Fight\Test\AccessControl\Application\AccessControl\ActivationGrant\Service\PrefixInvitationDeliveryCipher;
 use Fight\Test\AccessControl\Application\AccessControl\Audit\Repository\InMemoryAuditEvidenceRepository;
+use Fight\Test\AccessControl\Application\AccessControl\Role\Repository\InMemoryRoleRepository;
 use Fight\Test\AccessControl\Application\AccessControl\Timing\Service\FixedClock;
+use Fight\Test\AccessControl\Application\AccessControl\User\CommandHandler\InvitationPolicyFixture;
 use Fight\Test\AccessControl\Application\AccessControl\User\InMemoryUnitOfWork;
 use Fight\Test\AccessControl\Application\AccessControl\User\Repository\InMemoryUserRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -157,6 +159,8 @@ final class DeliverySubscriberCompositionTest extends TestCase
         $users = new InMemoryUserRepository($unitOfWork);
         $grants = new InMemoryActivationGrantRepository($unitOfWork);
         $audit = new InMemoryAuditEvidenceRepository($unitOfWork);
+        $roles = new InMemoryRoleRepository($unitOfWork);
+        $baseline = new InvitationPolicyFixture($roles);
         $router = new InMemoryCommandRouter();
         $bus = new RoutingCommandBus($router);
         $dispatcher = new SimpleEventDispatcher();
@@ -170,7 +174,9 @@ final class DeliverySubscriberCompositionTest extends TestCase
             new PrefixInvitationDeliveryCipher(),
             new FixedClock('2030-01-01T00:00:00Z'),
             $dispatcher,
-            $audit
+            $audit,
+            $baseline->policy,
+            $roles
         );
         $router->registerHandler($handler::commandRegistration(), $handler);
         $userId = UserId::generate();
@@ -188,7 +194,9 @@ final class DeliverySubscriberCompositionTest extends TestCase
 
         self::assertFalse($unitOfWork->transactionActive);
         self::assertSame(1, $unitOfWork->transactions);
-        self::assertNotNull($users->getById($userId));
+        $user = $users->getById($userId);
+        self::assertNotNull($user);
+        self::assertTrue($user->hasRole($baseline->role->getId()));
         self::assertCount(1, $audit->all());
         self::assertCount(1, $grants->all());
         self::assertTrue($grants->all()[0]->isIssued());

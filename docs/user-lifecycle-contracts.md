@@ -4,9 +4,9 @@ The eight account handlers are registered, success-only **void** Commands. Use t
 with Common's configured command router/bus; canonical message decoding does not grant permission or prove commit.
 For an installed version, use the [matching tagged guides](../README.md#release-and-installation).
 
-## Optional account audit composition
+## Account audit composition
 
-All eight constructors take a last nullable
+Ordinary invitations require `AuditEvidenceRepository`. The other seven constructors take a last nullable
 `?AuditEvidenceRepository $auditEvidenceRepository = null`. Omitted and explicit null both disable durable audit;
 there is no no-op repository, enable flag or later backfill. Supplied evidence storage remains required within the
 handler's actual mutation transaction/connection. A failing configured writer cannot downgrade to disabled mode.
@@ -15,7 +15,6 @@ The preceding required arguments, in order, are:
 
 | Handler | Required arguments before optional audit |
 | --- | --- |
-| InvitePendingUser | userRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher |
 | RegisterUser | userRepository, roleRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher, nonempty `list<string> $defaultRoleNames` |
 | CorrectPendingInvitation | userRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher |
 | RecoverPendingRegistration | userRepository, activationGrantRepository, unitOfWork, activationCredentialGenerator, invitationDeliveryCipher, clock, eventDispatcher |
@@ -39,12 +38,45 @@ Pending restoration records its fresh private activation relationship; active re
 uses actual User counters and message/grant/delivery IDs, with no email, credentials, reason or diagnostic capture.
 See the [typed contract](audit-evidence.md) and [current audit composition](audit-evidence.md#atomicity-and-explicit-optionality).
 
+## Ordinary invitation composition
+
+`InvitePendingUserHandler` takes, in order: `userRepository`, `activationGrantRepository`, `unitOfWork`,
+`activationCredentialGenerator`, `invitationDeliveryCipher`, `clock`, `eventDispatcher`, required
+`auditEvidenceRepository`, `managedPolicy`, and `roleRepository`. Bind the installation's `ManagedPolicy`
+and its reconciled Role catalog. The handler resolves the configured `ROLE_USER` by stable ID and checks its
+name, managed ownership, and Permission membership. It does not seed the catalog or assign any other Role.
+`UserRepository::addWithRoleAssignments()` holds the complete Role-reference fence through commit. The pending
+User, its baseline membership, private activation grant, encrypted queued delivery, and `USER_INVITED` evidence
+commit together. The audit uses the original command message ID and actual initial assignment revision (1).
+Older invitation evidence with revision 0 is not admitted by this pre-v1 contract; no reader, backfill or data
+migration is provided. The Command and Event payloads are unchanged.
+
+The starter owns `POST /invitations`; the package supplies no route. Authenticate and enforce `INVITE_USERS`
+before dispatch, accept only a valid `email` from the body, and derive the actor from the admitted caller.
+Generate and retain the User ID before dispatching `InvitePendingUser` once. Reject extra fields, including
+Role and target IDs. Do not issue a follow-up Role assignment, look up audit rows to infer success, or grant
+Users directory, Role management, or existing invitation administration access. Appointing a Super Admin is a
+separate operation after activation.
+
+A successful response acknowledges the recorded invitation, not that email was sent or arrived. A known
+rollback leaves none of the new records. If a dispatch failure does not establish the outcome, surface a
+safe “invitation may have been recorded” response with the original User ID to the admitted caller. Keep that
+ID for separately authorized [exact invitation inspection](../planning/tasks/00270-TASK.md); do not imply that
+`INVITE_USERS` alone grants inspection or automatically submit again. Do not copy exception diagnostics.
+`UserInvited` is dispatched only after confirmed commit; a failed post-commit notification or send leaves
+recoverable delivery work. See [credential delivery](credential-delivery.md) for worker composition.
+
+Hosts still need to remove any local Role assignment or audit lookup, wire required storage on the same
+transaction and qualify the actual route, authorization, persistence fence, rollback, acknowledgement loss,
+recovery, and provider behavior. Package fixtures do not establish those host results. MCP `user.invite`
+qualification and realtime publication are outside this slice.
+
 ## Intentional outcomes
 
 | Operation | Absence / refusal / concurrency |
 | --- | --- |
 | `RegisterUser` | Invalid or unavailable configured default Roles are internal configuration faults, not caller not-found. An authoritative initial-Role reference loss or canonical-email claim is `StateConflict`. |
-| `InvitePendingUser` | An existing canonical-email claim is `StateConflict`, never duplicate success or recovery. |
+| `InvitePendingUser` | An existing canonical-email claim or a lost initial Role fence is `StateConflict`, never duplicate success or recovery. Missing or mismatched configured managed `ROLE_USER` is an internal configuration fault. |
 | `RecoverPendingRegistration` | After target authorization, missing User is `ResourceNotFound`; missing/unusable activation authority or ineligible User is `StateConflict`. A different current delivery ID from the explicit expected ID is `PreconditionFailed`. Final User/destination/grant CAS loss is `StateConflict`. |
 | `CorrectPendingInvitation` | After target authorization, missing User is `ResourceNotFound`; missing/unusable/private-origin mismatch, same-address refusal and ineligible User are `StateConflict`. Final destination/grant CAS loss is `StateConflict`. |
 | `EnableUser`, `DisableUser`, `DeleteUser`, `RestoreUser` | Missing User is `ResourceNotFound`; the Domain's rejected lifecycle transition and final lifecycle CAS loss are `StateConflict`. Pending-restoration successor rejection is also `StateConflict`. |
