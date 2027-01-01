@@ -93,11 +93,3 @@ Success does not prove that mail arrived or that the User activated. Recovery do
 bootstrap record. A post-commit notification can fail after the work is durable; inspect the same User and
 exact invitation rather than replaying blindly. The bootstrap marker and exact recovery payloads are for PHP
 host composition; no new wire schemas, endpoints or remote admission are supplied.
-
-## Symfony qualification handoff
-
-Use Common v2.0.0 and AccessControl v0.13.0 with the starter’s native Console command and PostgreSQL store. Confirm local setup creates one pending Super Admin and refuses a second setup. Delivery follows commit.
-
-Catch errors and show a useful message without exposing credentials or private links. If the outcome is uncertain, keep the original User ID for inspection. Recovery targets the original User and eligible invitation.
-
-Keep the existing operator procedure until the host verifies its wiring and moves the remaining callers. See [TICKET-00066](../planning/tickets/00066-TICKET.md#host-adoption-handoffs) for host ownership.

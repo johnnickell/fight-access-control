@@ -4,8 +4,6 @@ This generated index is a projection; individual records remain canonical.
 
 | ID | Title | Status |
 | --- | --- | --- |
-| [TICKET-00065](00065-TICKET.md) | Approve the shared AccessControl engineering and Permission baseline | done |
-| [TICKET-00066](00066-TICKET.md) | Bootstrap the first Super Admin through one shared command | done |
 | [TICKET-00067](00067-TICKET.md) | Bring invitations and account activation up to the AccessControl baseline | needs-triage |
 | [TICKET-00068](00068-TICKET.md) | Self-registration and pending-registration recovery | needs-triage |
 | [TICKET-00069](00069-TICKET.md) | Sign-in and self-service account changes | needs-triage |
