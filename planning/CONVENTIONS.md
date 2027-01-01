@@ -63,6 +63,31 @@ Land completes eligible owned local Git/Docker/storage retirement with preserved
 identity/all-consumer qualification and verified absence/preservation; unknown/shared/durable resources hold.
 No force/prune, shared shutdown, suppressed cleanup errors or guessed success.
 
+## Downstream adoption
+
+Plan downstream adoption one AccessControl use case at a time. Use the
+[starter baseline](starter-api-and-adapters.md) and record the results in the owning AccessControl TICKET.
+
+1. **Inspect the seven targets.** Check `fight-agent-os`, `project-symfony`, `project-laravel`,
+   `project-codeigniter`, `project-slim`, `project-yii`, and the `fight-systems` EventCatalog. Cite each
+   inspected revision and record a real gap, existing coverage, or why the target is intentionally unaffected.
+   Reuse or update existing TASKs where possible. Create a TASK only for a real gap, not for sign-off alone.
+2. **Keep work at its owner.** AccessControl implements and tests shared business behavior. Hosts test their
+   integration: thin framework-native adapters, direct CommandBus or QueryBus dispatch (or the supported
+   synchronous boundary), shared validation and OpenAPI definitions where applicable, and removal of superseded
+   application orchestration. In EventCatalog extend the domain model and flows, reusing existing actors,
+   entities, relationships, Commands, Queries, Domain Events and business rules.
+3. **Separate planning from readiness.** Name the required AccessControl release or dependency. If the exact
+   version is not yet available, record what it must contain. Mark a downstream TASK `ready-for-agent` only
+   when its implementation prerequisites are met; a ready planning PR does not make adoption ready.
+4. **Finish the planning handoff before closing the AccessControl TASK.** In each owning repository, use an
+   isolated worktree; check planning records, links and whitespace; commit, push without force and open or
+   update a verified ready PR to `develop`. Retire each extra worktree after publication under its delivery
+   rules. Link the downstream TASKs and PRs, and record the other target dispositions, in the AccessControl
+   TICKET. Publication and cleanup must be complete; downstream implementation and merges remain independent.
+5. **Schedule the comparison.** Record a follow-up `$compare` in the TICKET across the six hosts once the use
+   case has been adopted. The comparison itself does not block AccessControl planning closeout.
+
 ## Directory Structure
 
     planning/
