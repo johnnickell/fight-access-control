@@ -16,10 +16,11 @@ interface BootstrapEvidenceRepository
     /**
      * Acquires the installation guard and determines eligibility without durable writes
      *
-     * Hold the guard through transaction completion, including against writers that can affect eligibility
-     * or the relevant managed catalog. Check the permanent record, existing Super Admin membership, and
-     * any pending bootstrap. Return ELIGIBLE only when all three are conclusively absent under the guard.
-     * An uninitialized or ambiguous installation must not be mistaken for a new installation.
+     * Hold the guard through commit or rollback against all writers that can affect eligibility or the
+     * relevant managed catalog. Check the authoritative User store under that guard: any User occupies
+     * the installation, regardless of email, Role or status. Do not infer occupancy from Role membership.
+     * Return ELIGIBLE only when no User, permanent record, pending bootstrap or restore block exists and
+     * installation state is known. An empty User store alone does not establish eligibility.
      *
      * @throws Exception When acquiring the guard or reading eligibility fails
      */
