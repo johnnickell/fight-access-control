@@ -63,7 +63,7 @@ Use focused checks while iterating. Each added check should cover a concrete ris
 qualifying evidence rather than repeating unchanged validation or dependency preparation. Investigate flaky
 failures instead of hiding them with retries; a warm rerun does not prove clean-build behavior.
 
-- **Implementation or changed build inputs:** use `./bin/build` before commit/PR. It runs planning freshly and
+- **Implementation or changed build inputs:** for managed TASKs, use `./bin/build` before commit/PR. It runs planning freshly and
   either executes the application gate or names the original receipt it verified for reuse. Do not run planning
   first just to duplicate the build's planning phase. Use `./bin/build --force` when fresh application execution
   is needed. On a miss the wrapper prepares the runtime and dependencies; see [local tooling](../LOCAL_TOOLING.md).
@@ -73,6 +73,11 @@ failures instead of hiding them with retries; a warm rerun does not prove clean-
   512 MiB memory limit. PHPUnit includes the shipped OpenAPI tests and fails on skipped tests. All-suite
   statements and Unit-only lines are separate requirements. Never bypass hooks to claim verification; a
   commit does not establish it.
+- **Independent contributor clone:** run the complete `./bin/quality` without arguments using the
+  [standalone setup](../LOCAL_TOOLING.md#standalone-contributor-setup). It runs the same ordered gate, including
+  planning, without the managed wrapper. Record [standalone proof](#standalone-contributor-proof) and run any
+  applicable checks below not covered by the gate. This route does not substitute for `./bin/build` or its
+  native receipt on a managed TASK.
 - **Planning and documentation:** run applicable `./bin/planning-check`, `./bin/documentation-check`, anchor and
   whitespace checks. The documentation wrapper checks relative file targets, not anchor accuracy or rendered
   appearance. Walk changed procedures through success, refusal and missing prerequisites. Where a full gate
@@ -103,6 +108,14 @@ from its base OID. Review and Land check the builder's saved evidence and this m
 missing or stale, request it or an engineer rerun; reviewers run the full gate only when John explicitly asks.
 Focused investigation remains appropriate. A receipt or a cache hit supplies neither independent verdicts
 nor live PR proof.
+
+### Standalone contributor proof
+
+Retain the exact tested commit or reconstructable content snapshot and map it to the submitted commit.
+Provide the command, runtime, complete gate log and actual `./bin/quality` exit (the propagated command exit
+when using `docker compose exec -T`), along with applicable planning, documentation and whitespace results
+not already covered by the gate. Capture the exit directly, not from a log writer. A pass requires exit zero
+and complete evidence. No managed receipt is expected in an independent clone; do not manufacture one.
 
 ### Hosted checks
 

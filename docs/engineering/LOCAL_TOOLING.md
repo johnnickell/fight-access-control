@@ -70,15 +70,18 @@ docker compose --project-name access-control-contributor exec -T php ./bin/quali
 docker compose --project-name access-control-contributor down
 ```
 
-Use that same explicit name each time. Do not use a managed name or retained legacy directory. Standalone
-Compose does not remove source or named volumes, and never runs as a fallback from a failed managed command.
+Use that same explicit name each time. Keep the complete quality log and capture the actual gate command
+exit before running `down`; record the exact tested content and applicable supplementary checks under
+[standalone contributor proof](standards/Testing.md#standalone-contributor-proof). Do not use a managed name
+or retained legacy directory. Standalone Compose does not remove source or named volumes, and never runs as
+a fallback from a failed managed command.
 
 ## Select and run checks
 
 `./bin/verify --base FULL_OID` calls the shared API 1 selector on the approved comparison base and current
 committed, staged, unstaged and untracked inputs. Planning records and generated views by themselves run
 offline planning validation and whitespace checks. Mixed changes or uncertain comparison history retain the
-package lane. Direct `./bin/build` deliberately runs the full local gate. CI uses the same selector on the exact
+package lane. For managed TASKs, direct `./bin/build` deliberately runs the full local gate. CI uses the same selector on the exact
 event candidate before setting up package PHP, Composer or site tools. Required job names stay unchanged;
 a skipped lane is not an application test pass.
 

@@ -26,7 +26,7 @@ Use Git Flow:
 - `feature/task-NNNNN-<slug>` branches from `develop` and returns through review; preserve an authorized existing TASK branch.
 - Never commit feature work directly to `develop` or `main`.
 
-Fresh Build or Work defaults to registered isolation. Honor an explicit registered checkout (including main
+Managed Build or Work defaults to registered isolation. Honor an explicit registered checkout (including main
 only if explicitly selected) and resume the exact existing run rather than allocating again. Follow
 [Delivery](docs/engineering/standards/Delivery.md#worktree-and-resource-ownership) to verify ownership and
 conflicts, record intended ownership before allocation and record actual PR/resource identities as they exist.
@@ -37,9 +37,9 @@ not in disposable source or the commit. Preserve unrelated changes; do not copy 
 
 Use [Local Tooling](docs/engineering/LOCAL_TOOLING.md#focused-php-commands) for managed TASKs and
 [standalone setup](docs/engineering/LOCAL_TOOLING.md#standalone-contributor-setup) for an independent clone.
-Use the [check selector](docs/engineering/LOCAL_TOOLING.md#select-and-run-checks) and
-[Testing](docs/engineering/standards/Testing.md#gate-boundaries) for required proof. Package CLI evidence does not qualify a consumer's web runtime; consumers
-assess and update their own runtime and restart services through their own procedures.
+Managed TASKs use the [check selector](docs/engineering/LOCAL_TOOLING.md#select-and-run-checks).
+Package CLI evidence does not qualify a consumer's web runtime; consumers assess and update their own runtime
+and restart services through their own procedures.
 
 ## Consumer documentation site
 
@@ -80,8 +80,9 @@ section or link to its historical snapshot, as appropriate.
 
 ## Quality and review
 
-Use the repository-owned `./bin/*` wrappers. Follow Testing for [gate selection](docs/engineering/standards/Testing.md#gate-boundaries),
-[receipt and reuse rules](docs/engineering/standards/Testing.md#local-proof-and-private-repositories), and
+Managed TASKs use the repository-owned wrappers and Testing's [receipt and reuse rules](docs/engineering/standards/Testing.md#local-proof-and-private-repositories).
+Independent clones run the same complete `./bin/quality` gate and provide [standalone proof](docs/engineering/standards/Testing.md#standalone-contributor-proof).
+Follow Testing for [gate selection](docs/engineering/standards/Testing.md#gate-boundaries) and
 [hosted checks](docs/engineering/standards/Testing.md#hosted-checks).
 
 For type-contract work, run `./bin/type-contracts` during iteration and follow the

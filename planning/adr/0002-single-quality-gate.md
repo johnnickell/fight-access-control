@@ -3,6 +3,8 @@
 - Status: accepted
 - Date: 2026-08-16
 
+For the current scope of `./bin/build`, see the [standalone contributor amendment](#amendment--standalone-contributor-proof).
+
 ## Decision
 
 `./bin/quality` is the sole ordered definition of the complete quality gate. It runs Composer validation, PHP
@@ -33,6 +35,14 @@ setting when it points exactly to `.githooks`; preserve independently managed ho
 `./bin/build` remains the mandatory local completion gate, and `./bin/quality` remains its single ordered
 implementation. This changes invocation timing, not verification requirements, failure handling, independent review,
 or publication authority. Historical hook-run receipts remain valid evidence of their recorded executions.
+
+### Amendment — standalone contributor proof
+
+[Approved TASK-00264](../tasks/00264-TASK.md) preserves standalone contributor setup as the managed lifecycle
+moves to Agent OS. The mandatory local `./bin/build` entry point and native receipt above continue to apply to
+managed TASKs. An independent contributor clone runs the complete `./bin/quality` directly and retains the
+[tested subject, complete log, actual exit and applicable supplementary checks](../../docs/engineering/standards/Testing.md#standalone-contributor-proof).
+The ordered gate and its requirements are unchanged; this is not a managed fallback.
 
 ## Consequences
 

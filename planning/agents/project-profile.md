@@ -58,8 +58,9 @@ for immutable DTOs, handlers and services where extension is not part of the con
 
 Use the selected PHP service via `./bin/*`; package-only work needs no webserver, database, shared ingress
 or domain enrollment. Use `./bin/verify --base FULL_OID` for scope including pending edits. [Local tooling](../../docs/engineering/LOCAL_TOOLING.md) owns runtime,
-cache and cleanup. [Testing](../../docs/engineering/standards/Testing.md) owns `./bin/build`, documentation-only
-evidence reuse and hosted-check policy. Run scoped planning and documentation checks under the owning rules.
+cache and cleanup. [Testing](../../docs/engineering/standards/Testing.md) owns managed receipts, standalone
+contributor proof, documentation-only evidence reuse and hosted-check policy. Run scoped planning and
+documentation checks under the owning rules.
 
 Default PHPStan analyzes production `src/` and shipped `openapi/` only, not `tests/` or `scripts/` directly or
 through another pass. [Production type-contract fixtures](../../docs/type-contracts.md) remain required. Keep

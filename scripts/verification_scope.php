@@ -18,8 +18,9 @@ $head = $argv[2] ?? null;
 $passes = ['planning', 'package'];
 $records = '(?:tasks|tickets|epics)/(?:archive/)?[0-9]{5}-(?:TASK|TICKET|EPIC)';
 $maps = 'wayfinder/(?:archive/maps/)?[a-z0-9-]+-map';
+$decisions = 'wayfinder/tickets/(?:archive/)?WF-[0-9]{3}-[a-z0-9]+(?:-[a-z0-9]+)*';
 $views = 'tasks/BOARD|(?:tickets|epics)/README|ROADMAP';
-$pattern = '~^planning/(?:'.$records.'|'.$maps.'|'.$views.')\.md$~D';
+$pattern = '~^planning/(?:'.$records.'|'.$maps.'|'.$decisions.'|'.$views.')\.md$~D';
 $planning = static fn (string $path): bool => preg_match($pattern, $path) === 1;
 $report = VerificationSelection::report(
     $argv[1],
