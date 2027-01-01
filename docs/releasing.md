@@ -18,7 +18,7 @@ to classify consumer-visible changes. Dependency constraints and schema/operatio
 own contracts and are not package-version fields.
 
 Before proposing `1.0.0`, confirm the optional support scope with John and use
-[TASK-00258's consumer evidence](../planning/tasks/00258-TASK.md) for the readiness recommendation. A package gate
+[TASK-00258's consumer evidence](../planning/tasks/archive/00258-TASK.md) for the readiness recommendation. A package gate
 or a completed Board is not consumer qualification or release approval.
 
 ## Version inventory

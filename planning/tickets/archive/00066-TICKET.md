@@ -11,14 +11,14 @@ status: done
 
 Hosts coordinate first-admin setup differently. An operator using a trusted local CLI should be able to prepare the first Super Admin through one shared AccessControl operation, without an existing application login. The result is a pending account, not an active session or proof that an invitation arrived.
 
-Use the approved [bootstrap baseline](../starter-api-and-adapters.md#bootstrap-reviewer-walkthrough) and [Permission matrix](../permission-matrix.md#v1-cli-and-mcp-exposure). The once-per-installation decision supersedes the EPIC’s earlier allowance to bootstrap again after the original Super Admin is gone.
+Use the approved [bootstrap baseline](../../starter-api-and-adapters.md#bootstrap-reviewer-walkthrough) and [Permission matrix](../../permission-matrix.md#v1-cli-and-mcp-exposure). The once-per-installation decision supersedes the EPIC’s earlier allowance to bootstrap again after the original Super Admin is gone.
 
 ## Requirements
 
 1. **Trusted local entry.** The host exposes `access:bootstrap:admin` through its native CLI, validates operator input, and dispatches the void `BootstrapSuperAdmin` Command. The host enforces local admission without an application login or Permission grant. `SystemId` is attribution, not authority. Do not expose bootstrap through HTTP, MCP, or general remote dispatch. AccessControl validates typed inputs and business state.
 2. **One durable outcome.** AccessControl owns the operation; the host owns native wiring and PostgreSQL persistence. Hold the eligibility guard through commit. Refuse if bootstrap is already committed, a Super Admin or pending bootstrap exists, or eligibility cannot be established. Commit the pending User, `ROLE_USER` and `ROLE_SUPER_ADMIN` memberships, activation grant, and required bootstrap evidence in one transaction. Create only missing managed definitions needed for those Roles. Refuse catalog conflicts without writes; reconcile them separately through managed sync. Required bootstrap evidence is not optional audit. A committed attempt permanently closes bootstrap, even if delivery or activation fails or the original Super Admin is gone.
 3. **Safe delivery and recovery.** External delivery follows commit, never rollback. A confirmed rollback permits a rerun. If the commit result is uncertain, exit nonzero, give the original `UserId`, and warn that the write may have committed. Use `GetUserById` and `FindInvitationDeliveryStatus` through the QueryBus to inspect current state, not as a historical receipt or proof of rollback. Bind bootstrap retry or resend to the exact pending invitation. After recorded permanent delivery failure, permit replacement before expiry under the approved rules: revoke the predecessor and keep the same User, address, and Roles. Do not print credentials or claim mail arrived.
-4. **Qualify before cutover.** Settle and document the package’s public command, outcome, failure, persistence, and recovery promises under [ADR 0012](../adr/0012-v1-compatibility-contract.md). Qualify Symfony first with native CLI wiring and real PostgreSQL. Plan separately owned adoption for Slim, Laravel, Yii, CodeIgniter, and Fight Agent OS, coordinating Slim and Agent OS in this slice. Their guidance already records the atomic replacement; runtime adoption is separate. Keep current operator procedures until each owner verifies parity, moves remaining callers, and updates its runbook. Package inclusion and Symfony qualification are required for the initial v1 tag; full downstream rollout is not.
+4. **Qualify before cutover.** Settle and document the package’s public command, outcome, failure, persistence, and recovery promises under [ADR 0012](../../adr/0012-v1-compatibility-contract.md). Qualify Symfony first with native CLI wiring and real PostgreSQL. Plan separately owned adoption for Slim, Laravel, Yii, CodeIgniter, and Fight Agent OS, coordinating Slim and Agent OS in this slice. Their guidance already records the atomic replacement; runtime adoption is separate. Keep current operator procedures until each owner verifies parity, moves remaining callers, and updates its runbook. Package inclusion and Symfony qualification are required for the initial v1 tag; full downstream rollout is not.
 
 ## Exclusions
 
@@ -26,7 +26,7 @@ No redesign of ordinary invitations, later Super Admin appointment, or recovery 
 
 ## Host Adoption Handoffs
 
-[TASK-00266](../tasks/00266-TASK.md) records the accepted package candidate. Implement with Common v2.0.0 and AccessControl v0.13.0. Each host owns its implementation and tests. Start in Symfony without requiring a separate report for other hosts.
+[TASK-00266](../../tasks/archive/00266-TASK.md) records the accepted package candidate. Implement with Common v2.0.0 and AccessControl v0.13.0. Each host owns its implementation and tests. Start in Symfony without requiring a separate report for other hosts.
 
 | Host | Prerequisite | Adoption outcome |
 | --- | --- | --- |
@@ -41,9 +41,7 @@ Each host verifies its native command on PostgreSQL. Independent Review checks t
 
 ## Child Tasks
 
-| Order | TASK ID | Title | Status |
-| --- | --- | --- | --- |
-| 2 | [TASK-00266](../tasks/00266-TASK.md) | Ship atomic BootstrapSuperAdmin in AccessControl | done |
+No Tasks recorded.
 ## Acceptance Evidence
 
 - [x] Package checks show the full committed state, refusal without writes on ineligible or conflicting state, full rollback on a write failure, and delivery only after commit.

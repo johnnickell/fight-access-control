@@ -21,7 +21,7 @@ An authorized inviter can issue an ordinary invitation, check delivery, and reco
 
 [TASK-00403](../tasks/00403-TASK.md) adds the bounded pending ordinary invitation list under the Super Admin `MANAGE_USER_INVITATIONS` scope. It does not widen exact-record delivery authority. The list is the authoritative refetch for the directory Mercure view.
 
-Bootstrap cutover and self-registration are separate. Keep the [local-only bootstrap recovery rules](00066-TICKET.md) distinct from ordinary invitation administration. No release, deployment, stored authority migration, or MySQL data work is included.
+Bootstrap cutover and self-registration are separate. Keep the [local-only bootstrap recovery rules](archive/00066-TICKET.md) distinct from ordinary invitation administration. No release, deployment, stored authority migration, or MySQL data work is included.
 
 ## Child Tasks
 
