@@ -63,6 +63,32 @@ Land completes eligible owned local Git/Docker/storage retirement with preserved
 identity/all-consumer qualification and verified absence/preservation; unknown/shared/durable resources hold.
 No force/prune, shared shutdown, suppressed cleanup errors or guessed success.
 
+## Downstream adoption
+
+For each operation linked here, put the adoption record in its owning AccessControl TICKET. Use the
+[approved starter baseline](starter-api-and-adapters.md) and cover **Slim, Symfony, Laravel, Yii, CodeIgniter,
+Fight Agent OS, and EventCatalog**. For each target, cite the inspected revision and evidence for a real gap,
+qualified reuse, or intentional N/A with a reason. Missing evidence is a hold, not N/A. Open downstream work
+only for real gaps; link existing implementations and checks instead of opening sign-off TASKs.
+
+1. **Keep behavior at its owner.** AccessControl owns shared Domain and Application behavior; React Foundation
+   owns reusable UI. Hosts own native routing, admission, configuration and integration, not copies of shared
+   use cases. Keep adapters thin: use shared validation, dispatch directly to the documented CommandBus or
+   QueryBus (or the supported synchronous boundary), and compose shared schemas into the host’s OpenAPI where
+   HTTP applies. In EventCatalog reuse existing actors, entities, relations, messages, rules and flows; add only
+   missing definitions and document the shipped operation rather than duplicating the domain.
+2. **Gate readiness on the dependency.** Name the compatible AccessControl package release and any other required
+   shared release in the handoff, with evidence that the host can install and compose it. If the required release
+   is not available or compatibility is unproved, leave adoption blocked and name the prerequisite. An open
+   package PR, a planning PR or passing package tests alone do not establish host readiness.
+3. **Publish and account for adoption.** Keep each downstream planning record with its owning repository. Use an
+   isolated, owned checkout and checks proportional to the diff; for planning only, check the records, views,
+   links and whitespace without an application build. Publish a verified ready PR, then retire only the eligible
+   owned checkout under its delivery rules. Link the exact downstream records, PRs and evidence in the AccessControl
+   TICKET. Do not close the adoption item while targets, release prerequisites or required evidence are unresolved;
+   an open planning PR is not proof of adoption. After adoption, run `$compare` across the six hosts for the operation
+   and link the findings in the TICKET before closeout.
+
 ## Directory Structure
 
     planning/
