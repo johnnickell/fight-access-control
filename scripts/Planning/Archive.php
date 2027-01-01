@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Fight\AccessControl\Tooling\Planning;
 
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
 
 final readonly class Archive
@@ -39,6 +42,16 @@ final readonly class Archive
                     throw new RuntimeException('archive paths must not cross symbolic links');
                 }
             }
+
+            if ($apply) {
+                $links = $this->linkChanges($moves);
+                $views = $this->projectedChanges($moves, $links);
+                $changes = $views + $links;
+                $this->requireStablePlanningLinks($moves, $changes);
+                if ($views !== [] && $this->projectedChanges($moves, $changes) !== []) {
+                    throw new RuntimeException('generated planning files would remain stale');
+                }
+            }
         } catch (RuntimeException $runtimeException) {
             if ($pathsOnly) {
                 return 0; // Dispatch as read-only to report the original refusal.
@@ -55,10 +68,7 @@ final readonly class Archive
 
         if ($pathsOnly) {
             if ($apply) {
-                $links = $this->linkChanges($moves);
-                $snapshot = new PlanningSnapshot($moves, $links);
-                $views = new Portfolio($this->root, $snapshot)->writeChanges();
-                WritePaths::emit($this->root, $links + $views, $moves);
+                WritePaths::emit($this->root, $changes, $moves);
             }
 
             return 0;
@@ -77,7 +87,6 @@ final readonly class Archive
             return 0;
         }
 
-        $links = $this->linkChanges($moves);
         foreach ($moves as $source => $destination) {
             Files::mkdir(dirname($destination));
             if (!@rename($source, $destination)) {
@@ -231,6 +240,43 @@ final readonly class Archive
         }
 
         return $moves;
+    }
+
+    private function projectedChanges(array $moves, array $changes): array
+    {
+        $snapshot = new PlanningSnapshot($moves, $changes);
+        $projection = new Portfolio($this->root, $snapshot)->project();
+        if ($projection['errors'] !== []) {
+            throw new RuntimeException(implode('; ', $projection['errors']));
+        }
+
+        return $projection['changes'];
+    }
+
+    private function requireStablePlanningLinks(array $moves, array $changes): void
+    {
+        foreach (array_keys($changes) as $path) {
+            if (is_link($path) || Files::resolve($path) !== $path) {
+                $label = Files::relative($this->root, $path);
+                throw new RuntimeException("archive write paths must not cross symbolic links: $label");
+            }
+        }
+
+        $entries = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($this->planning, FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($entries as $entry) {
+            if (!$entry->isLink()) {
+                continue;
+            }
+
+            $target = $entry->getRealPath();
+            // shortcut: refuse unresolved planning aliases; model them only if archives need to allow them.
+            if ($target === false || isset($moves[$target]) || isset($changes[$target])) {
+                $path = Files::relative($this->root, $entry->getPathname());
+                throw new RuntimeException("archive changes would affect a planning symbolic link: $path");
+            }
+        }
     }
 
     private function linkChanges(array $moves): array

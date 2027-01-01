@@ -19,9 +19,7 @@ RUN apt-get update \
 
 FROM php:8.5.14-cli
 
-COPY --from=git-build /opt/git/usr/local/ /usr/local/
-
-COPY --from=composer:2.8.12 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2.11.4 /usr/bin/composer /usr/local/bin/composer
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl libexpat1 libpcre2-8-0 openssh-client perl zlib1g libicu-dev unzip \
@@ -30,6 +28,9 @@ RUN apt-get update \
     && docker-php-ext-enable xdebug \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Reuse the PHP extension layer when only the patched Git build changes.
+COPY --from=git-build /opt/git/usr/local/ /usr/local/
 
 WORKDIR /app
 

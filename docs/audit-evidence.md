@@ -184,8 +184,9 @@ backfill history. External delivery effects, separately committed claims and ord
 their own truthful outcomes. Agent provision/rotation alone retain their existing confirmed-commit publication policy;
 void Commands do not return or reconstruct publication warnings.
 
-Audit is an **optional nullable repository dependency**. Omitting it or passing `null` intentionally disables audit
-for that owner; no enable flag or no-op repository is required. In `RequestEmailChangeHandler` and
+For owners with **optional audit**, omitting the nullable repository or passing `null` intentionally disables audit;
+no enable flag or no-op repository is required. [Ordinary invitation](user-lifecycle-contracts.md#ordinary-invitation-composition)
+requires audit and records the baseline assignment in the same initial User outcome. In `RequestEmailChangeHandler` and
 `EmailChangeConfirmation`, `?AuditEvidenceRepository $auditEvidenceRepository = null` comes immediately before the
 final `?EmailChangeTransitionParticipant $emailChangeTransitionParticipant = null` argument. The two dependencies are
 independent: to configure participation without audit, pass `null` in the audit slot or use the named
@@ -196,7 +197,7 @@ Enabled evidence needs provenance before its first required mutation, while pure
 gains no new audit-only actor obligation. TASK-00122 defines optional audit; TICKET-00044 through TICKET-00047 own
 optional constructor wiring, family admission and expanded outcomes. TASK-00123 implemented this composition for
 InvitePendingUser, RegisterUser, CorrectPendingInvitation, RecoverPendingRegistration, EnableUser, DisableUser,
-DeleteUser and RestoreUser. Their final
+DeleteUser and RestoreUser. Except for `InvitePendingUser`, which now requires audit, their final
 `?AuditEvidenceRepository $auditEvidenceRepository = null` argument may be omitted or explicitly null; no evidence
 or evidence identity is constructed in that composition. All existing business-required actors remain required;
 public registration deliberately establishes AnonymousId only for enabled evidence. No new audit-only actor input

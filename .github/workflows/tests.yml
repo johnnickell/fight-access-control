@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main, develop, 'release/*']
 
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: PHP ${{ matrix.php }}
@@ -16,8 +23,19 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: scope
+        uses: ./.github/actions/check-scope
+
+      - name: Validate planning
+        if: steps.scope.outputs.planning == 'true'
+        run: ./bin/planning-check
 
       - name: Setup PHP
+        if: steps.scope.outputs.package == 'true'
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -26,16 +44,17 @@ jobs:
           ini-values: zend.assertions=1
 
       - name: Verify installed PHP meets the build floor
+        if: steps.scope.outputs.package == 'true'
         shell: bash
         run: |
           php --version
-          source bin/.planning-runtime
-          if ! host_tooling_php_available; then
+          if ! php -n -r 'exit(PHP_VERSION_ID >= 80514 && preg_match("/^8\\.5\\.[1-9][0-9]*$/D", PHP_VERSION) ? 0 : 1);'; then
             echo 'Require stable PHP 8.5.14 or newer on the supported 8.5 build line.' >&2
             exit 1
           fi
 
       - name: Cache Composer packages
+        if: steps.scope.outputs.package == 'true'
         uses: actions/cache@v4
         with:
           path: vendor
@@ -43,7 +62,9 @@ jobs:
           restore-keys: ${{ runner.os }}-php-${{ matrix.php }}-
 
       - name: Resolve latest-compatible dependencies
+        if: steps.scope.outputs.package == 'true'
         run: composer update --no-interaction --no-progress --prefer-dist
 
       - name: Run shared quality gate
-        run: ./bin/quality
+        if: steps.scope.outputs.package == 'true'
+        run: ./bin/quality --planning-checked

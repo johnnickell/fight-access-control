@@ -22,6 +22,32 @@ if (!$this->uniqueEmailSpecification->isSatisfiedBy($emailAddress)) {
 
 Prefer capability interfaces and dependency injection for testable business coordination. Apply SOLID to concrete responsibilities: cohesive reasons to change, substitutable contract behavior, interfaces limited to consumer needs, and dependencies pointing inward. Add abstractions for demonstrated variation or boundaries, not speculative extensibility. Fowler-style refactoring should reduce duplication and misplaced knowledge while preserving behavior; principle names alone are not review findings.
 
+### Starter integration
+
+Treat AccessControl as a black box. The HTTP Action, MCP tool or Console command validates input
+and dispatches a typed Command or Query directly through the injected bus. Keep sensitive input
+synchronous. Pass safe results and useful errors to the Responder or native output.
+
+**AccessControl decides what must commit together. The starter implements the transaction.**
+A starter owns no AccessControl business rules, even when it is the only consumer.
+
+- Check caller permission and target scope before dispatch. An ordinary admitted request may finish
+  after revocation. Check each new request or worker action afresh. Do not recheck or lock caller
+  permissions inside the transaction.
+- AccessControl owns eligibility, write ordering, required audit and recovery. For an ordinary
+  invitation resend, the use case must check the invitation origin and current delivery ID at write
+  time. Keep those decisions out of starter callbacks, middleware and entry points.
+- The host wires configuration, middleware, service adapters and repositories. Persistence adapters
+  implement the locks and conditional writes the use case requires.
+
+Remove duplicate checks and forwarding services. Existing code and tests alone do not establish a
+requirement. If the package falls short, identify the approved behavior and owning AccessControl
+use case. Do not add a compatibility layer. Flag any public contract change for a decision.
+
+Return complete Views and write outcomes so starters need no per-item lookups or inference from audit rows.
+See [request-time authorization](../../../planning/adr/0010-permission-eligibility-and-caller-authorization.md#approved-amendment-request-time-authorization)
+and the [starter baseline](../../../planning/starter-api-and-adapters.md).
+
 ## AccessControl placement and dependency rules
 
 Apply this section when placing or moving a type, selecting an inward dependency, or reviewing a namespace.

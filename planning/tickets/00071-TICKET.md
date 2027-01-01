@@ -1,11 +1,11 @@
 ---
 id: TICKET-00071
 epic: EPIC-00022
-title: Qualify the Users directory and account lifecycle administration
+title: The Users directory and account lifecycle administration
 status: needs-triage
 ---
 
-# Qualify the Users directory and account lifecycle administration
+# The Users directory and account lifecycle administration
 
 ## Outcome
 
@@ -26,9 +26,9 @@ Planned TASK priorities 37–42: list Users; read a User; enable; disable; delet
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 37 | [TASK-00300](../tasks/00300-TASK.md) | Qualify and align listing Users | needs-triage |
-| 38 | [TASK-00301](../tasks/00301-TASK.md) | Qualify and align reading one User administratively | needs-triage |
-| 39 | [TASK-00302](../tasks/00302-TASK.md) | Qualify and align enabling a User | needs-triage |
-| 40 | [TASK-00303](../tasks/00303-TASK.md) | Qualify and align disabling a User | needs-triage |
-| 41 | [TASK-00304](../tasks/00304-TASK.md) | Qualify and align deleting a User | needs-triage |
-| 42 | [TASK-00305](../tasks/00305-TASK.md) | Qualify and align restoring a User | needs-triage |
+| 37 | [TASK-00300](../tasks/00300-TASK.md) | Listing Users | needs-triage |
+| 38 | [TASK-00301](../tasks/00301-TASK.md) | Reading one User administratively | needs-triage |
+| 39 | [TASK-00302](../tasks/00302-TASK.md) | Enabling a User | needs-triage |
+| 40 | [TASK-00303](../tasks/00303-TASK.md) | Disabling a User | needs-triage |
+| 41 | [TASK-00304](../tasks/00304-TASK.md) | Deleting a User | needs-triage |
+| 42 | [TASK-00305](../tasks/00305-TASK.md) | Restoring a User | needs-triage |

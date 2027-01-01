@@ -1,11 +1,11 @@
 ---
 id: TICKET-00075
 epic: EPIC-00022
-title: Qualify Feature administration, deployment and admission
+title: Feature administration, deployment and admission
 status: needs-triage
 ---
 
-# Qualify Feature administration, deployment and admission
+# Feature administration, deployment and admission
 
 ## Outcome
 
@@ -27,12 +27,12 @@ TASK priorities 81–89: list, read and create Features; change status; change P
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 81 | [TASK-00355](../tasks/00355-TASK.md) | Qualify and align listing Features | needs-triage |
-| 82 | [TASK-00356](../tasks/00356-TASK.md) | Qualify and align reading one Feature | needs-triage |
-| 83 | [TASK-00357](../tasks/00357-TASK.md) | Qualify and align creating a Feature | needs-triage |
-| 84 | [TASK-00358](../tasks/00358-TASK.md) | Qualify and align changing Feature status | needs-triage |
-| 85 | [TASK-00359](../tasks/00359-TASK.md) | Qualify and align changing a Feature's Permission binding | needs-triage |
-| 86 | [TASK-00360](../tasks/00360-TASK.md) | Qualify and align deleting a Feature | needs-triage |
-| 87 | [TASK-00361](../tasks/00361-TASK.md) | Qualify and align provisioning declared Features | needs-triage |
-| 88 | [TASK-00362](../tasks/00362-TASK.md) | Qualify and align validating a Feature deployment candidate | needs-triage |
-| 89 | [TASK-00363](../tasks/00363-TASK.md) | Qualify and align enforcing Feature availability | needs-triage |
+| 81 | [TASK-00355](../tasks/00355-TASK.md) | Listing Features | needs-triage |
+| 82 | [TASK-00356](../tasks/00356-TASK.md) | Reading one Feature | needs-triage |
+| 83 | [TASK-00357](../tasks/00357-TASK.md) | Creating a Feature | needs-triage |
+| 84 | [TASK-00358](../tasks/00358-TASK.md) | Changing Feature status | needs-triage |
+| 85 | [TASK-00359](../tasks/00359-TASK.md) | Changing a Feature's Permission binding | needs-triage |
+| 86 | [TASK-00360](../tasks/00360-TASK.md) | Deleting a Feature | needs-triage |
+| 87 | [TASK-00361](../tasks/00361-TASK.md) | Provisioning declared Features | needs-triage |
+| 88 | [TASK-00362](../tasks/00362-TASK.md) | Validating a Feature deployment candidate | needs-triage |
+| 89 | [TASK-00363](../tasks/00363-TASK.md) | Enforcing Feature availability | needs-triage |

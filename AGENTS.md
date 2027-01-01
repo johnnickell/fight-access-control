@@ -2,11 +2,8 @@
 
 ## Work routing
 
-For “What's next?”, `next`, `/skill:next` or an unqualified `/ask-matt`, start at the
-[Board](planning/tasks/BOARD.md). Honor a narrower selection; otherwise surface the current human decision and
-active work before choosing the first executable ready TASK. Follow [lightweight routing](planning/CONVENTIONS.md#lightweight-work-routing)
-and use the [Wayfinder index](planning/wayfinder/README.md) for map frontiers. Recommend the [next stage](planning/CONVENTIONS.md#workflow-continuations)
-and stop. Do not dispatch work, change files or check historical PRs from navigation.
+For “what’s next?”, follow [work routing](planning/CONVENTIONS.md#lightweight-work-routing)
+and the [Board](planning/tasks/BOARD.md). Recommend one next step and stop.
 
 ## Begin work
 
@@ -27,6 +24,9 @@ Use the rules for the work at hand, not a full project orientation:
 Fresh Build or Work defaults to a registered isolated checkout. Honor an explicit checkout; resume the exact
 existing run. Do not fall back to main. [Delivery](docs/engineering/standards/Delivery.md#worktree-and-resource-ownership)
 owns selection, conflict checks and resource evidence.
+
+Use the [shared lifecycle and check selector](docs/engineering/LOCAL_TOOLING.md) for managed TASKs.
+Keep existing allocations and interrupted work on their owning installation.
 
 Use focused checks while iterating. Bugs start with a failing regression. Apply the local gate and reuse policy
 in Testing; report warnings and incomplete evidence. Keep requirements in planning and private run evidence in

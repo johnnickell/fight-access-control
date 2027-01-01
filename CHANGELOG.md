@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-01
+
+Prepared on this date (UTC); see the [release overview](docs/release-0.14.0.md).
+
+### Breaking changes
+
+- [Ordinary invitation composition](docs/user-lifecycle-contracts.md#ordinary-invitation-composition) now requires
+  `AuditEvidenceRepository`, `ManagedPolicy`, and `RoleRepository` in `InvitePendingUserHandler`. The invitation
+  commits only the configured managed `ROLE_USER` assignment with the pending User, activation grant, queued
+  delivery and audit. `USER_INVITED` evidence now requires initial assignment revision `1`; previous revision-`0`
+  evidence is outside the current contract. Command and Event payloads are unchanged.
+- [First Super Admin bootstrap eligibility](docs/super-admin-bootstrap.md#hold-one-authoritative-transaction)
+  must use the authoritative User store under the installation guard. Any existing User blocks bootstrap,
+  not just a Super Admin. An empty store does not override a permanent record, pending bootstrap, restore
+  block, or unknown installation state. This is an adapter contract change, not a new eligibility enum or payload.
+
 ## [0.13.0] - 2026-12-20
 
 Prepared on this date (UTC); see the [release overview](docs/release-0.13.0.md).
@@ -861,7 +877,8 @@ records the requirements for that release, not the current upgrade policy.
   tooling, and exact production-statement coverage.
 - Repository-local product, security, architecture, contribution, and Git Flow authority under the MIT License.
 
-[Unreleased]: https://github.com/johnnickell/fight-access-control/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/johnnickell/fight-access-control/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/johnnickell/fight-access-control/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/johnnickell/fight-access-control/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/johnnickell/fight-access-control/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/johnnickell/fight-access-control/compare/v0.11.0...v0.11.1

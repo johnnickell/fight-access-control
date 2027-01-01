@@ -1,0 +1,55 @@
+name: Select AccessControl checks
+description: Use the shared verifier on the GitHub candidate before preparing application tools
+outputs:
+  planning:
+    description: Whether planning validation is selected
+    value: ${{ steps.scope.outputs.planning }}
+  package:
+    description: Whether the package lane is selected
+    value: ${{ steps.scope.outputs.package }}
+runs:
+  using: composite
+  steps:
+    - name: Install qualified Fight tooling
+      uses: johnnickell/fight-agent-os/.github/actions/setup-fight-tooling@bbdded6ab15ce83e05d46fd991ff2db0378a72cc
+      with:
+        api: '1'
+        capabilities: verification-selection
+        kit: >-
+          {"tag":"tooling-pilot-acccd92","commit":"acccd921c871eff302fa0afadd72c5264aee2aa4","manifest_sha256":"079a88d487d5f493a2ad16797104335e4b316207d99ec35201c60568c52525dc"}
+
+    - name: Select checks for exact candidate
+      id: scope
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      run: |
+        set -euo pipefail
+        if [[ $(git rev-parse HEAD) != "$GITHUB_SHA" ]]; then
+          echo 'Checked-out commit differs from the workflow candidate.' >&2
+          exit 1
+        fi
+        unknown=0000000000000000000000000000000000000000
+        case $GITHUB_EVENT_NAME in
+          pull_request)
+            parents=$(git --no-replace-objects rev-list --parents -n 1 "$GITHUB_SHA")
+            read -r merge first second extra <<< "$parents"
+            # GitHub can advance the merge base after recording the event payload.
+            if [[ $merge != "$GITHUB_SHA" || -z $first || -z $second || $second != "$PR_HEAD" || -n $extra ]] ||
+               ! git --no-replace-objects merge-base --is-ancestor "$BASE" "$first"; then
+              echo 'Pull request merge candidate does not match the event base and head.' >&2
+              exit 1
+            fi
+            BASE=$first
+            ;;
+          push)
+            if ! git --no-replace-objects merge-base --is-ancestor "$BASE" "$GITHUB_SHA"; then BASE=$unknown; fi
+            ;;
+          *) exit 1 ;;
+        esac
+        scope=$(./bin/.managed-php verification-selection scripts/verification_scope.php "$BASE" "$GITHUB_SHA")
+        printf '%s\n' "$scope"
+        planning=$(jq -er '.passes.planning.selected | booleans | tostring' <<< "$scope")
+        package=$(jq -er '.passes.package.selected | booleans | tostring' <<< "$scope")
+        printf 'planning=%s\npackage=%s\n' "$planning" "$package" >> "$GITHUB_OUTPUT"

@@ -2,42 +2,10 @@
 
 ## Lightweight work routing
 
-For “What's next?”, `next`, `/skill:next`, or an unqualified `/ask-matt`, use the routing entry in root AGENTS.md.
-Honor an explicit narrower user selection; otherwise preserve Board priority.
-This read-only path precedes general orientation; full implementation, review, QA and delivery requirements
-still apply when the selected workflow is invoked.
-
-1. Run the documented read-only planning validator once when available. Failure stops selection with the
-   actual error and planning-owner handoff; do not refresh views. Without a validator, disclose that limitation
-   and check selected record metadata against the authored Board; do not claim generated freshness.
-2. Read only the Board's current human decision, active work, and (if no active work) first ready entry.
-   Use local section names and authoritative order. Return all active TASKs, not a new winner. Inspect selected
-   TASK metadata and its current handoff, plus blocker metadata only as needed. An unresolved contradiction
-   is a named input gap, not permission to audit every record or infer acceptance from `done`.
-3. Read the Wayfinder index's map-status/frontier inventory. Closed or decision-complete maps need no historical
-   reread. For active/open maps, read only current frontier and decision/dependency status or explicit external
-   prerequisite evidence needed for availability. Unknown state or an absent frontier needs its owner's input.
-   Multiple available maps remain independent choices; no global priority is implied.
-4. Use the Board/Roadmap's current planning handoff for unfinished decomposition, including closed maps.
-   Verify the named phase in the owning record's current progress/approval section. Map closure, parent status
-   and child counts do not prove complete decomposition. If the handoff is missing or contradictory, report
-   the missing phase/owner; do not reconstruct it by reading every closed map and descendant.
-5. Read canonical review/QA identity and disposition only when they change the selected route. Unresolved
-   identity is an evidence handoff, never acceptance. Confirm a suggested skill from supplied capability
-   metadata/bindings; load its full instructions and references when invoked, not merely to recommend it.
-
-Prefer heading searches and bounded section reads. Aim to retrieve no more than about 24,000 characters
-of routing evidence unless the user requests a deeper audit. If a fact cannot be verified within that budget,
-report it as unverified in this pass; ask for a human decision only when one is actually missing. Do not read
-append-only task histories, other worktrees' entire tasks, general architecture,
-or all receiving skills to produce a recommendation. Return TASK, WAYFINDER, and relevant PLANNING/HUMAN INPUT;
-stop without invoking a workflow or changing files. Missing indexes are reported, not fabricated.
-
-During authorized planning updates, keep current Board/Roadmap handoffs source-linked and concise: target,
-phase, pending decision/owner. Keep Wayfinder inventory/frontier pointers current. These are navigation aids,
-not another backlog or proof of delivery. Preserve generated sections and all historical decisions.
-
-Routing sources: [TASK Board](tasks/BOARD.md), [Wayfinder inventory](wayfinder/README.md), [Roadmap](ROADMAP.md).
+For “what’s next?”, run `./bin/planning-check` once and read the [Board](tasks/BOARD.md).
+Report human decisions and active work first. Otherwise recommend the first authorized, unblocked
+ready TASK in Board order. If none qualifies, identify the first hold and what clears it.
+Open only the records needed to explain the choice. A recommendation does not start work.
 
 ## Workflow continuations
 
@@ -48,7 +16,7 @@ explicit-only skills; load the owning instructions when invoked.
 
 | Established state | Recommend and stop |
 | --- | --- |
-| Unimplemented approved work, ongoing implementation or confirmed implementation/QA defects | `/skill:build TASK-NNNNN`; preserve the selected checkout, ledger and consumed revision allowance |
+| Unimplemented approved work, ongoing implementation or confirmed implementation/QA defects | `/skill:build TASK-NNNNN`; preserve the selected checkout, matching evidence and explicit operator limits |
 | Explicit implementation-only request | `/skill:work TASK-NNNNN` |
 | Committed implementation with required verification, awaiting independent acceptance | `/skill:review TASK-NNNNN` in a fresh independent session |
 | Current acceptance, but QA or its applicability unresolved | `/skill:qa TASK-NNNNN` in a fresh independent session, including non-UI instructions |
@@ -62,8 +30,8 @@ explicit-only skills; load the owning instructions when invoked.
 Stage handoffs remain narrower than default navigation: Work hands committed changes to independent Review;
 Review implementation blockers and QA-confirmed defects hand canonical findings to Work, then fresh Review and
 affected QA. An active Build coordinator continues those delegated stages instead of stopping to ask for approvals
-already included in invocation. QA INCOMPLETE is evidence recovery, not speculative repair; QA FAIL does not reset
-the shared revision allowance. Preserve canonical reports and previous attempts on resume.
+already included in invocation. QA INCOMPLETE calls for the missing evidence.
+Respect explicit operator limits. Preserve canonical reports and previous attempts on resume.
 
 Finish each stage with outcome, subject, verification/limitations, durable evidence pointer and an explicit `Next:`
 command or concrete prerequisite. Do not replace a known continuation with generic `/skill:next`. Planning handoffs
@@ -94,6 +62,31 @@ Routing does not scan historical PRs or dispatch delivery.
 Land completes eligible owned local Git/Docker/storage retirement with preserved creation provenance, fresh
 identity/all-consumer qualification and verified absence/preservation; unknown/shared/durable resources hold.
 No force/prune, shared shutdown, suppressed cleanup errors or guessed success.
+
+## Downstream adoption
+
+Plan downstream adoption one AccessControl use case at a time. Use the
+[starter baseline](starter-api-and-adapters.md) and record the results in the owning AccessControl TICKET.
+
+1. **Inspect the seven targets.** Check `fight-agent-os`, `project-symfony`, `project-laravel`,
+   `project-codeigniter`, `project-slim`, `project-yii`, and the `fight-systems` EventCatalog. Cite each
+   inspected revision and record a real gap, existing coverage, or why the target is intentionally unaffected.
+   Reuse or update existing TASKs where possible. Create a TASK only for a real gap, not for sign-off alone.
+2. **Keep work at its owner.** AccessControl implements and tests shared business behavior. Hosts test their
+   integration: thin framework-native adapters, direct CommandBus or QueryBus dispatch (or the supported
+   synchronous boundary), shared validation and OpenAPI definitions where applicable, and removal of superseded
+   application orchestration. In EventCatalog extend the domain model and flows, reusing existing actors,
+   entities, relationships, Commands, Queries, Domain Events and business rules.
+3. **Separate planning from readiness.** Name the required AccessControl release or dependency. If the exact
+   version is not yet available, record what it must contain. Mark a downstream TASK `ready-for-agent` only
+   when its implementation prerequisites are met; a ready planning PR does not make adoption ready.
+4. **Finish the planning handoff before closing the AccessControl TASK.** In each owning repository, use an
+   isolated worktree; check planning records, links and whitespace; commit, push without force and open or
+   update a verified ready PR to `develop`. Retire each extra worktree after publication under its delivery
+   rules. Link the downstream TASKs and PRs, and record the other target dispositions, in the AccessControl
+   TICKET. Publication and cleanup must be complete; downstream implementation and merges remain independent.
+5. **Schedule the comparison.** Record a follow-up `$compare` in the TICKET across the six hosts once the use
+   case has been adopted. The comparison itself does not block AccessControl planning closeout.
 
 ## Directory Structure
 
@@ -169,32 +162,11 @@ parent for this exception.
 
 ## Offline planning toolchain
 
-`./bin/planning-check` and `./bin/archive-planning` use the first runtime that can run the requested mode in
-main or a linked worktree. This order also applies to `--write` and `--apply`:
-
-1. **Host PHP.** Use local `php -n` with your user permissions before contacting Docker. The minimum is stable
-   PHP 8.5.14 on the 8.5 line. PHP parses the arguments before checking support for the requested operation.
-   Help, syntax errors and archive refusals decided from arguments alone need no planning file reads, Git or
-   write access. If an apply needs record reads to decide eligibility, PHP checks for those read capabilities
-   first and reports any refusal before requiring Git or a writer. Preview also needs no Git or write access.
-2. **Running PHP service.** Reuse a compatible service only if its checkout label and source bind match this
-   checkout and a linked checkout has its Git common directory mounted read-only. If the linked checkout's Git
-   locator cannot resolve in the service, Git-backed commands try the prepared image instead. Reads can use a
-   read-only source bind. For a write, the PHP planner identifies the changes before mutation. You need write
-   access to those paths on the host and in the service under your user and group IDs. Unchanged Markdown and
-   views do not need write access.
-3. **Prepared image.** If neither qualifies, use disposable containers from the prepared local image with
-   networking disabled. The checkout and Git metadata start read-only, including when PHP plans a write. The
-   image mounts a linked checkout and its Git common directory at their host paths so relative and absolute
-   Git locators both resolve without changing metadata. Refresh binds only changed views writable. Archive
-   apply also binds changed link files and the directories needed to move the selected records. Other existing
-   files and subtrees in those directories stay read-only. A move can create new entries in its source and
-   destination directories; avoid concurrent edits during apply.
-   Prepare a missing or incompatible image explicitly with `./bin/up --build-only` from main.
-
-For planning validation, refresh and eligible archive applies, each runtime must be able to read Git metadata
-in the selected checkout before it starts the command. If Git can read the metadata but finds that `.runs` is
-not ignored, the planning command reports that validation error without falling back to another runtime.
+`./bin/planning-check` and `./bin/archive-planning` use the selected managed host PHP CLI in the current
+checkout, including for `--write` and `--apply`. Readable Git metadata is required for portfolio validation
+and eligible writes. Writes also require access to the changed files and directories as the invoking user;
+avoid concurrent edits. See [local check selection](../docs/engineering/LOCAL_TOOLING.md#select-and-run-checks)
+for the shared selector and tooling prerequisite. No package image is needed.
 
 The commands stay offline and do not build or pull images, start Compose, or install dependencies. They need
 neither Composer nor `vendor/`. Validation, preview, help and rejected arguments do not write. Once a command
@@ -204,35 +176,16 @@ In a prepared PHP environment, use `php -n scripts/planning_portfolio.php [--wri
 `php -n scripts/archive_planning.php` with the same archive arguments listed below. These commands use Git and
 local files; they never call Docker. The shared quality gate uses the direct PHP validator.
 
-Run `php -n scripts/qualify_planning_portfolio.php` in a prepared PHP environment to check Board next-action
-precedence against synthetic records without writing planning files. Qualify archive apply only in a disposable
-checkout without local work or a dependency tree; never apply an archive to live work just to test it.
+Use `./bin/planning-check` to verify the current Board against the records without writing planning files.
+Qualify archive apply only in a disposable checkout without local work or a dependency tree; never apply
+an archive to live work just to test it.
 
 ## Generated planning views
 
-Record frontmatter is canonical. The [Task Board](tasks/BOARD.md) is the only generated portfolio-wide
-TASK listing. The [Tasks README](tasks/README.md) is a navigation page, not a generated view. EPIC/TICKET
-indexes and child lists, as well as the Roadmap record-status projection, are also generated. Roadmap strategy
-is authored. After a planning-record edit, run
-`./bin/planning-check --write` to close eligible parents and regenerate the views. Then validate. If
-`./bin/build` is the applicable gate, its fresh planning phase supplies that validation; otherwise run
-`./bin/planning-check` directly.
-
-Both forms stay offline. Read-only validation checks IDs, parents, dependencies and cycles, local links,
-ignored run space and view freshness without writing completion metadata. On a stale-view failure, the check
-lists affected paths and the checked working tree's Git HEAD. In pull request CI, that can be a test merge
-commit rather than the branch tip.
-Integrate the intended base locally, regenerate the views, and review the diff before committing. Do not hand-edit
-generated rows or regenerate them in CI.
-
-The Board separates In Progress, Ready Frontier, Waiting, Needs Info, Human Action, Triage and Recently Done.
-Its rows use **Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR**. Parent and blocker links
-show real IDs; parent links also show titles.
-
-For next work, surface current human decisions and active work first, then the first executable ready TASK.
-Otherwise show the first `needs-info` or first `needs-triage` TASK in that order and say what is missing;
-neither is executable. If only dependency-blocked unfinished work remains, report waiting and its unmet blockers.
-Say there is no unfinished work only when all TASKs are terminal or the portfolio is empty.
+Edit the owning record. Run `./bin/planning-check --write` to refresh parents, indexes and the
+[Board](tasks/BOARD.md), then validate with `./bin/planning-check` or the fresh planning phase of the
+applicable `./bin/build`. The Board lists open TASKs by status and priority. Keep strategy in the [Roadmap](ROADMAP.md) and history in the archive.
+Archive only on request with `./bin/archive-planning`.
 
 ## Wayfinder
 

@@ -4,23 +4,19 @@ declare(strict_types=1);
 
 namespace Fight\AccessControl\Tooling\UnitCoverage;
 
+use Generator;
 use RuntimeException;
 
 final class Timing
 {
     public static function read(string $path, array $identities): array
     {
-        $contents = file_get_contents($path);
-        if ($contents === false || !mb_check_encoding($contents, 'UTF-8') || str_contains($contents, "\0")) {
-            throw new RuntimeException('Invalid PHPUnit TeamCity log');
-        }
-
         $counts = array_fill_keys(Enumeration::CATEGORIES, ['runnable' => 0, 'skipped' => 0, 'milliseconds' => 0]);
         $current = null;
         $seen = [];
         $ignored = false;
         $failures = 0;
-        foreach (explode("\n", $contents) as $line) {
+        foreach (self::lines($path) as $line) {
             if (preg_match('/\A##teamcity\[test(?:Started|Failed|Ignored|Finished)/', $line) !== 1) {
                 continue;
             }
@@ -92,6 +88,31 @@ final class Timing
         }
 
         return [$counts, $failures];
+    }
+
+    /** @return Generator<int, string> */
+    private static function lines(string $path): Generator
+    {
+        $stream = fopen($path, 'rb');
+        if ($stream === false) {
+            throw new RuntimeException('Invalid PHPUnit TeamCity log');
+        }
+
+        try {
+            while (($line = fgets($stream)) !== false) {
+                if (!mb_check_encoding($line, 'UTF-8') || str_contains($line, "\0")) {
+                    throw new RuntimeException('Invalid PHPUnit TeamCity log');
+                }
+
+                yield rtrim($line, "\n");
+            }
+
+            if (!feof($stream)) {
+                throw new RuntimeException('Could not read the complete PHPUnit TeamCity log');
+            }
+        } finally {
+            fclose($stream);
+        }
     }
 
     private static function start(array $fields, array $identities, array $seen): array

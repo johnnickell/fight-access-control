@@ -1,5 +1,4 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")/.."
-./bin/runtime up --worktree "$PWD" --build-only
-exec ./bin/runtime docker compose run --rm --no-deps -T php composer "$@"
+exec ./bin/exec composer "$@"

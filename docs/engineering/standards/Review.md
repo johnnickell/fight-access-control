@@ -13,7 +13,7 @@ A review of a rebased branch challenges the new base and effective diff, not jus
 Map every acceptance criterion to changed behavior, tests, and fresh evidence. Inspect the actual diff and trace applicable boundaries:
 
 - scope, exclusions, and truthful planning claims;
-- dependency direction and Domain/Application ownership (and Adapter ownership where applicable);
+- dependency direction and Domain/Application ownership (including [starter transaction ownership](Architecture.md#starter-integration) where applicable);
 - CQRS, validation, response mapping, and safe Views where changed;
 - authorization, secrets, sensitive data, and error paths;
 - success, rejection, failure, side effects, and transaction behavior where relevant;

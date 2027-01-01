@@ -8,7 +8,7 @@ The ten canonical standards below are copied into this checkout for self-contain
 
 | Standard | Source SHA-256 | Installed SHA-256 |
 | --- | --- | --- |
-| [Architecture](standards/Architecture.md) | `3937a128e280f93bb9eece8dea9f612f02a63fdd79bd0f7d63b41a167e190980` | `a9677ac7e44cc1a1119403e63e908c30c1a71ae43e581576750ded3ce0c4a38f` |
+| [Architecture](standards/Architecture.md) | `3937a128e280f93bb9eece8dea9f612f02a63fdd79bd0f7d63b41a167e190980` | `15736fc5d98c3987af8f55623db3682cbd322acf75e3d89f698cc334a6eb5778` |
 | [Delivery](standards/Delivery.md) | `f846b7dbb8977d7ef195cdbd339ce91a1632691a7664455ebdd2067de4ad925e` | `b6ed7e19d2064523b4c5e32630c45dedb04196ec7f828a022b544e790a8a4afa` |
 | [Frontend](standards/Frontend.md) | `236d9fae3bd94af3a22b6158953979be04c0c8e388f62d56461579d58e9eb8ec` | `236d9fae3bd94af3a22b6158953979be04c0c8e388f62d56461579d58e9eb8ec` |
 | [Governance](standards/Governance.md) | `b15f5ccc7804f0c3a7745aa0d7ba9f200c24f7652e81883217ae80aa7e37b81d` | `d9843d7aaae83a74d04d1e7a4f0aa4cd17654431b6cebca119ca09f72236bdc6` |
@@ -16,8 +16,8 @@ The ten canonical standards below are copied into this checkout for self-contain
 | [Naming](standards/Naming.md) | `783c67a53b62f9a1576a3a0c00a6438f1b6c40b0df84f268874689b715e74907` | `bf99eba3569eb7d0a3defc053bf209614fe41798715f29fbbbce262436f348dd` |
 | [PHP](standards/PHP.md) | `b102071e4939424796e4edc20d0b46373210634189c8f024038214e0e18cf623` | `8c948208cc882f1d14db436a954187fb63c58256dca6e31c68df56708d508a2b` |
 | [Planning](standards/Planning.md) | `616c8e3a793e200747a98b9b918ed921ac17708f4e08b0925a94bd04a79a1bd1` | `659a3436fb1e91a28ec35ab80c479cb18e237b58345f0bfad7eef821375be6f4` |
-| [Review](standards/Review.md) | `46b53d075a5cae328391eb57d645404c3fb55bc76aee461def94aa123f04ea35` | `912303e69da5731421566ba37632fc0a6ac5bfe8755710bf9a384e1a16928ee0` |
-| [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `ae3c10f1c9b64fd132ff8ec91e3dffb5fd356889baf34a451d72d90d527475ba` |
+| [Review](standards/Review.md) | `46b53d075a5cae328391eb57d645404c3fb55bc76aee461def94aa123f04ea35` | `5b7139dce3276ac26e25ff30601ca5e136ebbfc306e3ab119d363f323c7c2c63` |
+| [Testing](standards/Testing.md) | `fdab5a64ba92f406d63c28d48d6fdf800397c079c29932372746caf31f2c432f` | `da0cc24895270d25906d40992e53975194254d6978e30350767b9baa18a5260c` |
 
 ## Link transformations
 
@@ -28,6 +28,12 @@ The baseline AGENTS links were rewritten from `Standards/<name>.md` to `docs/eng
 This adoption does not certify all existing code against the baseline. Its compatibility scan and deferred cleanup are preserved in the ignored adoption handoff. The package boundary, container runtime, exact-coverage gate, and release-certification procedure remain project-specific bindings.
 
 ## Project deviations
+
+### Starter integration — 2026-12-26
+
+[Architecture](standards/Architecture.md#starter-integration) and [Review](standards/Review.md#challenge-acceptance)
+distinguish host persistence from AccessControl business rules, transaction boundaries and outcomes.
+Released contracts are unchanged.
 
 ### AccessControl domain glossary — TASK-00184
 
@@ -53,8 +59,16 @@ This adoption does not certify all existing code against the baseline. Its compa
   selections (including main only when explicitly selected) and resume the exact existing run. Never fall back to main.
 - **Scope:** AccessControl checkout selection only. Ownership checks and delivery authority are unchanged.
 - **Rationale:** Let approved work start without another checkout decision while protecting main and preserving run ownership.
-- **Approval/reference:** [TASK-00406](../../planning/tasks/00406-TASK.md) approves the local default. The installed
+- **Approval/reference:** [TASK-00406](../../planning/tasks/archive/00406-TASK.md) approves the local default. The installed
   Delivery digest identifies the local text; the source digest and adoption history still describe the baseline.
+
+### AccessControl standalone contributor proof — TASK-00264
+
+- **Rule and scope:** [Testing](standards/Testing.md#standalone-contributor-proof) defines proof for independent
+  contributor clones only. Managed TASKs still require `./bin/build` and native receipt evidence.
+- **Rationale and approval:** Preserve standalone contribution without private tooling or a managed fallback,
+  as approved in [TASK-00264](../../planning/tasks/00264-TASK.md). The
+  [single quality gate](../../planning/adr/0002-single-quality-gate.md#amendment--standalone-contributor-proof) is unchanged.
 
 ### AccessControl run layout
 

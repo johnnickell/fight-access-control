@@ -26,6 +26,6 @@ TASK priorities 109–111: native HTTP Permission admission; safe ordinary HTTP 
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 109 | [TASK-00385](../tasks/00385-TASK.md) | Qualify shared native HTTP Permission admission | needs-triage |
-| 110 | [TASK-00386](../tasks/00386-TASK.md) | Qualify shared safe HTTP error responses | needs-triage |
-| 111 | [TASK-00387](../tasks/00387-TASK.md) | Qualify browser-safe validation metadata | needs-triage |
+| 109 | [TASK-00385](../tasks/00385-TASK.md) | Shared native HTTP Permission admission | needs-triage |
+| 110 | [TASK-00386](../tasks/00386-TASK.md) | Shared safe HTTP error responses | needs-triage |
+| 111 | [TASK-00387](../tasks/00387-TASK.md) | Browser-safe validation metadata | needs-triage |

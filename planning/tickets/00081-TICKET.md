@@ -33,5 +33,5 @@ Independent Review checks host admission and attribution, one-use confirmation, 
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
-| 128 | [TASK-00404](../tasks/00404-TASK.md) | Qualify and align Super Admin initiation of a User email change | needs-triage |
-| 129 | [TASK-00405](../tasks/00405-TASK.md) | Qualify and align confirmation of an admin-initiated email change | needs-triage |
+| 128 | [TASK-00404](../tasks/00404-TASK.md) | Super Admin initiation of a User email change | needs-triage |
+| 129 | [TASK-00405](../tasks/00405-TASK.md) | Confirmation of an admin-initiated email change | needs-triage |

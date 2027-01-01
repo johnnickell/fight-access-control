@@ -1,6 +1,6 @@
 # v0.13.0 release and integration overview
 
-**Prepared on 2026-12-20 (UTC); not yet published.** This is a breaking pre-v1 minor after
+**Published on 2026-12-21 (UTC).** This is a breaking pre-v1 minor after
 [v0.12.0](release-0.12.0.md). The library still requires PHP 8.5+; the maintainer tooling now requires PHP 8.5.14
 or a later stable patch on the 8.5 line.
 
@@ -26,5 +26,9 @@ Package implementation checks used modeled persistence and delivery. They do not
 upgrade, native CLI admission, live PostgreSQL contention or lost commit acknowledgement. Before adopting bootstrap,
 verify those boundaries and exact-target recovery in your own host. No host upgrade, migration, or deployment is included.
 
-Independent release Review and QA, certification on the exact main merge, and signing and publication are separate
-stages. This overview records preparation, not completion of those stages.
+Independent Review and QA accepted the release candidate. The [release merge](https://github.com/johnnickell/fight-access-control/pull/390)
+was freshly certified at `af3d08573fd7f1e3c6347c667d1df8c0023b729f`. The signed tag,
+[immutable GitHub release](https://github.com/johnnickell/fight-access-control/releases/tag/v0.13.0) and its attestation
+were verified. [Packagist](https://packagist.org/packages/johnnickell/fight-access-control#v0.13.0) source and archive
+references match that commit. Consumer installation was not tested. The tagged overview preserves the preparation
+checkpoint.
