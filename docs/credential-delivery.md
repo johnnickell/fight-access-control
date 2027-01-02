@@ -190,6 +190,35 @@ ADR 0011 and qualify their actual shared connection, mapping, workers and provid
 scheduler, permission, consumer implementation or release is supplied. Synchronous `confirmEmail` optional auditing
 belongs solely to TASK-00127; this slice does not claim that journey complete.
 
+## Ordinary pending invitation status
+
+For the approved [exact invitation HTTP read](../planning/starter-api-and-adapters.md#api-route-decisions),
+register `FindPendingInvitationDeliveryStatusHandler` by `queryRegistration()`, with `UserRepository` and
+`ActivationGrantRepository`. After admission, fetch `FindPendingInvitationDeliveryStatus` with the exact route
+`UserId` (canonical query payload: `user_id`). No audit lookup, second Query, storage write or event is needed.
+This is a package Query and result, not a host route or response schema.
+
+The host authenticates the actual caller and checks the exact invitation scope plus current
+`MANAGE_INVITATION_DELIVERY`, **or** admits a human Super Admin through the permitted
+`MANAGE_USER_INVITATIONS` workflow. Both paths use the same scoped read. Neither grants `READ_USERS` or an
+invitation directory under this exact-record endpoint. Refuse unauthorized requests before dispatch; the trusted
+bus does not repeat admission. See the [Permission matrix](../planning/permission-matrix.md#human-accounts-sessions-roles-and-audit).
+
+The Query returns `CredentialDeliveryAbsent` for a missing User, a User no longer pending activation, or no
+matching current ordinary invitation. It requires the latest issued private-invitation grant, not bootstrap or
+self-registration, and the same canonical destination as the pending User. A wrong repository identity or
+inconsistent grant/delivery ownership or expiry is an internal fault, not absence. Storage faults propagate.
+
+`InvitationDeliveryStatusView` provides the original User ID, exact latest delivery ID, recorded delivery state
+and expiry without addresses, activation links, tokens or provider diagnostics. Delivery states such as delivered,
+permanently failed and expired are still visible while the invitation is pending and the grant remains issued.
+The read does not perform expiry, claim provider arrival, prove rollback, or authorize recovery. User and grant
+reads are advisory, not a locked snapshot; revalidate the exact generation and recovery conditions on each write.
+
+Keep using `FindInvitationDeliveryStatus` for trusted operational inspection, including the local bootstrap CLI
+and protected registration recovery. Its broader origin, bootstrap-marker and retained terminal-history behavior
+is unchanged. Trusted CLI lookup is not ordinary HTTP authority and does not widen bootstrap-only CLI writes.
+
 ## Explicit status and bounded discovery (Unreleased)
 
 `FindInvitationDeliveryStatus` returns `InvitationDeliveryStatusView|CredentialDeliveryAbsent`;

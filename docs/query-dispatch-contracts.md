@@ -32,7 +32,7 @@ wrapper, ignore or compatibility path is introduced. Dynamic external decoding s
 
 ## Exhaustive current bindings
 
-The candidate contains 22 Queries and 22 QueryHandlers, unchanged in count from planning. Operation-owned Queries
+The package contains 23 Queries and 23 QueryHandlers. Operation-owned Queries
 and handlers now live under `AgentCredentialOperation`, not `Agent`. The following path convention is exact:
 `src/Domain/AccessControl/<Owner>/Query/<Query>.php` and
 `src/Application/AccessControl/<Owner>/QueryHandler/<Query>Handler.php`. Every handler implements Common
@@ -66,6 +66,7 @@ Subscribers; their source qualification is separately owned. No upstream generic
 | ManagedPolicy | PreviewManagedPolicy | ManagedPolicyPlan | ManagedPolicyPlan |
 | RefreshSession | ListActiveSessions | ResultSet | ResultSet<SessionView> |
 | ActivationGrant | FindInvitationDeliveryStatus | InvitationDeliveryStatusView or CredentialDeliveryAbsent | same union |
+| ActivationGrant | FindPendingInvitationDeliveryStatus | InvitationDeliveryStatusView or CredentialDeliveryAbsent | same union |
 | CredentialDelivery | FindCredentialDeliveryStatus | CredentialDeliveryStatusView or CredentialDeliveryAbsent | same union |
 | CredentialDelivery | FindDueCredentialDeliveries | array | list<DueCredentialDelivery> |
 | CredentialDelivery | FindExpiredCredentialDeliveries | array | list<ExpiredCredentialDelivery> |
@@ -88,7 +89,7 @@ There are exactly two production QueryBus callers:
   list/element validation and current authorization/recovery behavior from TASK-00144; no second constructor or
   routing migration is performed here.
 
-The other 20 Query routes are public consumer composition points, not absent implementations of package Actions.
+The other 21 Query routes are public consumer composition points, not absent implementations of package Actions.
 The library has no central production handler registry. Consumers register `handler::queryRegistration()` with
 that handler in supported Common composition and retain their own grants/target scope/bootstrap ownership.
 `tests/Adapter/Query/QueryDispatchContractTest.php` explicitly registers and exercises **every row**, using real
@@ -103,7 +104,7 @@ Existing semantic proof remains required alongside that exhaustive dispatch matr
 | Six required Views | `tests/Adapter/Query/RequiredResourceQueryTest.php`, corresponding Application handler tests |
 | Six paged results | `tests/Application/AccessControl/{User,Role,Permission,Agent,Feature,RefreshSession}/QueryHandler/` |
 | Four operation reads | `tests/Application/AccessControl/AgentCredentialOperation/QueryHandler/AgentQueryContractTest.php` and `AgentMaintenanceQueryTest.php` |
-| Four credential reads | `tests/Application/AccessControl/CredentialDelivery/QueryHandler/CredentialQueryCompositionTest.php` and `CredentialQueryContractTest.php`, ActivationGrant handler tests |
+| Five credential reads | `tests/Application/AccessControl/CredentialDelivery/QueryHandler/CredentialQueryCompositionTest.php` and `CredentialQueryContractTest.php`, ActivationGrant handler tests |
 | Preparation and preview | `tests/Adapter/Query/PreparationPreviewQueryTest.php` and their Application handler tests |
 | Production callers | Agent profile Tool tests and Agent recovery/delivery/conformance tests |
 
@@ -127,8 +128,8 @@ particular concrete handler or enforce its registration declaration. The exhaust
 actual registrations, rather than claiming unsupported generic rejection. Native PHP rejects non-Query message
 payloads and non-handler registration; unconfigured routing throws rather than fabricating an empty result.
 The retained all-handler level-8 analysis checks incoming local payload use as well as exact results. Direct
-source convention validation inventories all 22 registration/annotation/extraction pairs in Work evidence; it is
-not a product PHPUnit test of source text. Existing required static fixtures and the real 22-binding matrix remain
+source convention validation inventories the original 22 registration/annotation/extraction pairs in Work evidence; it is
+not a product PHPUnit test of source text. Existing required static fixtures and the real 23-binding matrix remain
 the executable contract proof, rather than adding assertion-only probes or a second fixture framework. An added
 matrix scenario registers each handler alone and proves an unrelated Query cannot reach it through either bus.
 All six paged handlers additionally preserve a primary repository failure through both real bus compositions and

@@ -6,6 +6,9 @@ namespace Fight\Test\AccessControl\Adapter\Query;
 
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\ActivationGrant\QueryHandler\FindInvitationDeliveryStatusHandler;
+use Fight\AccessControl\Application\AccessControl\ActivationGrant\QueryHandler\{
+    FindPendingInvitationDeliveryStatusHandler
+};
 use Fight\AccessControl\Application\AccessControl\Agent\QueryHandler\GetAgentByIdHandler;
 use Fight\AccessControl\Application\AccessControl\Agent\QueryHandler\GetAgentProfileHandler;
 use Fight\AccessControl\Application\AccessControl\Agent\QueryHandler\ListAgentsHandler;
@@ -41,6 +44,7 @@ use Fight\AccessControl\Application\AccessControl\User\QueryHandler\GetUserByIdH
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\ListUsersHandler;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantRepository;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Query\FindInvitationDeliveryStatus;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Query\FindPendingInvitationDeliveryStatus;
 use Fight\AccessControl\Domain\AccessControl\Agent\Agent;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentCredentialId;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
@@ -116,6 +120,7 @@ use stdClass;
 use TypeError;
 
 #[CoversClass(FindInvitationDeliveryStatusHandler::class)]
+#[CoversClass(FindPendingInvitationDeliveryStatusHandler::class)]
 #[CoversClass(GetAgentByIdHandler::class)]
 #[CoversClass(GetAgentProfileHandler::class)]
 #[CoversClass(ListAgentsHandler::class)]
@@ -148,8 +153,8 @@ final class QueryDispatchContractTest extends TestCase
             'GetAgentById', 'GetAgentProfile', 'ListAgents', 'GetAgentOperation', 'ListDueAgentDeliveries',
             'ListAgentDeliveryMaintenance', 'CountAgentDeliveryKeyReferences', 'GetFeatureById', 'ListFeatures',
             'ValidateFeaturePreparation', 'PreviewManagedPolicy', 'ListActiveSessions',
-            'FindInvitationDeliveryStatus', 'FindCredentialDeliveryStatus', 'FindDueCredentialDeliveries',
-            'FindExpiredCredentialDeliveries'
+            'FindInvitationDeliveryStatus', 'FindPendingInvitationDeliveryStatus', 'FindCredentialDeliveryStatus',
+            'FindDueCredentialDeliveries', 'FindExpiredCredentialDeliveries'
             ] as $name
         ) {
             yield $name.'-routing' => [$name, false];
@@ -383,50 +388,53 @@ final class QueryDispatchContractTest extends TestCase
         $destination = $env->delivery->issuance->getDestination();
         $clock = $env->delivery->clock;
         $bindings = [
-            'GetUserById'                     => [new GetUserById($userId), new GetUserByIdHandler($users)],
-            'ListUsers'                       => [new ListUsers($pagination), new ListUsersHandler($users)],
-            'GetRoleById'                     => [new GetRoleById($role->getId()), new GetRoleByIdHandler($roles)],
-            'ListRoles'                       => [new ListRoles($pagination), new ListRolesHandler($roles)],
-            'GetPermissionById'               => [new GetPermissionById($permission->getId()),
+            'GetUserById'                         => [new GetUserById($userId), new GetUserByIdHandler($users)],
+            'ListUsers'                           => [new ListUsers($pagination), new ListUsersHandler($users)],
+            'GetRoleById'                         => [new GetRoleById($role->getId()), new GetRoleByIdHandler($roles)],
+            'ListRoles'                           => [new ListRoles($pagination), new ListRolesHandler($roles)],
+            'GetPermissionById'                   => [new GetPermissionById($permission->getId()),
                 new GetPermissionByIdHandler($permissions)],
-            'ListPermissions'                 => [new ListPermissions($pagination),
+            'ListPermissions'                     => [new ListPermissions($pagination),
                 new ListPermissionsHandler($permissions)],
-            'GetAgentById'                    => [new GetAgentById($agent->getId()),
+            'GetAgentById'                        => [new GetAgentById($agent->getId()),
                 new GetAgentByIdHandler($agents, $permissions)],
-            'GetAgentProfile'                 => [new GetAgentProfile($agent->getId()),
+            'GetAgentProfile'                     => [new GetAgentProfile($agent->getId()),
                 new GetAgentProfileHandler($agents)],
-            'ListAgents'                      => [new ListAgents($pagination),
+            'ListAgents'                          => [new ListAgents($pagination),
                 new ListAgentsHandler($agents, $permissions)],
-            'GetFeatureById'                  => [new GetFeatureById($feature->getId()),
+            'GetFeatureById'                      => [new GetFeatureById($feature->getId()),
                 new GetFeatureByIdHandler($features, $permissions)],
-            'ListFeatures'                    => [new ListFeatures($pagination),
+            'ListFeatures'                        => [new ListFeatures($pagination),
                 new ListFeaturesHandler($features, $permissions)],
-            'ValidateFeaturePreparation'      => [new ValidateFeaturePreparation(),
+            'ValidateFeaturePreparation'          => [new ValidateFeaturePreparation(),
                 new ValidateFeaturePreparationHandler($discovery, $features, $permissions)],
-            'PreviewManagedPolicy'            => [new PreviewManagedPolicy(new ManagedPolicy([], [])),
+            'PreviewManagedPolicy'                => [new PreviewManagedPolicy(new ManagedPolicy([], [])),
                 new PreviewManagedPolicyHandler(new ManagedPolicyPlanner($permissions, $roles, $users, $agents))],
-            'ListActiveSessions'              => [
+            'ListActiveSessions'                  => [
                 new ListActiveSessions($userId, $userId, RefreshSessionId::generate(), $pagination),
                 new ListActiveSessionsHandler(
                     $sessions,
                     $clock,
                     $this->createStub(SessionAdministrationAuthorization::class)
                 )],
-            'FindInvitationDeliveryStatus'    => [new FindInvitationDeliveryStatus($userId),
+            'FindInvitationDeliveryStatus'        => [new FindInvitationDeliveryStatus($userId),
                 new FindInvitationDeliveryStatusHandler($activation)],
-            'FindCredentialDeliveryStatus'    => [new FindCredentialDeliveryStatus('activation', $userId->toString()),
+            'FindPendingInvitationDeliveryStatus' => [new FindPendingInvitationDeliveryStatus($userId),
+                new FindPendingInvitationDeliveryStatusHandler($users, $activation)],
+            'FindCredentialDeliveryStatus'        => [
+                new FindCredentialDeliveryStatus('activation', $userId->toString()),
                 new FindCredentialDeliveryStatusHandler($activation, $reset, $email)],
-            'FindDueCredentialDeliveries'     => [new FindDueCredentialDeliveries($now, 10),
+            'FindDueCredentialDeliveries'         => [new FindDueCredentialDeliveries($now, 10),
                 new FindDueCredentialDeliveriesHandler($activation, $reset, $email)],
-            'FindExpiredCredentialDeliveries' => [new FindExpiredCredentialDeliveries($now, 10),
+            'FindExpiredCredentialDeliveries'     => [new FindExpiredCredentialDeliveries($now, 10),
                 new FindExpiredCredentialDeliveriesHandler($activation, $reset, $email)],
-            'GetAgentOperation'               => [new GetAgentOperation($key, $destination),
+            'GetAgentOperation'                   => [new GetAgentOperation($key, $destination),
                 new GetAgentOperationHandler($repository, $env->delivery->provisioning->operationAuthorization)],
-            'ListDueAgentDeliveries'          => [new ListDueAgentDeliveries($key->getScope(), $destination),
+            'ListDueAgentDeliveries'              => [new ListDueAgentDeliveries($key->getScope(), $destination),
                 new ListDueAgentDeliveriesHandler($repository, $env->delivery->deliveryAuthorization, $clock)],
-            'ListAgentDeliveryMaintenance'    => [new ListAgentDeliveryMaintenance($key->getScope(), $destination),
+            'ListAgentDeliveryMaintenance'        => [new ListAgentDeliveryMaintenance($key->getScope(), $destination),
                 new ListAgentDeliveryMaintenanceHandler($repository, $env, $clock)],
-            'CountAgentDeliveryKeyReferences' => [
+            'CountAgentDeliveryKeyReferences'     => [
                 new CountAgentDeliveryKeyReferences(new AgentDeliveryKeyVersion('test-key-v1')),
                 new CountAgentDeliveryKeyReferencesHandler($repository, $env, $clock)]
         ];

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- [Exact pending invitation delivery status](docs/credential-delivery.md#ordinary-pending-invitation-status)
+  for an admitted starter request, using `FindPendingInvitationDeliveryStatus`. The existing broader operational
+  Query, its View and trusted CLI/registration uses are unchanged.
+
 ## [0.14.0] - 2027-01-01
 
 Prepared on this date (UTC); see the [release overview](docs/release-0.14.0.md).

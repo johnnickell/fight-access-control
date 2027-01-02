@@ -306,6 +306,12 @@
       "reason": "Isolated values, transitions or application behavior with controlled in-memory repositories/security/clock/UoW ports; no real storage, network or process.",
       "methods": {}
     },
+    "Fight\\Test\\AccessControl\\Application\\AccessControl\\ActivationGrant\\QueryHandler\\FindPendingInvitationDeliveryStatusHandlerTest": {
+      "file": "tests/Application/AccessControl/ActivationGrant/QueryHandler/FindPendingInvitationDeliveryStatusHandlerTest.php",
+      "category": "Unit",
+      "reason": "Isolated application read with controlled in-memory repository ports; no real storage, network or process.",
+      "methods": {}
+    },
     "Fight\\Test\\AccessControl\\Application\\AccessControl\\ActivationGrant\\Repository\\InMemoryActivationGrantRepositoryTest": {
       "file": "tests/Application/AccessControl/ActivationGrant/Repository/InMemoryActivationGrantRepositoryTest.php",
       "category": "Unit",
