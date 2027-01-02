@@ -42,9 +42,13 @@ use Fight\AccessControl\Application\AccessControl\Role\QueryHandler\GetRoleByIdH
 use Fight\AccessControl\Application\AccessControl\Role\QueryHandler\ListRolesHandler;
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\GetUserByIdHandler;
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\ListUsersHandler;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationCredential;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantRepository;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationOrigin;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Query\FindInvitationDeliveryStatus;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Query\FindPendingInvitationDeliveryStatus;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Query\InvitationDeliveryStatusView;
 use Fight\AccessControl\Domain\AccessControl\Agent\Agent;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentCredentialId;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
@@ -107,6 +111,7 @@ use Fight\Common\Domain\Messaging\Query\Query;
 use Fight\Common\Domain\Messaging\Query\QueryMessage;
 use Fight\Common\Domain\Repository\Pagination;
 use Fight\Common\Domain\Repository\ResultSet;
+use Fight\Common\Domain\Value\Internet\EmailAddress;
 use Fight\Test\AccessControl\Application\AccessControl\AgentCredentialOperation\Maintenance\MaintenanceEnvironment;
 use Fight\Test\AccessControl\Domain\AccessControl\User\UserFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -167,7 +172,8 @@ final class QueryDispatchContractTest extends TestCase
         string $name,
         bool $pipeline
     ): void {
-        [$query, $handler] = $this->fixture($name);
+        $fixture = $this->fixture($name);
+        [$query, $handler] = $fixture;
         self::assertSame($query::class, $handler::queryRegistration());
         $router = new InMemoryQueryRouter();
         $router->registerHandler($handler::queryRegistration(), $handler);
@@ -189,14 +195,19 @@ final class QueryDispatchContractTest extends TestCase
         self::assertSame($serialized, $decoded->arraySerialize());
         self::assertInstanceOf($query::class, $decoded->payload());
         $expected = $bus->fetch($query);
-        if ($expected instanceof ResultSet) {
+        if ($query instanceof FindPendingInvitationDeliveryStatus) {
+            self::assertInstanceOf(InvitationDeliveryStatusView::class, $expected);
+            self::assertSame($fixture[2] ?? null, $expected->getActivationDeliveryId()->toString());
+            self::assertSame('pending', $expected->getStatus()->value);
+        } elseif ($expected instanceof ResultSet) {
             self::assertCount($name === 'ListActiveSessions' ? 0 : 1, $expected->records());
         }
 
         self::assertEquals($expected, $bus->dispatch($message));
         self::assertEquals($expected, $bus->dispatch($decoded));
         self::assertSame($serialized, $message->arraySerialize());
-        self::assertStringNotContainsString('PRIVATE', serialize($expected));
+        $payload = $expected instanceof InvitationDeliveryStatusView ? $expected->toArray() : $expected;
+        self::assertStringNotContainsString('PRIVATE', serialize($payload));
     }
 
     #[DataProvider('bindings')]
@@ -335,12 +346,35 @@ final class QueryDispatchContractTest extends TestCase
         return $pipeline ? new QueryPipeline($bus) : $bus;
     }
 
-    /** @return array{Query, QueryHandler} */
+    /** @return array{Query, QueryHandler, 2?: string} */
     private function fixture(string $name): array
     {
         $now = new DateTimeImmutable('2026-01-01T00:00:00+00:00');
-        $pagination = new Pagination(1, 10);
         $userId = UserId::generate();
+        if ($name === 'FindPendingInvitationDeliveryStatus') {
+            $user = User::invite($userId, EmailAddress::fromString('safe@example.test'), $now);
+            $grant = ActivationGrant::issue(
+                ActivationOrigin::PRIVATE_INVITATION,
+                $userId,
+                ActivationCredential::fromString('synthetic-activation'),
+                $now,
+                $now->modify('+7 days'),
+                $user->getEmail(),
+                'synthetic-ciphertext'
+            );
+            $users = $this->createStub(UserRepository::class);
+            $users->method('getById')->willReturn($user);
+            $activation = $this->createStub(ActivationGrantRepository::class);
+            $activation->method('getLatestByUserId')->willReturn($grant);
+
+            return [
+                new FindPendingInvitationDeliveryStatus($userId),
+                new FindPendingInvitationDeliveryStatusHandler($users, $activation),
+                $grant->getDelivery()->getId()->toString()
+            ];
+        }
+
+        $pagination = new Pagination(1, 10);
         $user = UserFixture::withIdAndAuthenticationVersion($userId, 'safe@example.test', UserState::ACTIVE, 1);
         $role = Role::define(RoleId::generate(), RoleName::fromString('ROLE_READER'), [], $now);
         $permission = Permission::define(PermissionId::generate(), PermissionName::fromString('READ_CASES'), $now);
@@ -388,53 +422,51 @@ final class QueryDispatchContractTest extends TestCase
         $destination = $env->delivery->issuance->getDestination();
         $clock = $env->delivery->clock;
         $bindings = [
-            'GetUserById'                         => [new GetUserById($userId), new GetUserByIdHandler($users)],
-            'ListUsers'                           => [new ListUsers($pagination), new ListUsersHandler($users)],
-            'GetRoleById'                         => [new GetRoleById($role->getId()), new GetRoleByIdHandler($roles)],
-            'ListRoles'                           => [new ListRoles($pagination), new ListRolesHandler($roles)],
-            'GetPermissionById'                   => [new GetPermissionById($permission->getId()),
+            'GetUserById'                     => [new GetUserById($userId), new GetUserByIdHandler($users)],
+            'ListUsers'                       => [new ListUsers($pagination), new ListUsersHandler($users)],
+            'GetRoleById'                     => [new GetRoleById($role->getId()), new GetRoleByIdHandler($roles)],
+            'ListRoles'                       => [new ListRoles($pagination), new ListRolesHandler($roles)],
+            'GetPermissionById'               => [new GetPermissionById($permission->getId()),
                 new GetPermissionByIdHandler($permissions)],
-            'ListPermissions'                     => [new ListPermissions($pagination),
+            'ListPermissions'                 => [new ListPermissions($pagination),
                 new ListPermissionsHandler($permissions)],
-            'GetAgentById'                        => [new GetAgentById($agent->getId()),
+            'GetAgentById'                    => [new GetAgentById($agent->getId()),
                 new GetAgentByIdHandler($agents, $permissions)],
-            'GetAgentProfile'                     => [new GetAgentProfile($agent->getId()),
+            'GetAgentProfile'                 => [new GetAgentProfile($agent->getId()),
                 new GetAgentProfileHandler($agents)],
-            'ListAgents'                          => [new ListAgents($pagination),
+            'ListAgents'                      => [new ListAgents($pagination),
                 new ListAgentsHandler($agents, $permissions)],
-            'GetFeatureById'                      => [new GetFeatureById($feature->getId()),
+            'GetFeatureById'                  => [new GetFeatureById($feature->getId()),
                 new GetFeatureByIdHandler($features, $permissions)],
-            'ListFeatures'                        => [new ListFeatures($pagination),
+            'ListFeatures'                    => [new ListFeatures($pagination),
                 new ListFeaturesHandler($features, $permissions)],
-            'ValidateFeaturePreparation'          => [new ValidateFeaturePreparation(),
+            'ValidateFeaturePreparation'      => [new ValidateFeaturePreparation(),
                 new ValidateFeaturePreparationHandler($discovery, $features, $permissions)],
-            'PreviewManagedPolicy'                => [new PreviewManagedPolicy(new ManagedPolicy([], [])),
+            'PreviewManagedPolicy'            => [new PreviewManagedPolicy(new ManagedPolicy([], [])),
                 new PreviewManagedPolicyHandler(new ManagedPolicyPlanner($permissions, $roles, $users, $agents))],
-            'ListActiveSessions'                  => [
+            'ListActiveSessions'              => [
                 new ListActiveSessions($userId, $userId, RefreshSessionId::generate(), $pagination),
                 new ListActiveSessionsHandler(
                     $sessions,
                     $clock,
                     $this->createStub(SessionAdministrationAuthorization::class)
                 )],
-            'FindInvitationDeliveryStatus'        => [new FindInvitationDeliveryStatus($userId),
+            'FindInvitationDeliveryStatus'    => [new FindInvitationDeliveryStatus($userId),
                 new FindInvitationDeliveryStatusHandler($activation)],
-            'FindPendingInvitationDeliveryStatus' => [new FindPendingInvitationDeliveryStatus($userId),
-                new FindPendingInvitationDeliveryStatusHandler($users, $activation)],
-            'FindCredentialDeliveryStatus'        => [
+            'FindCredentialDeliveryStatus'    => [
                 new FindCredentialDeliveryStatus('activation', $userId->toString()),
                 new FindCredentialDeliveryStatusHandler($activation, $reset, $email)],
-            'FindDueCredentialDeliveries'         => [new FindDueCredentialDeliveries($now, 10),
+            'FindDueCredentialDeliveries'     => [new FindDueCredentialDeliveries($now, 10),
                 new FindDueCredentialDeliveriesHandler($activation, $reset, $email)],
-            'FindExpiredCredentialDeliveries'     => [new FindExpiredCredentialDeliveries($now, 10),
+            'FindExpiredCredentialDeliveries' => [new FindExpiredCredentialDeliveries($now, 10),
                 new FindExpiredCredentialDeliveriesHandler($activation, $reset, $email)],
-            'GetAgentOperation'                   => [new GetAgentOperation($key, $destination),
+            'GetAgentOperation'               => [new GetAgentOperation($key, $destination),
                 new GetAgentOperationHandler($repository, $env->delivery->provisioning->operationAuthorization)],
-            'ListDueAgentDeliveries'              => [new ListDueAgentDeliveries($key->getScope(), $destination),
+            'ListDueAgentDeliveries'          => [new ListDueAgentDeliveries($key->getScope(), $destination),
                 new ListDueAgentDeliveriesHandler($repository, $env->delivery->deliveryAuthorization, $clock)],
-            'ListAgentDeliveryMaintenance'        => [new ListAgentDeliveryMaintenance($key->getScope(), $destination),
+            'ListAgentDeliveryMaintenance'    => [new ListAgentDeliveryMaintenance($key->getScope(), $destination),
                 new ListAgentDeliveryMaintenanceHandler($repository, $env, $clock)],
-            'CountAgentDeliveryKeyReferences'     => [
+            'CountAgentDeliveryKeyReferences' => [
                 new CountAgentDeliveryKeyReferences(new AgentDeliveryKeyVersion('test-key-v1')),
                 new CountAgentDeliveryKeyReferencesHandler($repository, $env, $clock)]
         ];

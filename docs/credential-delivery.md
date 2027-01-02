@@ -23,9 +23,9 @@ The eleven human request/delivery/retry/resend/cancellation/expiry handlers rema
 Consumers protect every worker and alternate entry point; actor IDs, stored origin and status are not grants.
 Unknown/ineligible password-reset requests still complete without work or an existence signal. Ordinary stale,
 early or terminal expiry dispatch remains a no-op; email expiry still releases only its exact reservation in every
-supported account state. No new Query/subscriber/admission policy is introduced. Invitation audit composition is
-explicitly optional as described below, as are password-reset request/delivery/expiry and email-change
-request/cancellation/delivery/expiry audit.
+supported account state. These Command changes introduce no new Query, subscriber or admission policy.
+Invitation audit composition is explicitly optional as described below, as are password-reset request/delivery/expiry
+and email-change request/cancellation/delivery/expiry audit.
 
 Use Common Application `StateConflict` for known request/state/CAS/claim/lease refusals and invitation retry/resend
 refusals. Email request/cancellation use `ResourceNotFound` for an absent requested User and `PermissionDenied`
