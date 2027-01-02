@@ -7,16 +7,21 @@ namespace Fight\Test\AccessControl\Application\AccessControl\Agent\CommandHandle
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\Agent\CommandHandler\ProvisionAgentHandler;
 use Fight\AccessControl\Application\AccessControl\Agent\CommandHandler\RotateAgentCredentialHandler;
+use Fight\AccessControl\Application\AccessControl\Agent\Credential\HmacSharedSecretCipher;
 use Fight\AccessControl\Application\AccessControl\Agent\Credential\HmacSharedSecretGenerator;
+use Fight\AccessControl\Application\AccessControl\AgentCredentialOperation\Exception\AgentIssuanceFailed;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
 use Fight\AccessControl\Domain\AccessControl\Agent\Command\ProvisionAgent;
 use Fight\AccessControl\Domain\AccessControl\Agent\Command\RotateAgentCredential;
+use Fight\AccessControl\Domain\AccessControl\Agent\Event\AgentCredentialLifecycleFailed;
+use Fight\AccessControl\Domain\AccessControl\Agent\Event\AgentProvisioningFailed;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentCredentialOperation;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentIssuance;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentOperationId;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentOperationKey;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\AgentRotationRequest;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Exception\AgentOperationUncertainException;
+use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Query\GetAgentOperation;
 use Fight\AccessControl\Domain\AccessControl\Audit\AnonymousId;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditActorKind;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditAgentOutcome;
@@ -134,6 +139,58 @@ final class AgentIssuanceAuditTest extends TestCase
         self::assertSame($audits, $env->auditEvidenceRepository->all());
         self::assertSame($generations, $env->generations);
         self::assertEquals($stored->getIssuance(), $retry->dispatchAndRead($command)->getIssuance());
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function issuancePaths(): iterable
+    {
+        yield 'provision' => [false];
+        yield 'rotate' => [true];
+    }
+
+    #[DataProvider('issuancePaths')]
+    public function test_empty_envelope_refuses_issuance_without_committing_authority_or_audit(bool $rotation): void
+    {
+        $rotate = $rotation ? new RotationEnvironment() : null;
+        $env = $rotate?->provisioning ?? new ProvisioningEnvironment();
+        $env->eventDispatcher = new InMemoryEventDispatcher();
+        $commits = 0;
+        $env->transaction->afterCommit = static function () use (&$commits): void {
+            ++$commits;
+        };
+        $cipher = $this->createMock(HmacSharedSecretCipher::class);
+        $cipher->expects(self::once())->method('encrypt')->willReturn('');
+        $command = $this->command($env, $rotate);
+        $bus = $rotate?->bus(cipher: $cipher) ?? $env->bus(cipher: $cipher);
+        $agents = $env->agentRepository->all();
+        $operations = $env->operationRepository->operations;
+        $versions = $env->operationRepository->versions;
+        $audit = $env->auditEvidenceRepository->all();
+
+        try {
+            $bus->commandBus->execute($command);
+            self::fail('An empty envelope must not issue a credential.');
+        } catch (AgentIssuanceFailed $failure) {
+            self::assertSame('Agent issuance failed.', $failure->getMessage());
+            self::assertNull($failure->getPrevious());
+        }
+
+        self::assertSame(0, $commits);
+        self::assertSame($agents, $env->agentRepository->all());
+        self::assertSame($operations, $env->operationRepository->operations);
+        self::assertSame($versions, $env->operationRepository->versions);
+        self::assertSame($audit, $env->auditEvidenceRepository->all());
+        $events = $env->eventDispatcher->events();
+        self::assertCount(1, $events);
+        self::assertInstanceOf(
+            $rotation ? AgentCredentialLifecycleFailed::class : AgentProvisioningFailed::class,
+            $events[0]
+        );
+        $status = $bus->queryBus->fetch(new GetAgentOperation(
+            $command->getKey(),
+            $command->getRequest()->getDestination()
+        ));
+        self::assertNull($status->getIssuance());
     }
 
     public function test_omitted_last_repository_disables_both_handlers_without_audit_only_origin(): void

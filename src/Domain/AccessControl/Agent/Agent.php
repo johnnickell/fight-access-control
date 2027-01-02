@@ -49,9 +49,13 @@ class Agent
         AgentId $id,
         AgentName $name,
         AgentCredentialId $credentialId,
-        string $encryptedHmacSharedSecretEnvelope,
+        #[SensitiveParameter] string $encryptedHmacSharedSecretEnvelope,
         DateTimeImmutable $provisionedAt
     ): static {
+        if ($encryptedHmacSharedSecretEnvelope === '') {
+            throw new AgentCredentialException('The Agent credential envelope is invalid.');
+        }
+
         return new static(
             $id,
             $name,
@@ -357,7 +361,11 @@ class Agent
         DateTimeImmutable $rotatedAt
     ): static {
         $this->assertRecoverableRotation($expectedCredentialId, $expectedRevision);
-        if ($successorCredentialId->equals($this->credentialId) || $rotatedAt < $this->updatedAt) {
+        if (
+            $successorCredentialId->equals($this->credentialId)
+            || $rotatedAt < $this->updatedAt
+            || $encryptedHmacSharedSecretEnvelope === ''
+        ) {
             throw new AgentCredentialException('The Agent credential successor is invalid.');
         }
 
@@ -428,7 +436,8 @@ class Agent
 
         return $replacement->state === AgentState::ACTIVE
             && !$replacement->credentialId->equals($this->credentialId)
-            && $replacement->credentialRevision === $this->credentialRevision + 1;
+            && $replacement->credentialRevision === $this->credentialRevision + 1
+            && $replacement->encryptedHmacSharedSecretEnvelope !== '';
     }
 
     /**
