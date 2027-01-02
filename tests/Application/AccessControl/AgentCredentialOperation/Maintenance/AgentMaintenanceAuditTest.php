@@ -13,6 +13,7 @@ use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Delivery\A
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Exception\AgentDeliveryFailedException;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Exception\AgentOperationRejectedException;
 use Fight\AccessControl\Domain\AccessControl\AgentCredentialOperation\Maintenance\AgentDeliveryKeyVersion;
+use Fight\AccessControl\Domain\AccessControl\Audit\AuditAction;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditAgentMaintenanceOutcome;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditEvidence;
 use Fight\AccessControl\Domain\AccessControl\Audit\AuditEvidenceRepository;
@@ -147,6 +148,30 @@ final class AgentMaintenanceAuditTest extends TestCase
         self::assertSame($this->expected($path), $this->invoke($env, $path));
         self::assertSame($before->getIssuance(), $env->delivery->operation()->getIssuance());
         self::assertSame(1, $env->delivery->provisioning->generations);
+    }
+
+    public function test_rewrap_expires_once_without_key_access_when_target_authorization_reaches_retention(): void
+    {
+        $env = $this->environment('rewrap');
+        $clock = $env->delivery->clock;
+        $clock->advance(86399);
+        $env->afterRewrapAuthorization = static function () use ($clock): void {
+            $clock->advance(1);
+        };
+        $revision = $env->delivery->operation()->getStateRevision();
+        $audit = $env->delivery->provisioning->auditEvidenceRepository;
+        $recordsBefore = count($audit->all());
+
+        $result = $env->rewrapOriginal();
+
+        self::assertSame(0, $env->rewraps);
+        self::assertSame(AgentMaintenanceResult::EXPIRED, $result);
+        self::assertNull($env->delivery->operation()->getMaterial());
+        self::assertSame(AgentMaintenanceResult::UNCHANGED, $env->rewrapOriginal());
+        self::assertSame($revision + 1, $env->delivery->operation()->getStateRevision());
+        $records = $audit->all();
+        self::assertCount($recordsBefore + 1, $records);
+        self::assertSame(AuditAction::AGENT_MATERIAL_EXPIRED, $records[array_key_last($records)]->action());
     }
 
     /** @return iterable<string, array{string, bool}> */

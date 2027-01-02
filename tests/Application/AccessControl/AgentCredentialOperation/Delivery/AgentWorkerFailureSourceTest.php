@@ -48,7 +48,7 @@ final class AgentWorkerFailureSourceTest extends TestCase
     /** @return iterable<string, array{string, int, Throwable}> */
     public static function clockFaults(): iterable
     {
-        foreach (['delivery' => 12, 'rewrap' => 11, 'expire' => 7, 'cleanup' => 17] as $operation => $samples) {
+        foreach (['delivery' => 12, 'rewrap' => 12, 'expire' => 7, 'cleanup' => 17] as $operation => $samples) {
             foreach (range(1, $samples) as $sample) {
                 foreach (self::faults() as $name => [$failure]) {
                     yield $operation.':'.$sample.':'.$name => [$operation, $sample, $failure];

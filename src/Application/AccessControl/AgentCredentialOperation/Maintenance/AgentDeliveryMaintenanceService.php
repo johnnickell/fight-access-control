@@ -83,9 +83,9 @@ final readonly class AgentDeliveryMaintenanceService
                 $target,
                 $actorId
             ): AgentMaintenanceResult {
-                [$original, $authority] = $this->load($key, $destination, $deliveryId);
+                [$original, $expiryAuthority] = $this->load($key, $destination, $deliveryId);
                 if ($original->isMaterialExpired($this->now())) {
-                    return $this->expireOriginal($original, $authority, $actorId);
+                    return $this->expireOriginal($original, $expiryAuthority, $actorId);
                 }
 
                 $authority = $this->operationContract()->bindAuthority(
@@ -97,6 +97,12 @@ final readonly class AgentDeliveryMaintenanceService
                 }
 
                 $this->requireActor($actorId);
+                if ($original->isMaterialExpired($this->now())) {
+                    $this->assertAuthority($expiryAuthority);
+
+                    return $this->expireOriginal($original, $expiryAuthority, $actorId);
+                }
+
                 try {
                     $rewrapped = $this->rewrapper->rewrap($material, $original->getIssuance(), $target);
                 } catch (AgentOperationRejectedException $failure) {
