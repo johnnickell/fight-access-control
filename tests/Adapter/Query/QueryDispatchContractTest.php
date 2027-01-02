@@ -6,6 +6,9 @@ namespace Fight\Test\AccessControl\Adapter\Query;
 
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\ActivationGrant\QueryHandler\FindInvitationDeliveryStatusHandler;
+use Fight\AccessControl\Application\AccessControl\ActivationGrant\QueryHandler\{
+    FindPendingInvitationDeliveryStatusHandler
+};
 use Fight\AccessControl\Application\AccessControl\Agent\QueryHandler\GetAgentByIdHandler;
 use Fight\AccessControl\Application\AccessControl\Agent\QueryHandler\GetAgentProfileHandler;
 use Fight\AccessControl\Application\AccessControl\Agent\QueryHandler\ListAgentsHandler;
@@ -39,8 +42,13 @@ use Fight\AccessControl\Application\AccessControl\Role\QueryHandler\GetRoleByIdH
 use Fight\AccessControl\Application\AccessControl\Role\QueryHandler\ListRolesHandler;
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\GetUserByIdHandler;
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\ListUsersHandler;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationCredential;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrantRepository;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationOrigin;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Query\FindInvitationDeliveryStatus;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Query\FindPendingInvitationDeliveryStatus;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\Query\InvitationDeliveryStatusView;
 use Fight\AccessControl\Domain\AccessControl\Agent\Agent;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentCredentialId;
 use Fight\AccessControl\Domain\AccessControl\Agent\AgentId;
@@ -103,6 +111,7 @@ use Fight\Common\Domain\Messaging\Query\Query;
 use Fight\Common\Domain\Messaging\Query\QueryMessage;
 use Fight\Common\Domain\Repository\Pagination;
 use Fight\Common\Domain\Repository\ResultSet;
+use Fight\Common\Domain\Value\Internet\EmailAddress;
 use Fight\Test\AccessControl\Application\AccessControl\AgentCredentialOperation\Maintenance\MaintenanceEnvironment;
 use Fight\Test\AccessControl\Domain\AccessControl\User\UserFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -116,6 +125,7 @@ use stdClass;
 use TypeError;
 
 #[CoversClass(FindInvitationDeliveryStatusHandler::class)]
+#[CoversClass(FindPendingInvitationDeliveryStatusHandler::class)]
 #[CoversClass(GetAgentByIdHandler::class)]
 #[CoversClass(GetAgentProfileHandler::class)]
 #[CoversClass(ListAgentsHandler::class)]
@@ -148,8 +158,8 @@ final class QueryDispatchContractTest extends TestCase
             'GetAgentById', 'GetAgentProfile', 'ListAgents', 'GetAgentOperation', 'ListDueAgentDeliveries',
             'ListAgentDeliveryMaintenance', 'CountAgentDeliveryKeyReferences', 'GetFeatureById', 'ListFeatures',
             'ValidateFeaturePreparation', 'PreviewManagedPolicy', 'ListActiveSessions',
-            'FindInvitationDeliveryStatus', 'FindCredentialDeliveryStatus', 'FindDueCredentialDeliveries',
-            'FindExpiredCredentialDeliveries'
+            'FindInvitationDeliveryStatus', 'FindPendingInvitationDeliveryStatus', 'FindCredentialDeliveryStatus',
+            'FindDueCredentialDeliveries', 'FindExpiredCredentialDeliveries'
             ] as $name
         ) {
             yield $name.'-routing' => [$name, false];
@@ -162,7 +172,8 @@ final class QueryDispatchContractTest extends TestCase
         string $name,
         bool $pipeline
     ): void {
-        [$query, $handler] = $this->fixture($name);
+        $fixture = $this->fixture($name);
+        [$query, $handler] = $fixture;
         self::assertSame($query::class, $handler::queryRegistration());
         $router = new InMemoryQueryRouter();
         $router->registerHandler($handler::queryRegistration(), $handler);
@@ -184,14 +195,19 @@ final class QueryDispatchContractTest extends TestCase
         self::assertSame($serialized, $decoded->arraySerialize());
         self::assertInstanceOf($query::class, $decoded->payload());
         $expected = $bus->fetch($query);
-        if ($expected instanceof ResultSet) {
+        if ($query instanceof FindPendingInvitationDeliveryStatus) {
+            self::assertInstanceOf(InvitationDeliveryStatusView::class, $expected);
+            self::assertSame($fixture[2] ?? null, $expected->getActivationDeliveryId()->toString());
+            self::assertSame('pending', $expected->getStatus()->value);
+        } elseif ($expected instanceof ResultSet) {
             self::assertCount($name === 'ListActiveSessions' ? 0 : 1, $expected->records());
         }
 
         self::assertEquals($expected, $bus->dispatch($message));
         self::assertEquals($expected, $bus->dispatch($decoded));
         self::assertSame($serialized, $message->arraySerialize());
-        self::assertStringNotContainsString('PRIVATE', serialize($expected));
+        $payload = $expected instanceof InvitationDeliveryStatusView ? $expected->toArray() : $expected;
+        self::assertStringNotContainsString('PRIVATE', serialize($payload));
     }
 
     #[DataProvider('bindings')]
@@ -330,12 +346,35 @@ final class QueryDispatchContractTest extends TestCase
         return $pipeline ? new QueryPipeline($bus) : $bus;
     }
 
-    /** @return array{Query, QueryHandler} */
+    /** @return array{Query, QueryHandler, 2?: string} */
     private function fixture(string $name): array
     {
         $now = new DateTimeImmutable('2026-01-01T00:00:00+00:00');
-        $pagination = new Pagination(1, 10);
         $userId = UserId::generate();
+        if ($name === 'FindPendingInvitationDeliveryStatus') {
+            $user = User::invite($userId, EmailAddress::fromString('safe@example.test'), $now);
+            $grant = ActivationGrant::issue(
+                ActivationOrigin::PRIVATE_INVITATION,
+                $userId,
+                ActivationCredential::fromString('synthetic-activation'),
+                $now,
+                $now->modify('+7 days'),
+                $user->getEmail(),
+                'synthetic-ciphertext'
+            );
+            $users = $this->createStub(UserRepository::class);
+            $users->method('getById')->willReturn($user);
+            $activation = $this->createStub(ActivationGrantRepository::class);
+            $activation->method('getLatestByUserId')->willReturn($grant);
+
+            return [
+                new FindPendingInvitationDeliveryStatus($userId),
+                new FindPendingInvitationDeliveryStatusHandler($users, $activation),
+                $grant->getDelivery()->getId()->toString()
+            ];
+        }
+
+        $pagination = new Pagination(1, 10);
         $user = UserFixture::withIdAndAuthenticationVersion($userId, 'safe@example.test', UserState::ACTIVE, 1);
         $role = Role::define(RoleId::generate(), RoleName::fromString('ROLE_READER'), [], $now);
         $permission = Permission::define(PermissionId::generate(), PermissionName::fromString('READ_CASES'), $now);
@@ -414,7 +453,8 @@ final class QueryDispatchContractTest extends TestCase
                 )],
             'FindInvitationDeliveryStatus'    => [new FindInvitationDeliveryStatus($userId),
                 new FindInvitationDeliveryStatusHandler($activation)],
-            'FindCredentialDeliveryStatus'    => [new FindCredentialDeliveryStatus('activation', $userId->toString()),
+            'FindCredentialDeliveryStatus'    => [
+                new FindCredentialDeliveryStatus('activation', $userId->toString()),
                 new FindCredentialDeliveryStatusHandler($activation, $reset, $email)],
             'FindDueCredentialDeliveries'     => [new FindDueCredentialDeliveries($now, 10),
                 new FindDueCredentialDeliveriesHandler($activation, $reset, $email)],

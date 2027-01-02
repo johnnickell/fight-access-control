@@ -112,6 +112,7 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(schema: 'Fight.AccessControl.AgentProfile', required: ['agent_id', 'name'], properties: [new OA\Property(property: 'agent_id', type: 'string', format: 'uuid'), new OA\Property(property: 'name', type: 'string', minLength: 1, maxLength: 120)], additionalProperties: false)]
 #[OA\Schema(schema: 'Fight.AccessControl.PermissionName', type: 'string', pattern: '^[A-Z]+(?:_[A-Z]+)*(?![\\s\\S])')]
 #[OA\Schema(schema: 'Fight.AccessControl.RoleName', type: 'string', pattern: '^ROLE_[A-Z_]+(?![\\s\\S])')]
+#[OA\Schema(schema: 'Fight.AccessControl.FindPendingInvitationDeliveryStatus', required: ['user_id'], properties: [new OA\Property(property: 'user_id', type: 'string', format: 'uuid')])]
 final class Components
 {
 }

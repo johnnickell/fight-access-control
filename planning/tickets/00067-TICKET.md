@@ -54,12 +54,36 @@ no host qualification, MCP qualification or realtime behavior is established her
 
 After all six hosts adopt ordinary invitations, run `$compare` on their route admission, single dispatch, original-ID recovery and post-commit delivery. Record the compared revisions, concrete differences and any justified exceptions here.
 
+## Invitation delivery status evidence boundary
+
+[TASK-00270](../tasks/00270-TASK.md) adds the opt-in [`FindPendingInvitationDeliveryStatus`](../../docs/credential-delivery.md#ordinary-pending-invitation-status) package Query. It returns the exact pending ordinary invitation's latest delivery ID, recorded state, expiry and origin in one safe View. The broader `FindInvitationDeliveryStatus` remains unchanged for trusted operator lookup; it is not the ordinary-invitation GET. This advisory read does not prove rollback, mailbox arrival or eligibility for a recovery write.
+
+Independent Specification and Standards reviews accepted the package, and independent Common QueryBus QA passed 30 checks: exact latest generation, ordinary pending scope, safe absence, an allowlisted View, no writes and unchanged trusted lookup. The advancing-base integration preserved the accepted operation. Focused checks passed (744 tests), as did a fresh full local build (10,404 tests; 12,374/12,374 Unit-only lines and 12,374/12,374 all-suite statements).
+
+Each host still owns qualification of native `GET /invitations/{userId}`: live `MANAGE_INVITATION_DELIVERY` and exact target scope for an authorized User or explicitly authorized Agent, or human Super Admin admission under `MANAGE_USER_INVITATIONS`; refusal before dispatch without a Users directory grant; actual latest-generation repository behavior; and safe read-only responses with matching OpenAPI. Keep trusted CLI lookup distinct from CLI writes. Package proof does not qualify native HTTP, MCP, or private status notifications.
+
+## Invitation delivery status downstream adoption
+
+Source inspection found the gaps below. All seven planning PRs were published ready and their owned worktrees retired. This is planning proof, not implementation, host qualification, adoption or merge evidence.
+
+| Project | Inspected revision | Gap and owning TASK | Planning PR |
+| --- | --- | --- | --- |
+| `fight-agent-os` | `10a451ee02d35efca2f3f6b0e335acc8af49ddb0` | Replace the GET's directory grant and broad lookup: [TASK-00901](https://github.com/johnnickell/fight-agent-os/blob/106d5df20ba1c57fb7c585e1a80a0d7640114ab2/planning/tasks/00901-TASK.md) | [#704](https://github.com/johnnickell/fight-agent-os/pull/704) |
+| `project-symfony` | `5be3190b9eaf8e0daf92113c674cd42188dd295f` | Replace the GET's directory grant and broad lookup: [TASK-00054](https://github.com/johnnickell/project-symfony/blob/6bcc7473516225018a16f87cb691469447c5622d/planning/tasks/00054-TASK.md) | [#128](https://github.com/johnnickell/project-symfony/pull/128) |
+| `project-laravel` | `481674e82469d821e98cb9e8d5d0414faab31840` | Add the missing native GET: [TASK-00056](https://github.com/johnnickell/project-laravel/blob/e9871527b1f46ee02703077fd08f00cd3afc096a/planning/tasks/00056-TASK.md) | [#102](https://github.com/johnnickell/project-laravel/pull/102) |
+| `project-codeigniter` | `f475e009f05fafa2f3ddf2b38c16b28aefe4abc2` | Add the missing native GET: [TASK-00055](https://github.com/johnnickell/project-codeigniter/blob/e9cde7678a158cae504662ead2cdc6dbc51ceffb/planning/tasks/00055-TASK.md) | [#100](https://github.com/johnnickell/project-codeigniter/pull/100) |
+| `project-slim` | `1de78fc0603c3c9b9f0f3a53ebc70de56b2469dc` | Add the missing native GET: [TASK-00075](https://github.com/johnnickell/project-slim/blob/5c60aca92b472bfd61d2f7220972573240c598e4/planning/tasks/00075-TASK.md) | [#112](https://github.com/johnnickell/project-slim/pull/112) |
+| `project-yii` | `4dca2f4a92a97dde710db459816da45d0a3937af` | Add the missing native GET: [TASK-00059](https://github.com/johnnickell/project-yii/blob/84a83a55b6a58f9993de35db48033e730a9ff244/planning/tasks/00059-TASK.md) | [#92](https://github.com/johnnickell/project-yii/pull/92) |
+| `fight-systems` | `5adca07a42b64d1235b48608da5784e8200a1d69` | Document the scoped read in EventCatalog: [TASK-00012](https://github.com/johnnickell/fight-systems/blob/f766cc49d10405b1256ffb3e4c5015cf210ac06f/planning/tasks/00012-TASK.md). TASK-00011 issuance remains independent. | [#30](https://github.com/johnnickell/fight-systems/pull/30) |
+
+AccessControl `v0.14.0` does not contain the scoped Query. Downstream readiness requires a release containing it, not just a planning PR. After all six hosts adopt this read, run `$compare` on native admission, exact dispatch, absence/response mapping and read-only behavior. Record the compared revisions and any justified differences here.
+
 ## Child Tasks
 
 | Order | TASK ID | Title | Status |
 | --- | --- | --- | --- |
 | 11 | [TASK-00269](../tasks/00269-TASK.md) | Inviting an ordinary User | done |
-| 12 | [TASK-00270](../tasks/00270-TASK.md) | Inspecting invitation delivery | needs-triage |
+| 12 | [TASK-00270](../tasks/00270-TASK.md) | Inspecting invitation delivery | done |
 | 13 | [TASK-00271](../tasks/00271-TASK.md) | Retrying invitation delivery | needs-triage |
 | 14 | [TASK-00272](../tasks/00272-TASK.md) | Resending an invitation | needs-triage |
 | 15 | [TASK-00273](../tasks/00273-TASK.md) | Correcting an invitation address | needs-triage |

@@ -107,6 +107,7 @@ final class PublicMessageSamples
             'User/Command/RemoveRoleFromUser'                                => 'actor_id target_user_id role_id',
             'User/Command/RestoreUser'                                       => 'actor_id user_id restoration_state',
             'ActivationGrant/Query/FindInvitationDeliveryStatus'             => 'user_id',
+            'ActivationGrant/Query/FindPendingInvitationDeliveryStatus'      => 'user_id',
             'Agent/Query/GetAgentById'                                       => 'agent_id',
             'Agent/Query/GetAgentProfile'                                    => 'agent_id',
             'Agent/Query/ListAgents'                                         => 'page per_page orderings',
