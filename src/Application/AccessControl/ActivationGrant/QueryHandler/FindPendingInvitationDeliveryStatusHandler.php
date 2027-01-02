@@ -64,10 +64,7 @@ final readonly class FindPendingInvitationDeliveryStatusHandler implements Query
         }
 
         $delivery = $activationGrant->getDelivery();
-        if (
-            $activationGrant->purpose() !== 'activation'
-            || !$activationGrant->ownsDelivery($delivery->getId(), $userId)
-        ) {
+        if (!$activationGrant->ownsDelivery($delivery->getId(), $userId)) {
             throw new LogicException('Invalid invitation status repository result.');
         }
 
