@@ -55,6 +55,8 @@ final class MaintenanceEnvironment implements AgentMaintenanceAuthorization, Age
 
     public ?Closure $afterRewrap = null;
 
+    public ?Closure $afterRewrapAuthorization = null;
+
     public ?Closure $afterReadAuthorization = null;
 
     public ?string $wrongVersion = null;
@@ -153,6 +155,10 @@ final class MaintenanceEnvironment implements AgentMaintenanceAuthorization, Age
             ] ?? false)
         ) {
             throw new AgentOperationRejectedException(AgentOperationFailure::CONFLICT);
+        }
+
+        if ($target !== null) {
+            $this->afterRewrapAuthorization?->__invoke();
         }
 
         return new AgentDeliveryAuthority('maintainer:'.$this->epoch, $this->expiresAt);
