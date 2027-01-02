@@ -4,7 +4,6 @@
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 | --- | --- | --- | --- | --- | --- | --- |
-| 574 | [TASK-00415](00415-TASK.md) | Reject empty Agent envelopes before persistence | — (standalone bug) | ready-for-agent | — | — |
 | 575 | [TASK-00416](00416-TASK.md) | Reject backward timestamps on real Agent Permission changes | — (standalone bug) | ready-for-agent | — | — |
 | 576 | [TASK-00417](00417-TASK.md) | Reject blank Agent diagnostic correlation consistently | — (standalone bug) | ready-for-agent | — | — |
 | 577 | [TASK-00418](00418-TASK.md) | Require list-shaped Agent Permission audit facts | — (standalone bug) | ready-for-agent | — | — |

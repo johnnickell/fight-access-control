@@ -24,6 +24,31 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(AgentRotationRequest::class)]
 final class AgentRecoverableRotationTest extends TestCase
 {
+    public function test_provisioning_rejects_an_empty_envelope(): void
+    {
+        $this->expectException(AgentCredentialException::class);
+        Agent::provision(
+            AgentId::generate(),
+            AgentName::fromString('Agent'),
+            AgentCredentialId::generate(),
+            '',
+            new DateTimeImmutable('2026-09-27T12:00:00Z')
+        );
+    }
+
+    public function test_active_replacement_rejects_an_empty_envelope_from_an_extender(): void
+    {
+        $at = new DateTimeImmutable('2026-09-27T12:00:00Z');
+        $agent = Agent::provision(
+            AgentId::generate(),
+            AgentName::fromString('Agent'),
+            AgentCredentialId::generate(),
+            'original-envelope',
+            $at
+        );
+        self::assertFalse($agent->canReplaceCredentialWith(ExtensibleAgent::withEmptySuccessorEnvelope($agent)));
+    }
+
     public function test_rotation_preserves_agent_identity_and_permissions_with_exact_successor_revision(): void
     {
         $at = new DateTimeImmutable('2026-09-27T12:00:00Z');
@@ -50,12 +75,27 @@ final class AgentRecoverableRotationTest extends TestCase
         self::assertSame(2, $next->getPermissionAssignmentRevision());
         self::assertSame($credential, $next->getCredentialId());
         self::assertSame(1, $next->getCredentialRevision());
+
+        foreach ([$agent, $next] as $snapshot) {
+            self::assertEquals($snapshot, Agent::reconstitute(
+                $snapshot->getId(),
+                $snapshot->getName(),
+                $snapshot->getState(),
+                $snapshot->getCredentialId(),
+                $snapshot->getCredentialRevision(),
+                $snapshot->getEncryptedHmacSharedSecretEnvelope(),
+                $snapshot->getPermissionIds(),
+                $snapshot->getPermissionAssignmentRevision(),
+                $snapshot->getCreatedAt(),
+                $snapshot->getUpdatedAt()
+            ));
+        }
     }
 
     /** @return iterable<string, array{string}> */
     public static function invalidSuccessors(): iterable
     {
-        foreach (['revoked', 'credential', 'revision', 'same successor', 'backdated'] as $case) {
+        foreach (['revoked', 'credential', 'revision', 'same successor', 'backdated', 'empty envelope'] as $case) {
             yield $case => [$case];
         }
     }
@@ -80,7 +120,7 @@ final class AgentRecoverableRotationTest extends TestCase
             $case === 'credential' ? AgentCredentialId::generate() : $agent->getCredentialId(),
             $case === 'revision' ? 1 : 0,
             $case === 'same successor' ? $agent->getCredentialId() : AgentCredentialId::generate(),
-            'replacement-envelope',
+            $case === 'empty envelope' ? '' : 'replacement-envelope',
             $case === 'backdated' ? $at->modify('-1 second') : $at
         );
     }
