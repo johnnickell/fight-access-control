@@ -61,7 +61,11 @@ Use the [generated-view procedure](#generated-planning-views) for the closeout u
 Routing does not scan historical PRs or dispatch delivery.
 Land completes eligible owned local Git/Docker/storage retirement with preserved creation provenance, fresh
 identity/all-consumer qualification and verified absence/preservation; unknown/shared/durable resources hold.
-No force/prune, shared shutdown, suppressed cleanup errors or guessed success.
+Only the owning, guarded retirement command may force-delete the local branch of a clean checkout whose tip
+exactly matches the verified published head. Its `wt remove --force-delete` flag applies to branch deletion
+only. Do not bypass publication or resource checks, force-remove a dirty worktree, force-push, delete a
+remote branch, force-remove Docker resources, prune, or shut down shared services. Report cleanup failures
+and do not claim success without verification.
 
 ## Downstream adoption
 
